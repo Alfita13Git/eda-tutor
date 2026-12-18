@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
 import {driveRequest} from '../cloud/drive.mjs'
 const env={GOOGLE_CLIENT_ID:'ensayo',GOOGLE_CLIENT_SECRET:'prueba'}
 const kv=new Map([['account',{id:'a'.repeat(64),sessions:{session:Date.now()+60000}}]])
@@ -42,6 +44,7 @@ try{
  assert.equal((await send('/oauth/google?state=falso')).status,403)
  assert.equal((await send('/oauth/google?code=test&state='+link.searchParams.get('state'))).status,303)
  assert.equal((await send('/api/drive',{action:'upload',name:'../privado',subject:'EDA',size:10})).status,400)
+ assert.equal((await send('/api/drive',{action:'upload',link:'otro'})).status,409)
  const {id}=await call({action:'upload',name:'Clase.mp4',subject:'Árboles',size:262148})
  const chunk=async (start,size)=>(await send('/api/drive/'+id+'?start='+start,Buffer.alloc(size),{'Content-Length':String(size)})).json()
  assert.equal((await chunk(0,262144)).offset,262144)
@@ -54,3 +57,20 @@ try{
  assert.equal((await send('/api/file/'+hash+'/Clase.mp4')).status,409)
  console.log('Drive simulado OK · OAuth, asignatura, vídeo por bloques, lectura parcial, desvinculación')
 }finally{globalThis.fetch=original}
+
+const sent=[]
+let changed=0,permitted=true
+const dir={kind:'directory',async queryPermission(){return permitted?'granted':'denied'},async *entries(){
+ for(const name of ['clase.mp4','apuntes.pdf','config.env','.oculto.pdf']){
+  yield [name,{kind:'file',getFile:async()=>({name,size:123,lastModified:name==='clase.mp4'?changed:0})}]
+ }
+}}
+const folders=[{subject:'EDa',handle:dir,done:{}}]
+const sandbox=vm.createContext({hosted:false,navigator:{},$:()=>null,folders,storeFile:async(file,subject,status,link)=>sent.push([file.name,subject,link])})
+vm.runInContext(fs.readFileSync('dist/media.js','utf8').match(/^const accepts=.*$/m)[0]+'\n'+fs.readFileSync('dist/carpetas.js','utf8')+'\nfolderStore=async()=>folders',sandbox)
+const update=()=>vm.runInContext("updateFolders('drive1')",sandbox)
+await update();await update()
+assert.deepEqual(sent,[['clase.mp4','EDa','drive1'],['apuntes.pdf','EDa','drive1']])
+changed++;await update();assert.equal(sent.length,3)
+permitted=false;changed++;await update();assert.equal(sent.length,3)
+console.log('Carpetas simuladas OK · altas, cambios, archivos omitidos y permiso retirado')

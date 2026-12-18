@@ -106,7 +106,7 @@ export class Notebook {
   if(p==='/'||p==='/index.html')return signed?asset('/index.html',account.id):loginPage()
   if(p==='/api/session'&&!scope&&!signed)return json(anonymous)
   if(!signed||scope&&scope!==account.id||post&&!scope)return fail('Vuelve a iniciar sesión.',401)
-  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),configured:!!(this.env.GOOGLE_CLIENT_ID&&this.env.GOOGLE_CLIENT_SECRET)})
+  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:!!(this.env.GOOGLE_CLIENT_ID&&this.env.GOOGLE_CLIENT_SECRET)})
   if(p==='/api/original'&&post){
    const {name,data,custom}=await req.json()
    if(typeof name!=='string'||!Object.hasOwn(hashes,name)||typeof data!=='string'||data.length>(custom?1000000:550000))return fail('Recorte incorrecto.')

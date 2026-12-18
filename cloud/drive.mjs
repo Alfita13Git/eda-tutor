@@ -95,6 +95,7 @@ export async function driveRequest(req,env,kv,sid){
   return new Response(r.body,{status:r.status,headers:out})
  }
  if(body.action==='upload'){
+  if(body.link&&body.link!==t.link)return fail('El Drive vinculado ha cambiado. Selecciona de nuevo la carpeta.',409)
   const {name,subject,size}=body
   if(typeof name!=='string'||name.length>220||/[\\/\x00-\x1f]/.test(name)||!allowed.test(name)||typeof subject!=='string'||!/^[\p{L}\p{N} ._()-]{1,60}$/u.test(subject)||new TextEncoder().encode(subject).length>110||!Number.isSafeInteger(size)||size<=0||size>10*1024**3)return fail('Revisa la asignatura, el formato y el tamaño (máximo 10 GB).')
   const parent=await folder(t,subject,await folder(t,'Cuaderno de estudio','root'))

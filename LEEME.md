@@ -15,6 +15,8 @@ Abre [EDa en la web](https://eda-cuaderno.eda-independiente.workers.dev/) y elig
 
 En **Clases** se elige la asignatura, se reproduce un vídeo y se toman apuntes con marcas de tiempo. En **Biblioteca** se suben archivos. La versión local guarda los archivos en el PC. En la web, tras habilitar OAuth, cada alumno vincula su Drive desde la biblioteca. Los vídeos y apuntes se suben a **Cuaderno de estudio / Asignatura**. El plan de ejercicios sigue siendo el de EDa.
 
+Con Drive vinculado y un navegador compatible, usa **Biblioteca → Actualizar carpetas desde este PC**. Elige una carpeta por asignatura y revisa el número de documentos y el espacio antes de aceptar. Se comprueba al abrir la web y cada cinco minutos mientras esté visible y conserve permiso de lectura. Los cambios se guardan como nuevas copias y consumen espacio adicional. Dejar de copiar o borrar un archivo local conserva las versiones subidas. Al cambiar de Drive hace falta volver a elegir la carpeta. En otros navegadores se puede usar la subida manual.
+
 ## Datos locales
 
 - El cuaderno se guarda en `%LOCALAPPDATA%\EDaIndependiente\cuaderno.sqlite` y los PNG de las entregas se guardan en la misma carpeta. El navegador también mantiene una copia de trabajo. Espera a ver «Guardado en este PC» antes de cerrar.

@@ -23,9 +23,10 @@ async function addDriveControls(status){
   }catch(e){status.textContent=e.message}
  }
  status.before(btn)
+ if(info.drive&&status.id==='fileStatus')await renderFolders(info,status)
  if(!info.drive)status.textContent='Vincula tu Drive para ver tus documentos y vídeos.'
 }
-async function storeFile(file,subject,status){
+async function storeFile(file,subject,status,link,stopped=()=>false){
  const headers={'X-EDA':'1','X-EDA-Account':accountScope,'Content-Type':'application/octet-stream'}
  if(!hosted){
   if(file.size>1073741824)throw Error('Elige archivos de hasta 1 GB en la versión local.')
@@ -34,10 +35,11 @@ async function storeFile(file,subject,status){
   if(!r.ok)throw Error(data.error||'No se pudo guardar el archivo.')
   return data
  }
- const {id}=await api('drive',{action:'upload',name:file.name,subject,size:file.size})
+ const {id}=await api('drive',{action:'upload',name:file.name,subject,size:file.size,link})
  const block=8*1024*1024
  let offset=0,failures=0
  while(offset<file.size){
+  if(stopped())throw Error('Copia detenida.')
   const end=Math.min(file.size,offset+block)
   status.textContent=file.name+' · '+Math.floor(100*offset/file.size)+' %'
   try{
