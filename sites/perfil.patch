@@ -1,0 +1,166 @@
+diff --git a/dist/index.html b/dist/index.html
+index 50c5571cb3e8bc94b3366be0b33b30d59d35f4af..d68d2d4ac5c5372d40f3a75bb0cb082bb4bc68a4 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -3,11 +3,11 @@
+ <link rel="stylesheet" href="style.css"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23604ce5'/%3E%3Cpath d='M5 11L16 5 27 11 16 17Z M5 16L16 22 27 16 M5 21L16 27 27 21' stroke='white' fill='none' stroke-width='2'/%3E%3C/svg%3E"><link rel="stylesheet" href="study.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="salon.css"></head>
+ <body><header><div class="wrap head"><div class="brand"><svg viewBox="0 0 36 36" width="36" height="36" fill="none"><rect width="36" height="36" rx="11" fill="#604be6"/><path d="M7 13L18 7 29 13 18 19Z" fill="white"/><path d="M7 18L18 24 29 18M7 23L18 29 29 23" stroke="white" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg>EDa</div><nav id="nav"></nav><div class="exam"><span data-icon="calendar"></span>Examen · 22 dic, 09:00</div></div></header><div id="ambience" hidden></div>
+ <main class="wrap"><section class="banner"><div><div class="kicker">ESTRUCTURAS DE DATOS <b>·</b> ESI UCLM</div><h1 id="heading">Mi plan de estudio</h1><p id="subtitle"></p><div class="meterLabel"><strong id="percent"></strong><span id="count"></span></div><div class="track"><div id="bar"></div></div></div></section>
+-<div class="syncLine"><button class="link" id="returnTo" hidden></button><button class="link" data-log>Registro</button><button id="syncInfo" class="link" data-pc>Conectando…</button></div><section id="strip"></section><div id="layout"><div id="page"></div>
++<div class="syncLine"><button class="link" id="returnTo" hidden></button><button class="link" id="myProfile">Mi perfil</button><button class="link" data-log>Registro</button><button id="syncInfo" class="link" data-pc>Conectando…</button></div><section id="strip"></section><div id="layout"><div id="page"></div>
+ <aside><section class="box timer"><div class="boxTitle"><h2><span data-icon="timer"></span>Pomodoro</h2><button class="plain" id="custom" aria-label="Ajustar minutos" title="Ajustar minutos" data-icon="settings"></button></div>
+ <div class="toggles"><button data-min="25">Estudio</button><button data-min="5">Pausa corta</button><button data-min="10">Larga</button></div>
+ <div id="dial"><svg viewBox="0 0 210 210"><circle cx="105" cy="105" r="95" stroke="#efedf9"/><circle id="arc" cx="105" cy="105" r="95" pathLength="100" stroke="#6851e5" stroke-dasharray="100" stroke-linecap="round"/></svg><strong id="time">25:00</strong><small id="phase">Concentración</small></div>
+ <div class="actions"><button id="start" class="primary">Iniciar</button><button class="secondary" id="reset" title="Reiniciar" aria-label="Reiniciar" data-icon="reset"></button></div><div id="timerNote" role="status"></div>
+ </section><section class="box note"><h2><span data-icon="pencil"></span>Mis notas</h2><textarea id="notes" placeholder="Anota un fallo para repetirlo mañana…" aria-label="Mis notas"></textarea><div class="footline"><small id="save">Guardado en este navegador</small><button class="link" id="copy">Copiar resumen</button></div></section></aside>
+ </div><footer>EDa · Ordinaria 2026/27 <span>Horario de Madrid · Sincronización privada entre dispositivos.</span></footer>
+-</main><dialog id="modal" aria-labelledby="modalTitle"></dialog><dialog id="toolsBox"></dialog><div id="toast" role="status"></div><script src="originales.js"></script><script src="data.js"></script><script src="app.js"></script><script src="study.js"></script><script src="media.js"></script><script src="paper.js"></script><script src="salon.js"></script><script src="music.js"></script><script src="nube.js"></script><script src="sync.js"></script></body></html>
++</main><dialog id="modal" aria-labelledby="modalTitle"></dialog><dialog id="toolsBox"></dialog><div id="toast" role="status"></div><script src="originales.js"></script><script src="data.js"></script><script src="app.js"></script><script src="study.js"></script><script src="media.js"></script><script src="paper.js"></script><script src="salon.js"></script><script src="music.js"></script><script src="nube.js"></script><script src="perfil.js"></script><script src="sync.js"></script></body></html>
+diff --git a/dist/nube.js b/dist/nube.js
+index e33a9cc782d7c373826bd869d46a3040be764d6f..6a7a99c4cc32165571c5ac9f71af2efd8c4beb04 100644
+--- a/dist/nube.js
++++ b/dist/nube.js
+@@ -1,5 +1,5 @@
+ const deviceType=/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iPad':/iPhone|Android/.test(navigator.userAgent)?'Móvil':'PC'
+-const extraKeys=['view','place','clock','dark','vol','pen','opened','autotalk','player']
++const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player']
+ const stamp=t=>new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t))
+ function displayReturn(){
+  const x=state.place
+@@ -13,6 +13,7 @@ function rememberPage(i,j){
+ }
+ function transport(k,v){
+  if(v==null)delete state[k];else state[k]=v
++ if(k==='profile')profileLabel()
+  if(k==='place')displayReturn()
+  if(k==='dark')theme()
+  if(k==='clock'&&v){timer={...v};state.timer=timer;tick()}
+diff --git a/dist/perfil.js b/dist/perfil.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0a06dde4176916cf41e5740a73a68f1ed1d8b85
+--- /dev/null
++++ b/dist/perfil.js
+@@ -0,0 +1,91 @@
++function profileLabel(){
++ $('myProfile').textContent=state.profile?.name||'Mi perfil'
++}
++function safeDate(t){return Number.isFinite(t)&&t>0&&t<9e12}
++function validEntry(k,v){
++ if(v==null||k.startsWith('pending.')||k.startsWith('backups.'))return false
++ if(['notes','dark','autotalk','vol'].includes(k))return k==='notes'?typeof v==='string':k==='vol'?Number.isFinite(v)&&v>=0&&v<=100:typeof v==='boolean'
++ if(k==='profile')return typeof v.name==='string'&&v.name.length<=44&&safeDate(v.created)
++ if(k==='clock')return [v.len,v.left,v.end,v.id].every(Number.isFinite)&&v.len>0&&v.len<=10800&&typeof v.kind==='string'&&v.id>=-1&&v.id<26
++ if(k==='place')return Number.isInteger(v.task)&&tasks[v.task]&&Number.isInteger(v.sheet)&&v.sheet>=0&&v.sheet<6
++ if(k==='view')return Number.isInteger(v.day)&&!!days[v.day]
++ if(k==='pen')return /^#[0-9a-f]{6}$/i.test(v.color)&&[3,4,7].includes(v.wide)
++ if(k==='player')return typeof v.id==='string'&&typeof v.name==='string'
++ if(k==='opened')return typeof v.path==='string'&&typeof v.name==='string'
++ if(k==='playlist')return Array.isArray(v)&&v.length<=100&&v.every(x=>typeof x.name==='string'&&typeof x.id==='string'&&typeof x.url==='string'&&ytInfo(x.url))
++ if(/^trace\.6[1-5][qsl]$/.test(k))return typeof v==='string'
++ if(/^ink\.\d{1,2}-[a-z0-9]{1,10}$/.test(k))return Array.isArray(v)&&v.every(s=>(!s.c||/^#[a-f0-9]{6}$/i.test(s.c))&&Number.isFinite(s.w)&&s.w>0&&s.w<=50&&Array.isArray(s.p)&&s.p.length%3===0&&s.p.every(Number.isFinite))
++ if(!/^[a-zA-Z]+\.\d{1,2}$/.test(k))return false
++ const [f,id]=k.split('.')
++ if(!fields.includes(f)||f==='trace'||(+id>25&&![30,31].includes(+id)))return false
++ if(f==='level')return Number.isInteger(v)&&v>=0&&v<=3
++ if(f==='daysDone')return Number.isInteger(v)&&v>=20261218&&v<=20261222
++ if(f==='done'||f==='fixed')return typeof v==='boolean'
++ if(f==='history')return Array.isArray(v)&&v.every(x=>typeof x.a==='string'&&typeof x.q==='string'&&(!x.attempt||typeof x.attempt==='string'))
++ return typeof v==='string'
++}
++async function accountBackup(){
++ const data={};let cursor=0
++ for(;;){
++  const res=await api('sync?since='+cursor)
++  for(const row of res.rows){
++   const value=JSON.parse(row.value)
++   if(validEntry(row.name,value))data[row.name]=value
++   cursor=row.rev
++  }
++  if(res.rows.length<24)break
++ }
++ let before='',log=[]
++ for(;;){
++  let page=await api('log?before='+before);log.push(...page.rows)
++  if(page.rows.length<100)break
++  before=page.rows.at(-1).rev
++ }
++ return {format:'EDa-2026-v1',timestamp:Date.now(),data,log}
++}
++async function importProfile(archive,apply=false){
++ if(archive?.format!=='EDa-2026-v1'||!archive.data||Array.isArray(archive.data)||typeof archive.data!=='object')throw Error('Selecciona una copia de EDa válida.')
++ const rows=Object.entries(archive.data)
++ if(rows.length>1500||rows.some(([k,v])=>!validEntry(k,v)||JSON.stringify(v).length>420000))throw Error('La copia contiene un dato no válido. El cuaderno no ha cambiado.')
++ const cloud=await accountBackup(),add=rows.filter(([k,v])=>!Object.hasOwn(cloud.data,k)&&!dirty.has(k))
++ if(apply){
++  for(const [k,v] of add){
++   receive(k,JSON.stringify(v));dirty.add(k)
++  }
++  baseState=flatten();localSave();remember();paintStatus();profileLabel();render();await syncNow()
++ }
++ return {add:add.length,kept:rows.length-add.length}
++}
++function accountBox(){
++ panel('Perfil de estudio','<p>Tu cuaderno se guarda en este sitio privado. Cambiar la cuenta que utiliza el tutor no mueve el cuaderno ni cambia quién puede abrirlo.</p><form id="profileForm"><label for="student">Nombre del perfil</label><input id="student" maxlength="44" required autocomplete="nickname" placeholder="Tu nombre o alias"><div class="pngActions"><button class="primary">'+(state.profile?'Actualizar perfil':'Registrar mi perfil')+'</button><button type="button" class="link" data-log>Registro</button></div></form><small role="status" id="profileStatus"></small><h3>Copia de seguridad</h3><p>Guarda tus notas, intentos, correcciones, trazos, configuración y registro en un archivo privado. Al importar se añaden los campos que falten. El registro histórico se conserva en el archivo.</p><div class="pngActions"><button class="secondary" id="getBackup">Descargar copia</button><button class="secondary" id="readBackup">Importar copia</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div><div id="importStatus" role="status"></div><details class="backup"><summary>Cambiar de cuenta del tutor</summary><p>Mantén abierta la cuenta con acceso al sitio. En el PC, usa «Cuenta del tutor» para iniciar sesión en Codex con la cuenta elegida. En el iPad, usa «Preparar para ChatGPT» y cambia de cuenta en la aplicación de ChatGPT. Si esa cuenta no tiene acceso al complemento, adjunta el PNG y pega la respuesta en la tarea.</p><p>Cada cuenta conserva sus propios permisos y límites. No introduzcas aquí claves ni contraseñas.</p></details>')
++ const status=$('profileStatus'),name=$('student'),msg=$('importStatus')
++ name.value=state.profile?.name||''
++ $('profileForm').onsubmit=async e=>{
++  e.preventDefault();if(!name.value.trim())return
++  state.profile={name:name.value.trim(),created:state.profile?.created||Date.now()}
++  save();profileLabel();await syncNow()
++  status.textContent=dirty.has('profile')||offline?'Guardado localmente. Pendiente de sincronización.':'Perfil registrado · '+state.profile.name
++ }
++ $('getBackup').onclick=async()=>{
++  try{
++   msg.textContent='Preparando la copia…';await syncNow()
++   if(dirty.size||offline)throw Error('Espera a que termine la sincronización antes de descargar.')
++   const archive=await accountBackup(),link=document.createElement('a')
++   link.href=URL.createObjectURL(new Blob([JSON.stringify(archive)],{type:'application/json'}))
++   link.download='EDa-'+today()+'.json';toolsBox.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
++   msg.textContent='Copia preparada con '+Object.keys(archive.data).length+' campos y '+archive.log.length+' cambios. Guárdala en un lugar privado.'
++  }catch(e){msg.textContent=e.message}
++ }
++ $('readBackup').onclick=()=>$('backupFile').click()
++ $('backupFile').onchange=async e=>{
++  const file=e.target.files[0];e.target.value='';if(!file)return
++  try{
++   if(file.size>48000000)throw Error('Elige una copia de EDa de menos de 48 MB.')
++   const archive=JSON.parse(await file.text()),result=await importProfile(archive)
++   if(!result.add){msg.textContent='No hay datos nuevos que incorporar.';return}
++   if(!confirm('¿Añadir '+result.add+' campos? Se conservan '+result.kept+' existentes.'))return
++   await importProfile(archive,true);msg.textContent='Copia incorporada. Comprueba el indicador de sincronización.'
++  }catch(e){msg.textContent=e.message}
++ }
++}
++$('myProfile').onclick=accountBox;profileLabel()
+diff --git a/dist/salon.css b/dist/salon.css
+index 3a006a25bdd2aa3deee3c13580fa5785aaacf5d3..5b34c310f97dbec1518cfffad3d5d1c8b5bc71f2 100644
+--- a/dist/salon.css
++++ b/dist/salon.css
+@@ -4 +4,3 @@
+ .syncLine{gap:16px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:12px}.syncLine #returnTo{margin-right:auto;max-width:100%;text-align:left}.syncLine .link{min-height:36px;font-size:.9rem}.journal{color:inherit;text-decoration:none;display:flex;align-items:flex-start;flex-direction:column;justify-content:center;gap:3px;padding:13px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;line-height:1.45}.journal strong{font-size:1rem}.journal small,#fileStatus{font-size:.875rem;color:var(--muted)}a.journal:hover{color:#7461dd}.searchFiles{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin:15px 0}.searchFiles>*{width:100%;min-width:0;font:inherit;border:1px solid var(--line);padding:10px;border-radius:10px}.backup{margin:18px 0;padding:14px;background:#867de313;border-radius:14px}.backup summary{cursor:pointer;font-weight:600}.backup textarea{width:100%;margin-bottom:10px}.chatLink{margin-bottom:7px}.chatLink+small{display:block;margin-bottom:12px}#handoff a.file{display:inline-flex;align-items:center;text-decoration:none;padding:10px 14px}.study .instruments{row-gap:2px}.sheetScroll{overscroll-behavior-x:contain}.pageInk canvas{-webkit-touch-callout:none;touch-action:pan-x pan-y pinch-zoom}#events .journal span{font-size:.93rem}@media(max-width:670px){.syncLine{gap:5px 13px;justify-content:space-between}.syncLine #returnTo{width:100%}.searchFiles{grid-template-columns:1fr}.syncLine .link{font-size:.83rem}}
++
++#student{font-size:16px;width:100%;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:10px}#myProfile{max-width:180px;overflow-wrap:anywhere}#importStatus,#profileStatus{display:block;font-size:.95rem;line-height:1.55;margin-bottom:12px}
+diff --git a/worker/coach.mjs b/worker/coach.mjs
+index 2a25e16ccea4e988a635649a9b818abfc5149492..90af622c59f35d91238533aac9c7b63c3f60c490 100644
+--- a/worker/coach.mjs
++++ b/worker/coach.mjs
+@@ -82,5 +82,5 @@ function logDetail(k,value){
+  }
+  if(f==='place'){const place=JSON.parse(value);return 'Hoja abierta · '+(studyTitles[place?.task]||'Plan')}
+  if(f==='opened'){return 'Material · '+(JSON.parse(value)?.name||'Biblioteca').slice(-155)}
+- return {trace:'Traza editada',answers:'Intento guardado',history:'Conversación actualizada',playlist:'Cola modificada',notes:'Notas guardadas',ink:'Trazos actualizados',level:'Nivel revisado',questions:'Duda editada',fixed:value==='true'?'Duda resuelta':'Duda reabierta',dark:'Tema actualizado',draft:'Borrador de pregunta',pen:'Ajustes del lápiz',vol:'Volumen',autotalk:'Lectura de respuestas',player:'Reproducción',view:'Plan consultado',pending:'Consulta al tutor',daysDone:'Racha actualizada'}[f]||'Cambio guardado'
++ return {profile:'Perfil actualizado',trace:'Traza editada',answers:'Intento guardado',history:'Conversación actualizada',playlist:'Cola modificada',notes:'Notas guardadas',ink:'Trazos actualizados',level:'Nivel revisado',questions:'Duda editada',fixed:value==='true'?'Duda resuelta':'Duda reabierta',dark:'Tema actualizado',draft:'Borrador de pregunta',pen:'Ajustes del lápiz',vol:'Volumen',autotalk:'Lectura de respuestas',player:'Reproducción',view:'Plan consultado',pending:'Consulta al tutor',daysDone:'Racha actualizada'}[f]||'Cambio guardado'
+ }
+diff --git a/worker/index.mjs b/worker/index.mjs
+index 5a21f83644023bd1057d19019bd077bae25ec3f6..b5d53078045ebe64a58259a591569b0d05e26482 100644
+--- a/worker/index.mjs
++++ b/worker/index.mjs
+@@ -2,7 +2,7 @@
+ const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+ const bad=(msg,status=400)=>response({error:msg},status)
+ const jobId=/^[a-f0-9-]{36}$/
+-const nameRe=/^(notes|playlist|clock|dark|place|view|vol|pen|player|opened|autotalk|(?:done|draft|level|answers|questions|fixed|daysDone|history|review|pending|trace|ink|backups)\.[0-9]{1,2}(?:[a-z]|-[a-z0-9]{1,10})?)$/
++const nameRe=/^(profile|notes|playlist|clock|dark|place|view|vol|pen|player|opened|autotalk|(?:done|draft|level|answers|questions|fixed|daysDone|history|review|pending|trace|ink|backups)\.[0-9]{1,2}(?:[a-z]|-[a-z0-9]{1,10})?)$/
+ export default {async fetch(r,env){
+  const url=new URL(r.url),p=decodeURIComponent(url.pathname),post=r.method==='POST',db=env.DB,now=Date.now()
+  if(p==='/mcp'&&post){try{return await coach(r,env)}catch{return bad('Consulta no disponible',400)}}

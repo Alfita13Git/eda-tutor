@@ -4,8 +4,16 @@ import fs from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {createCanvas,loadImage} from '@napi-rs/canvas'
 import assert from 'node:assert/strict'
-import worker from './dist/server/index.js'
-const read=f=>fs.readFileSync('./'+f,'utf8')
+import path from 'node:path'
+import {fileURLToPath,pathToFileURL} from 'node:url'
+
+const project=fileURLToPath(new URL('../',import.meta.url))
+const [target='local',folder]=process.argv.slice(2)
+assert(['local','sitio','perfil'].includes(target),'Usa local, sitio o perfil.')
+if(target==='perfil')assert(folder,'Indica la carpeta compilada con el parche de perfil.')
+const root=target==='local'?project:path.resolve(folder||path.join(project,'../Panel-EDa'))
+const {default:worker}=await import(pathToFileURL(path.join(root,'dist/server/index.js')))
+const read=file=>fs.readFileSync(path.join(root,file),'utf8')
 const db=new DatabaseSync(':memory:');db.exec(read('drizzle/0000_study.sql'));db.exec(read('drizzle/0001_library.sql'))
 const env={DB:{prepare(sql){const stmt=db.prepare(sql);return {a:[],bind(...a){this.a=a;return this},first(){return stmt.get(...this.a)},all(){return {results:stmt.all(...this.a)}},run(){return {meta:stmt.run(...this.a)}}}},batch(items){return items.map(x=>x.run())}}}
 const bucket=new Map()
@@ -21,7 +29,10 @@ const fetch=async(url,opt={})=>{
  return worker.fetch(new Request('https://test.local'+url,{...opt,headers:{...opt.headers,Origin:'https://test.local'}}),env)
 }
 const pics={}
-for(const f of fs.readdirSync('./dist/material').filter(x=>x.endsWith('.png')))pics['material/'+f]=await loadImage('./dist/material/'+f)
+const material=path.join(root,'dist/material')
+for(const file of fs.readdirSync(material)){
+ if(file.endsWith('.png'))pics['material/'+file]=await loadImage(path.join(material,file))
+}
 const all=[]
 async function device(){
  const dom=new JSDOM(read('dist/index.html'),{url:'https://test.local/',runScripts:'outside-only',pretendToBeVisual:true})
@@ -154,30 +165,53 @@ assert.equal(b.$('autotalk').checked,false)
 assert(b.run('focusMode'))
 await b.run('syncNow()');await run('syncNow()')
 assert((await (await fetch('/api/log')).json()).rows.some(x=>x.field==='clock'))
-$('accountTutor').click();await now();await now()
-assert($('tutorAccess').textContent.includes('Vincular otra cuenta'))
-for(const mode of ['off','linked','desktop']){
- await $('tutorAccess').querySelector('[data-mode="'+mode+'"]').onclick()
- assert.equal(chosen,mode)
- assert.equal(run('state.notes'),'prueba')
+if(target==='local'){
+ $('accountTutor').click();await now();await now()
+ assert($('tutorAccess').textContent.includes('Vincular otra cuenta'))
+ for(const mode of ['off','linked','desktop']){
+  await $('tutorAccess').querySelector('[data-mode="'+mode+'"]').onclick()
+  assert.equal(chosen,mode)
+  assert.equal(run('state.notes'),'prueba')
+ }
+ await run("chatBridge(6,'Corrige el ejercicio')")
+ assert($('copyMsg'));assert($('pngChat').href.startsWith('data:image/png'))
+}else{
+ const rpc=async(name,args={})=>{
+  const body=JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name,arguments:args}})
+  const response=await fetch('/mcp',{method:'POST',body})
+  return (await response.json()).result
+ }
+ await run("chatBridge(6,'Corrige el ejercicio')")
+ assert($('copyMsg'))
+ const packet=await rpc('eda_leer_intento')
+ assert.equal(packet.content[1].type,'image')
+ const id=JSON.parse(packet.content[0].text).entrega
+ const result=await rpc('eda_guardar_correccion',{entrega:id,respuesta:'Corrección de prueba'})
+ assert(!result.isError)
+ for(const client of [b,a]){
+  await client.run('syncNow()')
+  assert.equal(client.run('state.history[6].at(-1).a'),'Corrección de prueba')
+ }
+ await run("chatBridge(6,'Segunda pregunta')")
+ console.log('Lectura y corrección por MCP entre dos clientes OK')
 }
-await run("chatBridge(6,'Corrige el ejercicio')")
-assert($('copyMsg'));assert($('pngChat').href.startsWith('data:image/png'))
 $('pasteCoach').value='Manual de prueba';await $('saveCoach').onclick()
 await b.run('syncNow()');assert.equal(b.run('state.history[6].at(-1).a'),'Manual de prueba')
-console.log('Reloj, tema, volumen, última hoja, Focus, borrador, lectura, registro y corrección manual y menú de cuenta entre clientes OK')
-$('myProfile').click();$('student').value='Mi cuaderno';await $('profileForm').onsubmit({preventDefault(){}})
-await run('syncNow()');await b.run('syncNow()')
-assert.equal(b.run('state.profile.name'),'Mi cuaderno')
-const file=await run('accountBackup()')
-assert.equal(file.data.profile.name,'Mi cuaderno')
-assert(Object.keys(file.data).some(k=>k.startsWith('ink.')))
-assert(file.log.length>0)
-const res=await run('importProfile('+JSON.stringify(file)+')')
-assert.equal(res.add,0)
-const imported=await run('importProfile({format:"EDa-2026-v1",data:{"answers.8":"Mi nueva solución","notes":"no reemplazar"}},true)')
-assert.equal(imported.add,1);assert.equal(run('state.notes'),'prueba')
-await b.run('syncNow()');assert.equal(b.run('state.answers[8]'),'Mi nueva solución')
-console.log('Registro, copia portable, importación sin sobrescribir y segunda sesión OK')
+console.log('Reloj, tema, volumen, última hoja, Focus, borrador, lectura, registro y corrección manual entre clientes OK')
+if(target!=='sitio'){
+ $('myProfile').click();$('student').value='Mi cuaderno';await $('profileForm').onsubmit({preventDefault(){}})
+ await run('syncNow()');await b.run('syncNow()')
+ assert.equal(b.run('state.profile.name'),'Mi cuaderno')
+ const file=await run('accountBackup()')
+ assert.equal(file.data.profile.name,'Mi cuaderno')
+ assert(Object.keys(file.data).some(k=>k.startsWith('ink.')))
+ assert(file.log.length>0)
+ const res=await run('importProfile('+JSON.stringify(file)+')')
+ assert.equal(res.add,0)
+ const imported=await run('importProfile({format:"EDa-2026-v1",data:{"answers.8":"Mi nueva solución","notes":"no reemplazar"}},true)')
+ assert.equal(imported.add,1);assert.equal(run('state.notes'),'prueba')
+ await b.run('syncNow()');assert.equal(b.run('state.answers[8]'),'Mi nueva solución')
+ console.log('Registro, copia portable, importación sin sobrescribir y segunda sesión OK')
+}
 console.log('24 actividades y todas las hojas, enlaces y esquemas OK')
 }finally{for(const t of all)t.dom.window.close()}

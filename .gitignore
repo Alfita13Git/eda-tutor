@@ -5,3 +5,11 @@ __pycache__/
 .env*
 node_modules/
 *.log
+.openai/
+cuenta-tutor/
+auth.json
+*.pyc
+*.zip
+*.zip.sha256
+*.tar
+*.tar.gz

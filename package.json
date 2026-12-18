@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "start": "node iniciar.mjs",
-    "test": "node prueba.mjs",
-    "test:ui": "node build.mjs && node interfaz.mjs"
+    "test": "node pruebas/servidor.mjs",
+    "test:ui": "node build.mjs && node pruebas/interfaz.mjs",
+    "test:ia": "node pruebas/servidor.mjs --ia"
   },
   "engines": {
     "node": ">=24"

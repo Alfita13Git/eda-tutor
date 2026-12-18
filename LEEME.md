@@ -6,7 +6,7 @@ Haz doble clic en **Abrir EDa independiente.pyw** y entra en [el cuaderno de est
 
 - El cuaderno se guarda en `%LOCALAPPDATA%\EDaIndependiente\cuaderno.sqlite` y los PNG de las entregas se guardan en la misma carpeta. El navegador también mantiene una copia de trabajo. Espera a ver «Guardado en este PC» antes de cerrar.
 - **Mi perfil → Descargar copia** exporta datos, trazos, conversaciones y registro. Al importar, se añaden los campos que falten y se conservan los existentes. El registro histórico se puede consultar en el JSON exportado. No se recrean eventos antiguos en el registro local. Los archivos adjuntos independientes y las sesiones de Codex quedan fuera de la copia.
-- El primer arranque en esta carpeta recupera la tarea marcada en el último estado observado, si existe el archivo de continuidad y la base está vacía. El ZIP de desarrollo no incluye progreso.
+- El primer arranque en esta carpeta recupera la tarea marcada en el último estado observado, si existe el archivo de continuidad y la base está vacía. El progreso personal se guarda fuera del repositorio.
 - El [plan original de PC y iPad](https://eda-plan-22dic-k7q6.grainybasket17.chatgpt.site/) conserva su propia base sincronizada. Esta edición local es para el PC. No tiene acceso automático a la base del sitio original.
 
 ## Cuenta del tutor
@@ -23,6 +23,12 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
-- `node prueba.mjs --ia` realiza una consulta real a la sesión de Codex del PC. Consume uso de la cuenta y comprueba la síntesis de voz. `python voz.py` verifica la transcripción local con audio sintético.
+- `npm run test:ia` envía la hoja de ensayo de `pruebas/hoja.png` a la sesión de Codex del PC. Consume uso de la cuenta y comprueba la síntesis de voz. `python voz.py` verifica la transcripción local con audio sintético.
 
 La carpeta contiene exámenes y otros materiales de estudio privados. Mantén el código y los archivos en privado.
+
+## Continuar el desarrollo en el mismo PC
+
+Usa esta carpeta con cualquier sesión de Codex. Sigue la rama `main` de [Alfita13Git/eda-tutor](https://github.com/Alfita13Git/eda-tutor). Lee `CONTEXTO.md` y revisa `git status` antes de editar. Las fuentes de la web están en `dist`. El servidor genera `dist/server` al arrancar.
+
+La ampliación de perfil pendiente para el sitio original está en `sites/perfil.patch`. Su base es la revisión `524698ada1d9416c39513f9c9d3ae39f8c496d3b` de Sites. Comprueba el parche con `git apply --check` desde el proyecto original antes de aplicarlo. Para ensayar el sitio compilado desde aquí, ejecuta `node pruebas/interfaz.mjs sitio`. Para probar la ampliación una vez compilada usa `node pruebas/interfaz.mjs perfil "ruta del proyecto con el parche"`.

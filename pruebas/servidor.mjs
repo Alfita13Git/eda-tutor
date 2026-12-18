@@ -5,7 +5,7 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
-process.chdir(path.dirname(fileURLToPath(import.meta.url)))
+process.chdir(fileURLToPath(new URL('../',import.meta.url)))
 const base='http://127.0.0.1:18429',data=fs.mkdtempSync(path.join(os.tmpdir(),'eda-test-'))
 let proc
 async function start(){
@@ -59,10 +59,16 @@ try{
  console.log('Reinicio, perfil, anotaciones, registro y selección del tutor OK. ChatGPT',session.ok)
  if(process.argv.includes('--ia')){
   assert(session.ok)
-  const image='../Pruebas web/para-tutor.png'
-  const answer=await job({id:0,action:'Pista',query:'Prueba técnica. Indica en una frase qué operación o estructura se evalúa en el recorte, sin resolver el ejercicio.',...(fs.existsSync(image)?{image:'data:image/png;base64,'+fs.readFileSync(image,'base64')}:{})})
+  const image='data:image/png;base64,'+fs.readFileSync('pruebas/hoja.png','base64')
+  const answer=await job({id:0,action:'Pista',query:'Prueba técnica. Indica en una frase qué operación o estructura se evalúa en el recorte, sin resolver el ejercicio.',image})
   console.log('IA',answer.slice(0,180))
   const audio=await job({audio:'read',text:'¿Qué elemento sale primero de la cola?'})
   assert(audio.startsWith('data:audio/'));console.log('Voz OK',audio.length)
  }
-}finally{await stop();console.log('Datos aislados en',data)}
+}finally{
+ await stop()
+ const temp=path.resolve(os.tmpdir())
+ if(path.dirname(path.resolve(data))===temp&&/^eda-test-[a-zA-Z0-9]{6}$/.test(path.basename(data))){
+  fs.rmSync(data,{recursive:true,force:true,maxRetries:4})
+ }
+}
