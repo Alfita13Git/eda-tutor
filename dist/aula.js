@@ -1,0 +1,280 @@
+Object.assign(shapes,{film:'M3 4H21V20H3ZM3 9H7M3 15H7M17 9H21M17 15H21M7 4V20M17 4V20M7 12H17'})
+const sessionInfo=api('session').catch(()=>({local:true}))
+async function openSettings(){
+ const info=await sessionInfo
+ panel('Ajustes','<div class="identity"><b>'+h(state.profile?.name||'Mi cuaderno')+'</b><small>'+h(info.email)+'</small></div><div class="settingsList" id="settingsList"></div><small id="saveState" role="status"></small>')
+ const options=[
+  ['pencil','Perfil y copias',accountBox],
+  ['settings','Cambiar contraseña',passwordBox],
+  ['talk','Cuenta del tutor',()=>$('accountTutor').click()],
+  ['timer','Pomodoro',clockSettings],
+  ['music','Música y chimenea',mediaBox],
+  [state.dark?'sun':'moon',state.dark?'Usar modo claro':'Usar modo oscuro',()=>{state.dark=!state.dark;save();theme();openSettings()}],
+  ['folder','Biblioteca y archivos',cloudLibrary],
+  ['chart','Registro de estudio',logBox],
+  ['book','Guardado y dispositivos',privateHelp],
+  ['close','Cerrar sesión',signOut]
+ ]
+ for(const [icon,title,fn] of options){
+  const button=document.createElement('button')
+  button.innerHTML=ic(icon)+'<span>'+title+'</span><span aria-hidden="true">›</span>'
+  button.onclick=fn
+  $('settingsList').append(button)
+ }
+ $('saveState').textContent=$('syncInfo').textContent
+}
+async function signOut(){
+ const status=$('saveState')
+ try{
+  for(let n=0;n<20&&(syncing||dirty.size);n++){
+   await syncNow()
+   if(syncing)await new Promise(resolve=>setTimeout(resolve,150))
+  }
+  if(dirty.size||syncing)throw Error('Espera a que se guarden los últimos cambios.')
+  await api('session',{action:'logout'})
+  localStorage.setItem('eda-logout',String(Date.now()))
+  location.replace('/')
+ }catch(error){status.textContent=error.message}
+}
+window.addEventListener('storage',event=>{if(event.key==='eda-logout')location.replace('/')})
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload()})
+function passwordBox(){
+ panel('Cambiar contraseña','<form id="security"><label>Contraseña actual<input type="password" name="password" required autocomplete="current-password"></label><label>Nueva contraseña<input type="password" name="nextPassword" required minlength="10" maxlength="256" placeholder="Al menos 10 caracteres" autocomplete="new-password"></label><button class="primary">Guardar y cerrar las demás sesiones</button><small id="pwStatus" role="status"></small></form>')
+ $('security').onsubmit=async event=>{
+  event.preventDefault()
+  const form=event.currentTarget
+  try{
+   const response=await fetch('/api/session',{method:'POST',headers:{'X-EDA':'1','X-EDA-Account':accountScope,'Content-Type':'application/json'},body:JSON.stringify({action:'password',...Object.fromEntries(new FormData(form)),remember:true})})
+   if(!response.ok)throw Error((await response.json()).error)
+   form.reset();$('pwStatus').textContent='Contraseña actualizada.'
+  }catch(error){$('pwStatus').textContent=error.message}
+ }
+}
+document.addEventListener('click',event=>{
+ if(event.target.closest('[data-settings]'))openSettings()
+})
+function selectSide(name){
+ if(!$('studySide'))return
+ $('studySide').dataset.side=name
+ for(const button of modal.querySelectorAll('[data-side-tab]')){
+  button.setAttribute('aria-pressed',String(button.dataset.sideTab===name))
+ }
+ for(const area of modal.querySelectorAll('[data-pane]'))area.hidden=area.dataset.pane!==name
+}
+function updateTutor(i){
+ if(!$('response')||active!==i)return
+ const busy=state.pending[i]||working===i
+ for(const button of modal.querySelectorAll('[data-ask],#getSolution,#talkSend'))button.disabled=!!busy
+ if(busy){
+  const button=document.createElement('button')
+  button.className='secondary'
+  button.textContent='Cancelar'
+  button.id='cancelTutor'
+  button.onclick=()=>{button.disabled=true;cancelTutor(i)}
+  $('response').append(button)
+ }
+ if($('solutionContent')){
+  const last=state.history[i]?.findLast(answer=>answer.kind==='solution')
+  $('solutionContent').innerHTML=last?visualizeReply(last.a):''
+  $('getSolution').textContent=last?'Volver a explicar':'Mostrar solución'
+ }
+}
+function infoButton(title,message){
+ const button=document.createElement('button')
+ button.className='infoBtn';button.textContent='i';button.title=title
+ button.setAttribute('aria-label',title)
+ button.onclick=()=>panel(title,'<p>'+h(message)+'</p>')
+ return button
+}
+function layoutExercise(i){
+ const top=modal.querySelector('.boxTitle')
+ if(!top||!$('attempt'))return
+ const actions=modal.querySelector('.actions')
+ const close=top.querySelector('[data-close]')
+ const header=document.createElement('div')
+ header.className='studyHeader'
+ const clocks=document.createElement('div')
+ clocks.className='clockPair'
+ clocks.innerHTML='<div class="pomQuick"><button id="pomoMini" title="Ajustar Pomodoro"></button><button id="pomoToggle"></button></div><div class="taskClock"></div>'
+ const taskClock=clocks.querySelector('.taskClock')
+ taskClock.append($('mini'),actions.querySelector('[data-run]'))
+ taskClock.insertAdjacentHTML('beforeend','<button id="finishTask" class="primary">Finalizar</button>')
+ header.append(top,clocks)
+ modal.prepend(header)
+ $('pomoMini').onclick=clockSettings
+ $('pomoToggle').onclick=toggle
+ $('finishTask').onclick=()=>finishExercise(i)
+ const context=modal.querySelector('.source')
+ const desc=Array.from(modal.children).find(child=>child.tagName==='P')
+ const work=document.createElement('div')
+ work.className='workArea'
+ const main=document.createElement('div')
+ main.className='sheetArea'
+ const side=document.createElement('section')
+ side.id='studySide'
+ modal.append(work)
+ work.append(main,side)
+ const tabs=document.createElement('div')
+ tabs.className='sideTabs'
+ const responseArea=document.createElement('div')
+ responseArea.dataset.pane='attempt'
+ const tutor=modal.querySelector('.mentor')
+ if(tutor){
+  for(const [name,title] of [['attempt','Intento'],['tutor','Tutor'],['solution','Solución']]){
+   const button=document.createElement('button')
+   button.dataset.sideTab=name;button.textContent=title
+   button.onclick=()=>selectSide(name)
+   tabs.append(button)
+  }
+  side.append(tabs)
+ }
+ side.append(responseArea)
+ const end=modal.querySelector('.modalEnd')
+ const paper=$('paper')
+ if(desc)main.append(desc)
+ if(paper)main.append(paper)
+ else main.append(context)
+ for(const el of modal.querySelectorAll(':scope > h3,:scope > table,:scope > .insertVoice,:scope > textarea'))responseArea.append(el)
+ if(tutor){
+  const buttons=tutor.querySelector('.mentorActions')
+  const result=$('response')
+  tutor.dataset.pane='tutor'
+  const solution=document.createElement('div')
+  solution.dataset.pane='solution'
+  solution.innerHTML='<button class="secondary" id="getSolution">Mostrar solución</button><div id="solutionContent"></div>'
+  side.append(tutor,solution,buttons,result)
+  $('getSolution').onclick=()=>ask(i,'Muéstrame la solución completa de esta hoja. La solicito expresamente. Justifica cada paso, usa un esquema y termina con una comprobación del resultado.')
+  tutor.querySelector('.boxTitle').append(infoButton('Cómo trabaja el tutor','Al pedir ayuda, el tutor recibe el enunciado, la hoja, la duda y el contexto reciente. Puedes cancelar mientras responde. El dictado admite 30 segundos y se puede revisar antes de enviarlo.'))
+  tutor.querySelector('button[data-pc]')?.remove()
+  buttons.querySelectorAll('[data-ask]').forEach(button=>button.addEventListener('click',()=>selectSide('tutor')))
+  tutor.prepend($('feedback'))
+ }
+ side.append(end)
+ if(context&&paper)context.remove()
+ const tools=document.createElement('div')
+ tools.className='workTools'
+ tools.append(actions,infoButton('Tiempo de estudio','El reloj del ejercicio descuenta las pausas. Al finalizar verás el tiempo activo y sugerencias. El Pomodoro controla tus bloques de estudio y descanso por separado.'))
+ header.after(tools)
+ tools.after(work)
+ close.title='Volver al plan'
+ selectSide(state.pending[i]?.kind||'attempt')
+ updateTutor(i);paintClocks();showFireplace();dockIn()
+}
+let firePlayer,fireGeneration=0
+function showFireplace(){
+ const parent=modal.open&&modal.classList.contains('study')?modal:document.body
+ const old=$('fireVideo')
+ if(!state.fireplace){
+  fireGeneration++
+  firePlayer?.destroy?.();firePlayer=null;old?.remove()
+  document.documentElement.classList.remove('warm')
+  return
+ }
+ document.documentElement.classList.add('warm')
+ if(old?.parentElement===parent)return
+ firePlayer?.destroy?.()
+ old?.remove()
+ const frame=document.createElement('iframe')
+ const generation=++fireGeneration
+ frame.id='fireVideo';frame.title='Chimenea de Navidad';frame.allow='autoplay; encrypted-media; fullscreen'
+ frame.referrerPolicy='strict-origin-when-cross-origin'
+ frame.src=ytInfo(hearth).embed+'&autoplay=1&mute=1&loop=1&playlist=xIarzZ3xSM4&enablejsapi=1&origin='+encodeURIComponent(location.origin)
+ parent.prepend(frame)
+ youtube().then(YT=>{
+  if(generation!==fireGeneration||!frame.isConnected)return
+  firePlayer=new YT.Player(frame,{events:{onError:()=>notify('YouTube no ha podido reproducir la chimenea.') }})
+ }).catch(()=>{})
+}
+modal.addEventListener('close',()=>{showFireplace();paintClocks()})
+function renderClasses(){
+ if($('classScreen')){refreshClassNotes();return}
+ $('page').innerHTML='<div class="classLayout"><section><div class="boxTitle"><h2>Mis clases</h2><button class="secondary" id="uploadVideo">Subir vídeo</button></div><div id="classList"></div><video controls playsinline preload="metadata" id="classScreen"></video><p id="classStatus" role="status">Cargando clases…</p></section><section class="box classNotes"><div class="boxTitle"><h2>Apuntes</h2><button id="timestamp" class="secondary">+ Tiempo</button></div><textarea aria-label="Apuntes de clase" id="classText" placeholder="Anota lo que quieres recordar…"></textarea><div id="marks"></div></section></div>'
+ const video=$('classScreen')
+ const area=$('classText')
+ const status=$('classStatus')
+ if(hosted)addDriveControls(status)
+ $('uploadVideo').onclick=()=>uploadFiles(true)
+ $('timestamp').onclick=()=>{
+  const text='['+timeText(video.currentTime)+'] '
+  area.setRangeText(text,area.selectionStart,area.selectionEnd,'end')
+  area.dispatchEvent(new Event('input'));area.focus()
+ }
+ area.oninput=()=>{
+  if(!video.dataset.key)return
+  state.classNotes??={}
+  state.classNotes[video.dataset.key]=area.value
+  save();showMarks()
+ }
+ area.maxLength=60000
+ api('files').then(({files})=>{
+  if(!video.isConnected)return
+  const videos=files.filter(item=>/\.(mp4|mov|webm)$/i.test(item.path))
+  status.textContent=videos.length?'':hosted?'Sin clases en esta cuenta.':'Sube un vídeo para comenzar.'
+  function play(item,btn){
+   video.dataset.key=item.hash
+   video.src=filePath(item)
+   for(const b of $('classList').children)b.setAttribute('aria-pressed',String(b===btn))
+   video.onerror=()=>{status.textContent='El navegador no puede abrir este vídeo.'}
+   video.onloadedmetadata=()=>{status.textContent=''}
+   area.value=state.classNotes?.[item.hash]||''
+   showMarks()
+  }
+  const subjects=[...new Set(videos.map(f=>f.path.split('/')[0]))].sort()
+  const select=document.createElement('select')
+  select.setAttribute('aria-label','Asignatura de las clases')
+  for(const name of subjects)select.add(new Option(name,name))
+  if(subjects.length)$('classList').before(select)
+  function showClasses(){
+   $('classList').replaceChildren()
+   for(const item of videos.filter(f=>f.path.split('/')[0]===select.value)){
+   const b=document.createElement('button')
+   b.textContent=item.path.split('/').pop().replace(/\.[^.]+$/,'')
+   b.onclick=()=>play(item,b)
+   $('classList').append(b)
+  }
+   $('classList').firstChild?.click()
+  }
+  select.onchange=showClasses
+  if(videos.length)showClasses()
+  else area.disabled=$('timestamp').disabled=true
+ }).catch(()=>{status.textContent='No se pudo abrir la lista de clases.'})
+}
+function refreshClassNotes(){
+ const area=$('classText')
+ if(!area||document.activeElement===area)return
+ area.value=state.classNotes?.[$('classScreen').dataset.key]||''
+ showMarks()
+}
+function showMarks(){
+ $('marks').replaceChildren()
+ for(const match of $('classText').value.matchAll(/\[(\d+):([0-5]\d)\]/g)){
+  const b=document.createElement('button')
+  b.className='secondary';b.textContent=match[0].slice(1,-1)
+  b.onclick=()=>{$('classScreen').currentTime=Number(match[1])*60+Number(match[2])}
+  $('marks').append(b)
+ }
+}
+function uploadFiles(videoOnly=false){
+ const picker=document.createElement('input')
+ picker.type='file';picker.multiple=true
+ picker.accept=videoOnly?'video/mp4,video/webm,video/quicktime':'.mp4,.mov,.webm,.pdf,.png,.jpg,.jpeg,.txt,.md,.java,.mp3,.wav,.m4a,.srt'
+ picker.onchange=async()=>{
+  const status=videoOnly?$('classStatus'):$('fileStatus')
+  try{
+   const subject=prompt('Asignatura para estos archivos',document.querySelector('[aria-label="Asignatura de las clases"]')?.value||$('group')?.value||'EDa')?.trim()
+   if(!subject)return
+   if(!/^[\p{L}\p{N} ._()-]{1,60}$/u.test(subject))throw Error('Indica una asignatura de hasta 60 caracteres, sin barras.')
+   for(const file of picker.files){
+    status.textContent='Subiendo '+file.name+'…'
+    await storeFile(file,subject,status)
+
+   }
+   if(videoOnly){$('page').replaceChildren();renderClasses()}else cloudLibrary()
+  }catch(error){status.textContent=error.message}
+ }
+ picker.click()
+}
+applyPomodoro()
+theme()
+render()
+if(state.fireplace)showFireplace()

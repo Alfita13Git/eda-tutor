@@ -5,7 +5,7 @@ function cloudKey(f,id){
  return f+'.'+(f!=='level'&&(+id===0||+id===1)?30+(+id):id)
 }
 let dbInk,readyInk=false,offline=false,syncing=false,syncTimer,problem='',lastSync=0
-let meta=JSON.parse(localStorage.getItem('eda-sync-3')||'null')||{writer:crypto.randomUUID(),rev:{},cursor:0,dirty:[]}
+let meta=JSON.parse(localStorage.getItem(storageScope+'eda-sync-3')||'null')||{writer:crypto.randomUUID(),rev:{},cursor:0,dirty:[]}
 const dirty=new Set(meta.dirty)
 function flatten(){
  const d={}
@@ -20,13 +20,15 @@ let baseState=flatten()
 displayReturn()
 function remember(){
  meta.dirty=[...dirty]
- try{localStorage.setItem('eda-sync-3',JSON.stringify(meta))}catch{problem='No queda espacio local. Guarda una copia.'}
+ try{localStorage.setItem(storageScope+'eda-sync-3',JSON.stringify(meta))}catch{problem='No queda espacio local. Guarda una copia.'}
 }
 function paintStatus(){
- const msg=onPC?'Versión local · sin sincronizar':problem||(offline?'Sin conexión · pendiente':dirty.size?'Guardando…':!lastSync?'Conectando…':'Guardado en este PC')
+ const msg=onPC?'Versión local · sin sincronizar':problem||(offline?'Sin conexión · pendiente':dirty.size?'Guardando…':!lastSync?'Conectando…':(hosted?'Guardado en tu cuenta':'Guardado en este PC'))
  $('syncInfo').textContent=msg+' · '+(connected?'Tutor activo':'Tutor manual')
- $('syncInfo').classList.toggle('good',msg==='Guardado en este PC')
+ $('syncInfo').classList.toggle('good',msg===(hosted?'Guardado en tu cuenta':'Guardado en este PC'))
  $('save').textContent=msg
+ $('saveWarning').hidden=!(problem||offline)
+ $('saveWarning').textContent=msg
  if($('online'))$('online').textContent=connected?'Tutor activo · PC':'Corrección manual'
  if($('inkStatus'))$('inkStatus').textContent=problem||(!readyInk?'Preparando la hoja…':msg+' · '+(active===14&&!done(14)?'Simulacro sin pistas':'El tutor recibe los trazos de la hoja visible.'))
 }
@@ -48,9 +50,12 @@ function storeInk(k,v){
 function commitInk(k,v){inkBank[k]=v;storeInk(k,v);dirty.add(k);schedule()}
 function valueOfKey(k){return k.startsWith('ink.')?JSON.stringify(inkBank[k]||[]):baseState[k]??'null'}
 async function api(url,body){
- const res=await fetch('/api/'+url,{cache:'no-store',...(body?{method:'POST',headers:{'X-EDA':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
+ const headers={'X-EDA-Account':accountScope}
+ if(body)Object.assign(headers,{'X-EDA':'1','Content-Type':'application/json'})
+ const res=await fetch('/api/'+url,{cache:'no-store',headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})})
  let out
  try{out=await res.json()}catch{throw Error('Vuelve a iniciar el cuaderno local.')}
+ if(res.status===401&&typeof location.replace==='function')location.replace('/')
  if(!res.ok)throw Object.assign(Error(out.error||'Conexión interrumpida.'),{status:res.status})
  return out
 }
@@ -95,7 +100,7 @@ async function syncNow(){
    if(r.writer!==meta.writer&&valueOfKey(k)!==r.value&&dirty.has(k)){
     const backup=valueOfKey(k)
     if(k.startsWith('ink.'))storeInk('copy-'+Date.now()+'-'+k,JSON.parse(backup))
-    else localStorage.setItem('eda-copy-'+Date.now()+'-'+k,backup)
+    else localStorage.setItem(storageScope+'eda-copy-'+Date.now()+'-'+k,backup)
     problem='Edición simultánea · copia local guardada'
    }
    if(r.writer!==meta.writer||!dirty.has(k)){
@@ -118,11 +123,13 @@ async function pollTutor(){
   polling.add(p.key);const i=+id
   try{
    const r=await api('result?id='+p.key)
-   if(state.pending[i]?.key!==p.key||!r.answer)continue
+   if(state.pending[i]?.key!==p.key||p.cancelled)continue
+   if(r.status==='cancelled'){delete state.pending[i];save();feedback(i);continue}
+   if(!r.answer)continue
    if(r.status==='failed')state.feedback[i]=r.answer
    else{
     const hist=state.history[i]??=[]
-    if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,q:p.question,a:r.answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&r.answer.trim().endsWith('[AVANZAR]'),retry:r.answer.trim().endsWith('[REINTENTAR]')})
+    if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,kind:p.kind,q:p.question,a:r.answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&r.answer.trim().endsWith('[AVANZAR]'),retry:r.answer.trim().endsWith('[REINTENTAR]')})
     state.history[i]=hist.slice(-30);state.feedback[i]=''
    }
    delete state.pending[i];save();feedback(i)
@@ -135,6 +142,26 @@ async function pollTutor(){
   }finally{polling.delete(p.key)}
  }
 }
+let preparing=null
+async function cancelTutor(i){
+ const current=state.pending[i]||(preparing?.task===i?preparing:null)
+ if(!current)return
+ current.cancelled=true
+ try{
+  await api('cancel',{id:current.key})
+  if(state.pending[i]?.key===current.key)delete state.pending[i]
+  state.feedback[i]='Consulta cancelada.'
+  if(current.talk&&!state.draft[i]){
+   state.draft[i]=current.question
+   if(active===i&&$('chatInput'))$('chatInput').value=current.question
+  }
+  save()
+ }catch{
+  current.cancelled=false
+  state.feedback[i]='No se pudo cancelar. Reintenta.'
+  notify(state.feedback[i])
+ }finally{feedback(i)}
+}
 async function ask(i,mode,png=null,chat=''){
  if(!currentPaper||state.pending[i]||working>=0)return
  const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
@@ -142,26 +169,28 @@ async function ask(i,mode,png=null,chat=''){
  if(action==='Corregir'&&!png&&!inkBank[paper.key]?.length&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
   $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
  }
- const info={key:crypto.randomUUID(),action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
- working=i;state.feedback[i]='';feedback(i)
+ const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
+ preparing=info;working=i;state.feedback[i]='';window.selectSide?.(info.kind);feedback(i)
  try{
   const image=png||await paper.snapshot(true)
+  if(info.cancelled)return
   if(onPC)throw Error('Abre el sitio privado para consultar al tutor.')
   if(!connected){await chatBridge(i,mode,chat,png||'');return}
   await api('submit',{key:info.key,id:i,action,query:request,image})
+  if(info.cancelled)return
   state.pending[i]=info;if(chat)delete state.draft[i];save();if(chat&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
  }catch(e){if(e.status===503&&active===i){await chatBridge(i,mode,chat,png||'');return}state.feedback[i]=e.message||'No se pudo enviar la consulta.';if(active===i&&chat)speechStatus(state.feedback[i])}
- finally{working=-1;feedback(i)}
+ finally{preparing=null;working=-1;feedback(i)}
 }
 async function initStudy(){
- if(!localStorage.getItem('eda-v5-init')){
+ if(!hosted&&!localStorage.getItem(storageScope+'eda-v5-init')){
   for(const k of extraKeys)if(baseState[k]!==undefined&&!meta.rev[k])dirty.add(k)
-  localStorage.setItem('eda-v5-init','1')
+  localStorage.setItem(storageScope+'eda-v5-init','1')
  }
- if(!localStorage.getItem('eda-sync-3'))for(const k of Object.keys(baseState))dirty.add(k)
+ if(!hosted&&!localStorage.getItem(storageScope+'eda-sync-3'))for(const k of Object.keys(baseState))dirty.add(k)
  try{
   await new Promise((ok,fail)=>{
-   const q=indexedDB.open('eda-cuaderno',1)
+   const q=indexedDB.open(storageScope+'eda-cuaderno',1)
    q.onupgradeneeded=()=>q.result.createObjectStore('data')
    q.onerror=fail
    q.onsuccess=()=>{dbInk=q.result;let r=dbInk.transaction('data').objectStore('data').openCursor()
@@ -173,6 +202,6 @@ async function initStudy(){
 }
 window.addEventListener('online',syncNow)
 document.addEventListener('visibilitychange',()=>{syncNow();if(!document.hidden)pollTutor()})
-setInterval(()=>{if(!document.hidden)syncNow()},5500)
+setInterval(()=>{if(!document.hidden)syncNow()},hosted?30000:5500)
 setInterval(()=>{if(!document.hidden)pollTutor()},3300)
 initStudy()

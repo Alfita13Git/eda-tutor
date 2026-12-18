@@ -1,0 +1,25 @@
+import fs from 'node:fs'
+import {createHash} from 'node:crypto'
+const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
+const types={js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml'}
+const pages={}
+const allow='index.html acceso.html acceso.js acceso.css summit.svg hoja.svg app.js traslado.js archivos.js aula.css aula.js cuenta.js data.js ink.js media.js music.js nube.js originales.js paper.css paper.js perfil.js reloj.js salon.css salon.js study.css study.js style.css sync.js'
+for(const file of allow.split(' ')){
+ const text=read('dist/'+file).replace(/https:\/\/[\w.-]+\.chatgpt\.site\//g,'/')
+ if(/@gmail\.com|C:\\Users\\|\.chatgpt\.site/i.test(text))throw Error('Dato privado en '+file)
+ pages['/'+file]=[types[file.split('.').pop()],text]
+}
+const titles=JSON.parse(read('dist/data.js').split('const tasks=')[1].split('const colors')[0]).map(x=>x[4])
+const schema=fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort().map(f=>read('drizzle/'+f).replaceAll('CREATE TABLE ','CREATE TABLE IF NOT EXISTS ').replaceAll('CREATE INDEX ','CREATE INDEX IF NOT EXISTS ')).join('\n')
+const coach=read('worker/coach.mjs')
+const shared=coach.slice(coach.indexOf('async function packet('),coach.indexOf('async function coach('))+coach.slice(coach.indexOf('function taskName('))
+const core=read('worker/index.mjs')
+const routes=core.slice(core.indexOf(' try{\n let b={}'),core.indexOf(" if(p==='/api/submit'"))
+if(!routes.includes('/api/sync'))throw Error('Revisar el adaptador de sincronización')
+const hashes=Object.fromEntries(fs.readdirSync('dist/material').filter(name=>name.endsWith('.png')).map(name=>[name,createHash('sha256').update(fs.readFileSync('dist/material/'+name)).digest('hex')]))
+const code='export const hashes='+JSON.stringify(hashes)+';\n'+core.slice(0,core.indexOf('export default'))+
+ 'export const pages='+JSON.stringify(pages)+',schema='+JSON.stringify(schema)+',studyTitles='+JSON.stringify(titles)+';\n'+shared+
+ '\nexport async function study(r,env){const url=new URL(r.url),p=url.pathname,post=r.method==="POST",db=env.DB,now=Date.now();\n'+routes+
+ '\nreturn bad("Ruta desconocida",404)}catch{return bad("Revisa los datos de la solicitud.")}}\n'
+fs.writeFileSync('cloud/generated.mjs',code)
+console.log(Object.keys(pages).length,'recursos públicos, sin el directorio de materiales ni credenciales')

@@ -1,4 +1,9 @@
 dist/server/
+.wrangler/
+.dev.vars*
+cloud/generated.mjs
+*.secret.json
+client_secret*.json
 __pycache__/
 *.db*
 *.sqlite*

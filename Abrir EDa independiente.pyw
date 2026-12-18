@@ -5,7 +5,7 @@ URL = 'http://127.0.0.1:18428/'
 probe = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 def ready():
     try:
-        with probe.open(URL+'api/local', timeout=2) as res:
+        with probe.open(URL+'api/session', timeout=2) as res:
             return json.load(res).get('app') == 'eda-independiente'
     except Exception:
         return False

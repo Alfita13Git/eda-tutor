@@ -1,5 +1,5 @@
 const deviceType=/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iPad':/iPhone|Android/.test(navigator.userAgent)?'Móvil':'PC'
-const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player']
+const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player','pomodoro','sessionTime','timings','classNotes','attachments','fireplace']
 const stamp=t=>new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t))
 function displayReturn(){
  const x=state.place
@@ -14,6 +14,9 @@ function rememberPage(i,j){
 function transport(k,v){
  if(v==null)delete state[k];else state[k]=v
  if(k==='profile')profileLabel()
+ if(k==='pomodoro')window.applyPomodoro?.()
+ if(k==='classNotes')window.refreshClassNotes?.()
+ if(k==='fireplace')window.showFireplace?.()
  if(k==='place')displayReturn()
  if(k==='dark')theme()
  if(k==='clock'&&v){timer={...v};state.timer=timer;tick()}
@@ -27,11 +30,12 @@ function resumeLast(){
  day=tasks[x.task][0];tab=filter=0;render();launchTask(x.task,!!x.focus)
 }
 function privateHelp(){
+ if(hosted)return panel('Dispositivos','<p>Abre esta dirección con la misma cuenta del cuaderno en tu PC y en tu iPad. Espera a ver «Guardado en tu cuenta» antes de cambiar de dispositivo.</p><p>El progreso y las notas se guardan en Cloudflare. Tus vídeos y documentos van a tu Drive. El acceso a la versión local es independiente. En Perfil y copias puedes importar su progreso.</p>')
  panel('Cuaderno local','<p>Tu progreso, respuestas y dibujos se guardan en este PC. Puedes cambiar de cuenta del tutor sin perderlos. Para trasladarlos, abre <strong>Mi perfil → Descargar copia</strong>.</p><p>Para seguir desde el iPad, abre el <a href="https://eda-plan-22dic-k7q6.grainybasket17.chatgpt.site/" target="_blank" rel="noopener noreferrer">plan original de PC y iPad</a>. Ese plan conserva su propio progreso. Los dos cuadernos no se sincronizan entre sí.</p><div class="pngActions"><button id="probe" class="secondary">Guardar ahora</button><button class="link" data-log>Ver registro</button><button class="link" data-library>Biblioteca</button></div><p id="pcMsg" role="status"></p>')
  $('probe').onclick=async()=>{await syncNow();if($('pcMsg'))$('pcMsg').textContent=$('syncInfo').textContent}
 }
 async function logBox(){
- panel('Registro de estudio','<p class="muted">Actividad guardada en este PC · hora de Madrid. Los cambios consecutivos del mismo tipo se agrupan.</p><div id="events"></div><button class="secondary" id="moreEvents">Cargando…</button>')
+ panel('Registro de estudio','<p class="muted">Actividad de la cuenta · hora de Madrid. Los cambios consecutivos del mismo tipo se agrupan.</p><div id="events"></div><button class="secondary" id="moreEvents">Cargando…</button>')
  const holder=$('events'),more=$('moreEvents');let cursor='',prev
  async function fetchMore(){
   more.disabled=true
@@ -53,7 +57,13 @@ async function logBox(){
 }
 const filePath=x=>'/api/file/'+x.hash+'/'+encodeURIComponent(x.path.split('/').pop())
 async function cloudLibrary(){
- panel('Mi biblioteca','<p class="muted">Materiales de este PC y originales del plan. La lista se actualiza al volver a abrirla tras un minuto.</p><div class="pngActions"><button id="refreshFiles" class="secondary">Actualizar vista</button><button class="link" id="localPicker">Ver carpeta local</button></div><div id="lastFile"></div><div class="searchFiles"><input id="cloudSearch" type="search" placeholder="Buscar apuntes, exámenes o clases…" aria-label="Buscar en la biblioteca"><select id="group" aria-label="Carpeta"><option value="">Todas las carpetas</option></select></div><div id="fileStatus" role="status">Abriendo la biblioteca…</div><div id="fileList"></div>')
+ panel('Mi biblioteca','<p class="muted">Materiales de este PC y originales del plan. La lista se actualiza al volver a abrirla tras un minuto.</p><div class="pngActions"><button id="uploadHere" class="primary">Subir archivos</button><button id="refreshFiles" class="secondary">Actualizar</button><button class="link" id="localPicker">Ver carpeta local</button></div><div id="lastFile"></div><div class="searchFiles"><input id="cloudSearch" type="search" placeholder="Buscar apuntes, exámenes o clases…" aria-label="Buscar en la biblioteca"><select id="group" aria-label="Carpeta"><option value="">Todas las carpetas</option></select></div><div id="fileStatus" role="status">Abriendo la biblioteca…</div><div id="fileList"></div>')
+ if(hosted){
+  $('localPicker').hidden=true
+  $('uploadHere').closest('.pngActions').previousElementSibling.textContent='Tus documentos privados de Google Drive'
+  addDriveControls($('fileStatus'))
+ }
+ $('uploadHere').onclick=()=>uploadFiles(false)
  $('localPicker').onclick=libraryBox;$('refreshFiles').onclick=cloudLibrary
  const holder=$('fileList'),status=$('fileStatus'),group=$('group'),search=$('cloudSearch')
  let files
@@ -90,7 +100,7 @@ async function chatBridge(i,action,question='',givenImage=''){
   const id=crypto.randomUUID()
   await api('packet',{id,task:i,label:ref,image,prompt})
   if(!area.isConnected)return
-  out.textContent='Tu intento queda guardado en este PC.'
+  out.textContent='Tu intento queda guardado en tu cuenta.'
   area.innerHTML='<p><strong>1.</strong> Copia la consulta y guarda la hoja con tus anotaciones.</p><div class="pngActions"><button class="primary" id="copyMsg">Copiar consulta</button><a class="file" download="EDa-consulta.png" id="pngChat">Guardar hoja</a></div><p><strong>2.</strong> <a href="https://chatgpt.com/" target="_blank" rel="noopener">Abre ChatGPT</a>, adjunta el PNG y pega tu consulta. Guarda aquí su respuesta para continuar.</p><textarea id="pasteCoach" rows="4" maxlength="8000" aria-label="Respuesta de ChatGPT" placeholder="Pega la corrección…"></textarea><button class="secondary" id="saveCoach">Guardar respuesta</button><div id="manualMsg"></div>'
   $('pngChat').href=image
   function putMessage(b,text){
@@ -108,8 +118,8 @@ async function decodedSheet(data){const img=new Image();img.src=data;await img.d
 function addBridge(i){
  const btn=document.createElement('button');btn.className='secondary chatLink';btn.textContent='Preparar para ChatGPT'
  btn.onclick=()=>chatBridge(i,'Corrige mi intento o atiende mi duda. Antes de avanzar pide una comprobación breve.',$('chatInput')?.value.trim())
- const p=document.createElement('small');p.textContent='Si prefieres usar ChatGPT manualmente, lleva tu consulta y el PNG a un chat.'
- $('feedback').before(btn,p)
+
+ $('feedback').before(btn)
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-log]'))logBox()

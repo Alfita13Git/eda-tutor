@@ -21,6 +21,8 @@ env.BUCKET={async put(k,bytes){bucket.set(k,new Uint8Array(bytes));return {size:
 const now=async()=>new Promise(res=>setTimeout(res,10))
 let submitted,chosen='desktop'
 const fetch=async(url,opt={})=>{
+ if(url==='/api/cancel')return Response.json({ok:true})
+ if(url==='/api/files'&&target==='local')return Response.json({files:[{path:'videos/Dia 1.mp4',hash:'a'.repeat(64)}]})
  if(url==='/api/local'){
   if(opt.body)chosen=JSON.parse(opt.body).action
   return Response.json({type:chosen,ok:chosen!=='off',hasLinked:true})
@@ -34,9 +36,10 @@ for(const file of fs.readdirSync(material)){
  if(file.endsWith('.png'))pics['material/'+file]=await loadImage(path.join(material,file))
 }
 const all=[]
-async function device(){
+async function device(hosted=false){
  const dom=new JSDOM(read('dist/index.html'),{url:'https://test.local/',runScripts:'outside-only',pretendToBeVisual:true})
  const w=dom.window,d=w.document
+ if(hosted){d.documentElement.dataset.hosted='yes';d.documentElement.dataset.account='b'.repeat(64)}
  const run=s=>vm.runInContext(s,dom.getInternalVMContext())
  const $=s=>d.getElementById(s)
  w.fetch=fetch;w.HTMLElement.prototype.scrollIntoView=()=>{}
@@ -212,6 +215,67 @@ if(target!=='sitio'){
  assert.equal(imported.add,1);assert.equal(run('state.notes'),'prueba')
  await b.run('syncNow()');assert.equal(b.run('state.answers[8]'),'Mi nueva solución')
  console.log('Registro, copia portable, importación sin sobrescribir y segunda sesión OK')
+}
+if(target==='local'){
+ $('toolsBox').close()
+ run('launchTask(1)')
+ $('modal').querySelector('[data-run]').click()
+ assert.equal($('mini').textContent,'10:00')
+ assert.equal($('runLabel').textContent,'Pausar')
+ run('state.sessionTime.since-=64000')
+ $('modal').querySelector('[data-run]').click()
+ assert.equal($('mini').textContent,'08:56')
+ assert.equal($('runLabel').textContent,'Reanudar')
+ assert($('pomoMini').textContent.includes('Estudio'))
+ $('finishTask').click()
+ assert.equal(run('state.timings.at(-1).seconds'),64)
+ assert($('toolsBox').querySelector('.advice'))
+ $('toolsBox').close()
+ $('custom').click()
+ const form=$('pomForm')
+ assert.equal(form.querySelectorAll('input').length,7)
+ form.elements.phase1.value=7
+ form.dispatchEvent(new w.Event('submit',{cancelable:true}))
+ assert.equal(run('state.pomodoro.minutes[1]'),7)
+ run('timer.end=Date.now()-1; tick()')
+ assert.equal(run('timer.len'),420)
+ assert.equal(run('timer.kind'),'Pausa corta')
+ assert(run("ytInfo('https://open.spotify.com/intl-es/playlist/37i9dQZF1DXcBWIGoYBM5M').spotify"))
+ $('modal').querySelector('[data-side-tab="solution"]').click()
+ $('getSolution').click()
+ await now()
+ assert(submitted.query.includes('Muéstrame la solución'))
+ assert($('cancelTutor'))
+ $('cancelTutor').click()
+ await now()
+ assert(!run('state.pending[1]'))
+ assert($('response').textContent.includes('cancelada'))
+ $('modal').close()
+ run('tab=3;render()')
+ await now()
+ const video=$('classScreen')
+ assert(video.src.includes('/api/file/'))
+ video.currentTime=83
+ $('timestamp').click()
+ assert.equal($('classText').value,'[01:23] ')
+ $('classText').value+='Mi apunte'
+ $('classText').dispatchEvent(new w.Event('input'))
+ await run('syncNow()');await b.run('syncNow()')
+ assert.equal(b.run("state.classNotes['a'.repeat(64)]"),'[01:23] Mi apunte')
+ console.log('Relojes, pausas, consejos, solución, cancelación, Spotify y notas sincronizadas OK')
+ const cloud=await device(true)
+ cloud.run('launchTask(0)')
+ assert(cloud.$('addQuestion'))
+ assert.equal(cloud.d.querySelector('.pageInk img').getAttribute('src'),'hoja.svg')
+ assert(!cloud.d.querySelector('a[href^="material/"]'))
+ const file='/api/file/'+'c'.repeat(64)+'/alternar.png'
+ pics[file]=pics['material/alternar.png']
+ cloud.run("state.attachments={alternar:{hash:'c'.repeat(64),path:'alternar.png'}};modal.close();launchTask(0)")
+ assert.equal(cloud.d.querySelector('.pageInk img').getAttribute('src'),file)
+ const png=await cloud.run('currentPaper.snapshot(true)')
+ assert(png.startsWith('data:image/png;base64,'))
+ assert.equal(cloud.run('storageScope'),'eda-'+'b'.repeat(64)+'-')
+ console.log('Interfaz web · sin material del titular, imagen propia y PNG OK')
 }
 console.log('24 actividades y todas las hojas, enlaces y esquemas OK')
 }finally{for(const t of all)t.dom.window.close()}

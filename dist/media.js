@@ -1,7 +1,7 @@
 let library=[],localUrl='',fireCtx,fireVolume,fireAnimation,lastObject,fireTick
 function dbHandle(handle){
  return new Promise((resolve,reject)=>{
- let req=indexedDB.open('eda-files',1)
+ let req=indexedDB.open(storageScope+'eda-files',1)
  req.onupgradeneeded=()=>req.result.createObjectStore('folders')
  req.onerror=()=>reject(req.error)
  req.onsuccess=()=>{let db=req.result;let t=db.transaction('folders',handle===undefined?'readonly':'readwrite'),o=t.objectStore('folders'),op=handle===undefined?o.get('study'):handle===null?o.delete('study'):o.put(handle,'study')
@@ -73,8 +73,13 @@ modal.addEventListener('close',dockIn)
 function player(label){
  resetYT()
  if(localUrl){URL.revokeObjectURL(localUrl);localUrl=''}
- dockIn();dock.hidden=false
- dock.innerHTML='<div class="boxTitle"><strong>'+h(label)+'</strong><button class="plain" id="endMedia" aria-label="Cerrar reproductor">'+ic('close')+'</button></div><div id="screen"></div>'
+ dockIn();dock.hidden=false;dock.classList.remove('compact')
+ dock.innerHTML='<div class="boxTitle"><strong>'+h(label)+'</strong><button class="plain" id="foldMedia" aria-label="Minimizar reproductor">−</button><button class="plain" id="endMedia" aria-label="Cerrar reproductor">'+ic('close')+'</button></div><div id="screen"></div>'
+ $('foldMedia').onclick=()=>{
+  const compact=dock.classList.toggle('compact')
+  $('foldMedia').textContent=compact?'+':'−'
+  $('foldMedia').setAttribute('aria-label',compact?'Ampliar reproductor':'Minimizar reproductor')
+ }
  $('endMedia').onclick=()=>{resetYT();playingId='';dock.innerHTML='';dock.hidden=true;if(localUrl)URL.revokeObjectURL(localUrl);localUrl=''}
  toolsBox.close()
 }
@@ -87,6 +92,13 @@ function playLocal(url,name){
 function ytInfo(input){
  try{
  const url=new URL(input),host=url.hostname.replace(/^(www\.|m\.|music\.)/,'')
+ if(host==='open.spotify.com'&&url.protocol==='https:'){
+  const match=url.pathname.match(/^\/(?:intl-[a-z]+\/)?(?:embed\/)?(track|playlist|album|episode|show|artist)\/([a-zA-Z0-9]{22})\/?$/)
+  if(match){
+   const path=match[1]+'/'+match[2]
+   return {spotify:true,link:'https://open.spotify.com/'+path,embed:'https://open.spotify.com/embed/'+path}
+  }
+ }
  if(!['youtube.com','youtu.be','youtube-nocookie.com'].includes(host)||!['https:','http:'].includes(url.protocol))return
  const id=host==='youtu.be'?url.pathname.split('/')[1]:url.searchParams.get('v')||url.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/)?.[1]
  const list=url.searchParams.get('list')

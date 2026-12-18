@@ -1,8 +1,21 @@
 # EDa · Cuaderno independiente
 
-Haz doble clic en **Abrir EDa independiente.pyw** y entra en [el cuaderno de este PC](http://127.0.0.1:18428/). La aplicación usa un único perfil de estudio local. Para darle nombre, pulsa **Mi perfil → Registrar mi perfil**. Cualquier persona que utilice tu sesión de Windows puede abrirlo. No lo expongas a Internet.
+## PC e iPad
 
-## Qué se conserva
+Abre [EDa en la web](https://eda-cuaderno.eda-independiente.workers.dev/) y elige **Registrarse**. Usa una contraseña exclusiva y guárdala en tu gestor de contraseñas. El correo funciona como identificador, sin verificación ni recuperación por correo por ahora. Entra en la misma URL en ambos dispositivos y espera a ver «Guardado en tu cuenta» antes de cambiar. El progreso, los trazos, enunciados personales, tiempos y correcciones se conservan en el espacio de cada cuenta en Cloudflare. Un cambio puede tardar unos 30 segundos en aparecer en otra ventana abierta. En un equipo compartido usa perfiles de navegador separados, porque hay copias locales de trabajo.
+
+## Llevar el plan del PC al iPad
+
+1. Abre [el cuaderno de este PC](http://127.0.0.1:18428/) con **Abrir EDa independiente.pyw**. La primera cuenta que se registra en este PC recibe el cuaderno anterior, los recortes y el acceso al tutor del PC. Las siguientes empiezan con datos separados.
+2. En **Ajustes → Perfil y copias** elige **Enviar plan y recortes al iPad**. Permite la ventana emergente. Inicia sesión en la cuenta web y confirma la dirección de destino en la ventana local y la recepción en la web.
+3. Sigue estudiando en la misma web desde el PC y el iPad. El traslado añade campos ausentes y conserva lo que ya hay en la web. Excluye vídeos, sesiones, claves y registro histórico. La base local y el antiguo sitio de Sites se mantienen independientes. Puedes repetir el traslado para incorporar campos nuevos.
+4. Si prefieres usar tu propio enunciado, abre un ejercicio y pulsa **Añadir enunciado**. Una foto PNG o JPEG se guarda en tu espacio privado. Usa el lápiz para escribir y el dedo para desplazarte. **Guardar PNG** exporta la hoja.
+
+## Vídeos y otras asignaturas
+
+En **Clases** se elige la asignatura, se reproduce un vídeo y se toman apuntes con marcas de tiempo. En **Biblioteca** se suben archivos. La versión local guarda los archivos en el PC. En la web, tras habilitar OAuth, cada alumno vincula su Drive desde la biblioteca. Los vídeos y apuntes se suben a **Cuaderno de estudio / Asignatura**. El plan de ejercicios sigue siendo el de EDa.
+
+## Datos locales
 
 - El cuaderno se guarda en `%LOCALAPPDATA%\EDaIndependiente\cuaderno.sqlite` y los PNG de las entregas se guardan en la misma carpeta. El navegador también mantiene una copia de trabajo. Espera a ver «Guardado en este PC» antes de cerrar.
 - **Mi perfil → Descargar copia** exporta datos, trazos, conversaciones y registro. Al importar, se añaden los campos que falten y se conservan los existentes. El registro histórico se puede consultar en el JSON exportado. No se recrean eventos antiguos en el registro local. Los archivos adjuntos independientes y las sesiones de Codex quedan fuera de la copia.
@@ -11,7 +24,7 @@ Haz doble clic en **Abrir EDa independiente.pyw** y entra en [el cuaderno de est
 
 ## Cuenta del tutor
 
-Pulsa **Cuenta del tutor** o **Vincular ChatGPT**. «Usar sesión de Codex» usa el inicio de sesión de Codex CLI en este PC. «Vincular otra cuenta» inicia el acceso oficial en el navegador con un directorio de Codex aparte. Completa tú el acceso y vuelve a la página. El cuaderno no pide contraseñas. «Usar sin IA» desactiva el envío automático de consultas al tutor y conserva las sesiones. Para utilizar ChatGPT a mano puedes copiar la consulta, descargar el PNG y pegar la respuesta.
+En la web usa **Estudiar con ChatGPT** para preparar la consulta y el PNG y pegar la respuesta. En el cuaderno local pulsa **Cuenta del tutor** o **Vincular ChatGPT**. «Usar sesión de Codex» usa el inicio de sesión de Codex CLI en este PC. «Vincular otra cuenta» inicia el acceso oficial en el navegador con un directorio de Codex aparte. Completa tú el acceso y vuelve a la página. El cuaderno no pide la contraseña de ChatGPT. «Usar sin IA» desactiva el envío automático de consultas al tutor y conserva las sesiones. Para utilizar ChatGPT a mano puedes copiar la consulta, descargar el PNG y pegar la respuesta.
 
 Al pedir una corrección o pista se usan el contexto de la pregunta, los recortes del ejercicio y la hoja visible. La IA requiere conexión, Codex CLI con acceso de ChatGPT y cuota disponible en la cuenta escogida. No hay rotación automática de cuentas. No distribuyas la carpeta de datos ni el directorio de acceso del tutor. [Acceso oficial de Codex](https://learn.chatgpt.com/docs/auth).
 
@@ -32,3 +45,10 @@ La carpeta contiene exámenes y otros materiales de estudio privados. Mantén el
 Usa esta carpeta con cualquier sesión de Codex. Sigue la rama `main` de [Alfita13Git/eda-tutor](https://github.com/Alfita13Git/eda-tutor). Lee `CONTEXTO.md` y revisa `git status` antes de editar. Las fuentes de la web están en `dist`. El servidor genera `dist/server` al arrancar.
 
 La ampliación de perfil pendiente para el sitio original está en `sites/perfil.patch`. Su base es la revisión `524698ada1d9416c39513f9c9d3ae39f8c496d3b` de Sites. Comprueba el parche con `git apply --check` desde el proyecto original antes de aplicarlo. Para ensayar el sitio compilado desde aquí, ejecuta `node pruebas/interfaz.mjs sitio`. Para probar la ampliación una vez compilada usa `node pruebas/interfaz.mjs perfil "ruta del proyecto con el parche"`.
+
+## Despliegue de Cloudflare
+
+- Tras `npm ci`, usa `npm run test:cloud`. Arranca el Worker en local y comprueba el traslado de las hojas con usuarios de prueba. Google Drive usa respuestas simuladas en esta prueba.
+- `npm run deploy` reconstruye el Worker y publica mediante Wrangler en la cuenta autenticada. Comprueba primero `npx wrangler whoami`. El paquete está limitado a las fuentes autorizadas en `cloud/build.mjs`, los hashes de referencia y el esquema de datos. No publiques la carpeta dist completa ni el servidor local.
+- El Worker asigna un Durable Object SQLite por cuenta. Las cookies son Secure y HttpOnly. El proceso de Codex solo está disponible en el servidor local.
+- Para Drive habilita Google Drive API, configura OAuth externo y un cliente web con retorno exacto `https://eda-cuaderno.eda-independiente.workers.dev/oauth/google`. El permiso es `drive.file`. Con el JSON descargado fuera del repositorio ejecuta `node cloud/configurar-drive.mjs "ruta absoluta del JSON"`. Guarda las dos credenciales en secretos de Cloudflare por entrada estándar. No pegues secretos en el chat ni en Git. En pruebas, añade usuarios de prueba. Comprueba el consentimiento y la reproducción en dos navegadores antes de ofrecer la vinculación a otros alumnos.

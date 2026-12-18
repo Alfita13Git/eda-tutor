@@ -125,7 +125,7 @@ function visualizeReply(raw){
 }
 function addConversation(i){
  const area=document.createElement('section');area.className='conversation'
- area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Hablar</button><button class="primary" id="talkSend">Preguntar</button></div><label><input id="autotalk" type="checkbox" checked> Escuchar la respuesta</label><small id="audioHint" role="status">Graba hasta 30 segundos. El PC transcribe el audio. Revisa el texto y pulsa Preguntar.</small>'
+ area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Hablar</button><button class="primary" id="talkSend">Preguntar</button></div><label><input id="autotalk" type="checkbox" checked> Escuchar la respuesta</label><small id="audioHint" role="status"></small>'
  $('feedback').before(area)
  $('chatInput').value=state.draft[i]||''
  $('chatInput').oninput=e=>{state.draft[i]=e.target.value;save()}

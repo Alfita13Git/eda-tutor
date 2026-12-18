@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Acceso · EDa</title>
+<link rel="stylesheet" href="/acceso.css"><script defer src="/acceso.js"></script></head>
+<body><main>
+<section class="art"><div class="brand"><b>EDa</b> <span>Cuaderno de estudio</span></div>
+<div><div class="eyebrow">ESI · UCLM</div><h1>Estructuras<br>de Datos</h1></div></section>
+<section class="login">
+<div class="selector" hidden><button type="button" id="login">Iniciar sesión</button><button type="button" id="register">Registrarse</button></div>
+<h2>Tu cuaderno</h2><p id="subtitle"></p>
+<form id="access" hidden>
+<label id="nickname" hidden>Nombre<input name="name" autocomplete="nickname" maxlength="44" placeholder="Tu nombre"></label>
+<label>Correo electrónico<input name="email" type="email" maxlength="254" autocomplete="username" required placeholder="tu@correo.com"></label>
+<label>Contraseña<span class="pass"><input name="password" minlength="10" maxlength="256" type="password" required autocomplete="current-password"><button id="show" type="button">Ver</button></span></label>
+<label class="remember"><input name="remember" type="checkbox" checked>Mantener la sesión iniciada</label>
+<button class="submit">Entrar</button></form>
+<p id="error" role="alert"></p>
+<small id="where"></small></section></main></body></html>

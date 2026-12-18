@@ -6,13 +6,20 @@
     "start": "node iniciar.mjs",
     "test": "node pruebas/servidor.mjs",
     "test:ui": "node build.mjs && node pruebas/interfaz.mjs",
-    "test:ia": "node pruebas/servidor.mjs --ia"
+    "test:ia": "node pruebas/servidor.mjs --ia",
+    "build:cloud": "node cloud/build.mjs",
+    "test:cloud": "npm run build:cloud && node pruebas/drive.mjs && node pruebas/nube.mjs",
+    "deploy": "npm run build:cloud && wrangler deploy"
   },
   "engines": {
     "node": ">=24"
   },
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
-    "jsdom": "31.3.0"
+    "jsdom": "31.3.0",
+    "wrangler": "4.176.0"
+  },
+  "dependencies": {
+    "perfect-freehand": "1.2.3"
   }
 }

@@ -7,16 +7,65 @@ function mountPaper(i){
  let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',finger=false,zoom=false
  function page(j){
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
+  const personal=accountScope!=='principal'
+  const source=personal&&state.attachments?.[k]
   const key='ink.'+([15,16].includes(i)?14:i)+'-'+k
   box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
   '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
   '<div class="instruments"><button id="pen">'+ic('pencil')+'Lápiz</button>'+tools.map(([col,n])=>'<button class="swatch" aria-label="'+n+'" title="'+n+'" style="--ink:'+col+'" data-ink="'+col+'"><b></b></button>').join('')+
   '<select aria-label="Grosor" id="widthPen"><option value="3">Fino</option><option value="4">Medio</option><option value="7">Grueso</option></select><button id="erase">Goma</button><button id="undo" aria-label="Deshacer" title="Deshacer">↶</button><button id="redo" aria-label="Rehacer" title="Rehacer">↷</button><button id="zoom">Ampliar</button><button id="finger">Dibujar con dedo</button></div>'+
-  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="material/'+o.img+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
+  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
   '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
+  if(personal){
+   const image=box.querySelector('.pageInk img')
+   image.src=source?filePath(source):'hoja.svg'
+   image.alt=source?'Enunciado personal de '+source.path:'Hoja de trabajo personal'
+   image.style.objectFit='contain'
+   box.querySelector('.ref strong').textContent=source?ref+' · '+source.path:'Referencia del plan · '+ref
+   image.style.height='auto'
+   image.style.aspectRatio=o.w+'/'+o.h
+   const refLink=box.querySelector('.ref a')
+   refLink.outerHTML='<button class="link" id="addQuestion">'+(source?'Cambiar':'Añadir')+' enunciado</button><input id="questionImage" hidden type="file" accept="image/png,image/jpeg">'
+   $('addQuestion').onclick=()=>$('questionImage').click()
+   $('questionImage').onchange=async e=>{
+    const f=e.target.files[0],status=$('pngNote'),button=$('addQuestion')
+    if(!f)return
+    try{
+     if(!/\.(png|jpe?g)$/i.test(f.name)||f.size>15000000)throw Error('Selecciona un PNG o JPG de hasta 15 MB.')
+     button.disabled=true;button.textContent='Subiendo…'
+     const pic=await createImageBitmap(f)
+     let hash
+     try{
+      if(hosted){
+       const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d')
+       const ratio=Math.min(1,2000/Math.max(pic.width,pic.height))
+       sheet.width=Math.max(1,Math.round(pic.width*ratio));sheet.height=Math.max(1,Math.round(pic.height*ratio))
+       ctx.fillStyle='#fff';ctx.fillRect(0,0,sheet.width,sheet.height)
+       ctx.drawImage(pic,0,0,sheet.width,sheet.height)
+       for(const quality of [.94,.82,.65,.48]){
+        const data=sheet.toDataURL('image/jpeg',quality).split(',')[1]
+        if(data.length>1000000)continue
+        hash=(await api('original',{name:o.img,custom:true,data})).hash
+        break
+       }
+       if(!hash)throw Error('Recorta la pregunta y vuelve a intentarlo.')
+      }else hash=(await storeFile(f,'EDa',status)).hash
+     }finally{pic.close()}
+     state.attachments={...state.attachments,[k]:{hash,path:f.name}}
+     save()
+     if(button.isConnected)page(j)
+    }catch(error){button.disabled=false;button.textContent='Volver a intentar';status.textContent=error.message}
+   }
+  }
   const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
   const strokes=()=>inkBank[key]||[]
   let future=[],ptr=null,line
+  const help=document.createElement('button')
+  help.className='infoBtn'
+  help.textContent='i'
+  help.setAttribute('aria-label','Ayuda de escritura y guardado')
+  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>Elige color y grosor. Usa dos dedos para ampliar o pulsa Ampliar. La goma también se puede deshacer.</p><p>'+h($('inkStatus').textContent)+'</p>')
+  box.querySelector('.instruments').append(help)
   function toolsState(){
    for(const b of box.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',mode==='pen'&&b.dataset.ink===color)
    $('widthPen').value=wide
@@ -32,9 +81,29 @@ function mountPaper(i){
    ctx.lineWidth=s.w*pts[n+2]/10;ctx.strokeStyle=s.c||'#000'
    ctx.beginPath();ctx.moveTo(pts[u],pts[u+1]);ctx.lineTo(pts[n]+.01,pts[n+1]);ctx.stroke()
   }
+  function paintStroke(stroke){
+   if(!stroke.c||!stroke.smooth){
+    for(let n=0;n<stroke.p.length;n+=3)segment(stroke,n)
+    return
+   }
+   const points=[]
+   for(let n=0;n<stroke.p.length;n+=3){
+    const pressure=Math.max(.08,Math.min(1,(stroke.p[n+2]-7)/7))
+    points.push([stroke.p[n],stroke.p[n+1],pressure])
+   }
+   const outline=window.inkEngine(points,{size:stroke.w*1.14,thinning:.4,smoothing:.42,streamline:0,simulatePressure:false,last:true})
+   if(!outline.length)return
+   ctx.globalCompositeOperation='source-over'
+   ctx.fillStyle=stroke.c
+   ctx.beginPath()
+   ctx.moveTo(...outline[0])
+   for(const [x,y] of outline)ctx.lineTo(x,y)
+   ctx.closePath()
+   ctx.fill()
+  }
   function redraw(){
    ctx.clearRect(0,0,canvas.width,canvas.height)
-   for(const s of strokes())for(let n=0;n<s.p.length;n+=3)segment(s,n)
+   for(const stroke of strokes())paintStroke(stroke)
    buttons()
   }
   function buttons(){
@@ -48,14 +117,15 @@ function mountPaper(i){
   }
   function end(e){
    if(ptr===null||e.pointerId!==ptr)return
+   if(!line.p.length){ptr=null;return}
    if(e.type==='pointerup')point(e,canvas.getBoundingClientRect());ptr=null;future=[];const a=strokes().concat(line)
-   if(JSON.stringify(a).length>410000){redraw();$('inkStatus').textContent='Hoja llena. Guarda el PNG antes de seguir.';return}
-   commitInk(key,a);buttons()
+   if(JSON.stringify(a).length>410000){redraw();$('inkStatus').classList.add('alert');$('inkStatus').textContent='Hoja llena. Guarda el PNG antes de seguir.';return}
+   commitInk(key,a);redraw()
   }
   canvas.onpointerdown=e=>{
    if(ptr!==null||(!finger&&e.pointerType==='touch')||(e.button>0&&e.button!==5)||!readyInk)return
    e.preventDefault();ptr=e.pointerId;canvas.setPointerCapture(ptr)
-   const erasing=mode==='erase'||e.button===5;line={c:erasing?'':color,w:erasing?35:wide,p:[]};point(e,canvas.getBoundingClientRect())
+   const erasing=mode==='erase'||e.button===5;line={c:erasing?'':color,w:erasing?35:wide,p:[],smooth:!erasing};point(e,canvas.getBoundingClientRect())
   }
   canvas.onpointermove=e=>{
    if(ptr!==e.pointerId)return
@@ -74,13 +144,17 @@ function mountPaper(i){
   $('redo').onclick=()=>{commitInk(key,strokes().concat(future.pop()));redraw()}
   $('clearInk').onclick=()=>{if(confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?')){future=strokes().slice().reverse();commitInk(key,[]);redraw()}}
   async function snapshot(send){
-   if(send&&!strokes().length)return ''
+   if(send&&!source&&!strokes().length)return ''
    try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
    const t=document.createElement('canvas')
    for(const size of (send?[1,.83,.68,.5]:[1])){
     t.width=Math.floor(canvas.width*size);t.height=Math.floor(canvas.height*size)
     const c=t.getContext('2d');c.scale(size,size);c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height)
-    c.drawImage(img,0,0,o.w,o.h)
+    if(source){
+     const scale=Math.min(o.w/img.naturalWidth,o.h/img.naturalHeight)
+     const w=img.naturalWidth*scale,height=img.naturalHeight*scale
+     c.drawImage(img,(o.w-w)/2,(o.h-height)/2,w,height)
+    }else c.drawImage(img,0,0,o.w,o.h)
     if(!send){
      c.strokeStyle='#e2e7f2';c.lineWidth=1;c.beginPath()
      for(let x=0;x<o.w;x+=o.w/40){c.moveTo(x,o.h);c.lineTo(x,canvas.height)}
@@ -132,11 +206,11 @@ function mountPaper(i){
    }catch(e){if($('imageHint')&&toolsBox.open)$('imageHint').textContent=e.message;else $('pngNote').textContent=e.message}
   }
   $('downloadInk').onclick=async()=>{try{download(await snapshot(false))}catch(e){$('pngNote').textContent=e.message}}
-  if(i!==14||done(14))$('pngView').textContent='Ver y analizar PNG con IA'
+  if(i!==14||done(14))$('pngView').textContent='Analizar PNG'
   $('pngView').onclick=()=>preview()
   $('attachPng').onclick=()=>$('pngFile').click()
   $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
-  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},caption:'Hoja activa para corregir: '+ref+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.',snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
+  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},caption:'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.',snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
   toolsState();redraw();rememberPage(i,j);paintStatus()
  }
  page(state.place?.task===i&&list[state.place.sheet]?state.place.sheet:0)

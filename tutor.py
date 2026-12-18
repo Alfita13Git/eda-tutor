@@ -10,18 +10,19 @@ def authenv():
     env={k:v for k,v in os.environ.items() if not k.startswith(('OPENAI_','CODEX_API_','AZURE_OPENAI_'))}
     args=dict(cwd=WORK,env=env,encoding='utf-8',errors='replace',capture_output=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     if not CODEX:raise ValueError('Falta Codex en este PC.')
-    st=subprocess.run([CODEX,'login','status'],timeout=12,**args)
+    cli=[CODEX]+(['-c','cli_auth_credentials_store="file"'] if env.get('EDA_LINKED')=='1' else [])
+    st=subprocess.run(cli+['login','status'],timeout=12,**args)
     if st.returncode or 'logged in using chatgpt' not in (st.stdout+st.stderr).lower():raise ValueError('Abre Codex e inicia sesión con ChatGPT. No se usará la API.')
-    return args
+    return args,cli
 def tutor(req):
     i=req.get('id')
     if type(i)!=int or not 0<=i<=25:raise ValueError('Ejercicio desconocido.')
     prompt=str(req.get('query','')).strip()
     if not prompt or len(prompt)>16000:raise ValueError('Revisa la longitud del intento.')
-    args=authenv()
+    args,cli=authenv()
     extra=''
-    cmd=[CODEX,'exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--color','never','--disable','shell_tool','--disable','apps','--disable','plugins','-c','web_search="disabled"','-c','model_reasoning_effort="low"','-c','approval_policy="never"']
-    pics=json.loads((BASE/'indices.json').read_text())[i]
+    cmd=cli+['exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--color','never','--disable','shell_tool','--disable','apps','--disable','plugins','-c','web_search="disabled"','-c','model_reasoning_effort="low"','-c','approval_policy="never"']
+    pics=json.loads((BASE/'indices.json').read_text())[i] if os.environ.get('EDA_PRIVATE_MATERIALS')=='1' else []
     for pic in pics:
         cmd+=['-i',str(WWW/'material'/pic)]
     drawing=req.get('_drawing')
@@ -31,6 +32,7 @@ def tutor(req):
     rules+=' Recibes primero '+str(len(pics))+' recortes literales del examen, en orden. '+('La última imagen adicional es el trabajo manuscrito del alumno, con su enunciado arriba y papel adicional debajo. Lee las anotaciones, comprueba los trazos y el texto. No inventes lo ilegible.' if drawing else 'No hay manuscrito adicional.')+' Usa la petición más reciente. Al corregir, termina con [AVANZAR] si todo lo solicitado está bien o [REINTENTAR] si falta algo.'
     rules+="""
 Enfoque académico y práctico. Distingue la regla formal, su aplicación y la comprobación en papel. Si se pide explicación, usa un ejemplo mínimo diferente del examen y una representación visual breve. Los bloques visuales compatibles son líneas independientes [[cola|a|b|c]], [[pila|a|b|c]] (cima al final), [[lista|a|b|c]], [[camino|A|B|C]] o una tabla Markdown de hasta 5 columnas. Para árboles usa un dibujo de texto entre tres acentos graves. Si hay manuscrito, di primero qué parte concreta has leído. Si es ambiguo pregunta, no inventes. En conversación responde a la pregunta más reciente, aprovecha el historial sin repetir el enunciado y deja una sola pregunta corta para continuar. Cuando haya código respeta la plantilla de la asignatura. En la primera traza, si se aporta un paso parcial revisa ese paso sin revelar las demás vueltas ni la opción correcta. No uses los ejercicios conocidos de los días 2 y 3. No muestres etiquetas de avance en las explicaciones."""
+    if not pics:rules+=' Usa únicamente el enunciado facilitado por el alumno. Si falta, pídeselo antes de resolver.'
     res=subprocess.run(cmd,input=rules+'\n\n'+prompt+'\nMaterial de referencia para ti, no lo reproduzcas completo:\n'+extra,timeout=155,**args)
     if res.returncode or not res.stdout.strip():
         if 'limit' in res.stderr.lower() or 'quota' in res.stderr.lower():raise ValueError('Codex indica un límite de uso. Conserva el intento para retomarlo.')

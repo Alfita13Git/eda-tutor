@@ -45,6 +45,15 @@ function playSong(item){
  if(!video){
   let a=screen.querySelector('audio,video');a.onended=ended;a.play().catch(()=>{});return
  }
+ if(info.spotify){
+  const frame=document.createElement('iframe')
+  frame.title=item.name
+  frame.src=info.embed
+  frame.className='spotifyPlayer'
+  frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture'
+  screen.append(frame)
+  return
+ }
  const src=new URL(info.embed)
  src.searchParams.set('origin',location.origin);src.searchParams.set('enablejsapi','1');src.searchParams.set('autoplay','1')
  if(item.id==='hearth'){src.searchParams.set('loop',1);src.searchParams.set('playlist','xIarzZ3xSM4')}
@@ -58,9 +67,9 @@ function playSong(item){
 }
 function addTrack(){
  const input=$('yt').value.trim(),info=ytInfo(input)
- if(!info){$('ytNote').textContent='Pega un enlace de YouTube válido.';return}
+ if(!info){$('ytNote').textContent='Usa un enlace de YouTube o Spotify.';return}
  if(state.playlist.length>=100){$('ytNote').textContent='Tu cola tiene 100 enlaces. Retira alguno para continuar.';return}
- const name=$('songName').value.trim()||(info.link===hearth?'Chimenea de Navidad':('YouTube · '+(info.link.split('=').at(-1)).slice(0,16)))
+ const name=$('songName').value.trim()||(info.spotify?'Spotify · '+info.link.split('/').at(-2):info.link===hearth?'Chimenea de Navidad':('YouTube · '+(info.link.split('=').at(-1)).slice(0,16)))
  const item={url:input,id:crypto.randomUUID(),name}
  state.playlist.push(item);save();$('yt').value='';$('songName').value='';$('ytNote').textContent='Añadida a tu cola.';refreshQueue();return item
 }
@@ -78,14 +87,18 @@ function refreshQueue(){
  }
 }
 function mediaBox(){
- panel('Ambiente de estudio','<div class="camp"><div><strong>Fogata · Chimenea de Navidad</strong><small>Vídeo de YouTube · fuego y leña crepitante</small></div><button class="primary" id="fireYT">Ver fogata</button></div><div class="camp"><div><strong>Crepitar sin vídeo</strong><small>Puedes combinarlo con tu música.</small></div><button id="fire" class="secondary">'+(fireCtx?'Apagar':'Encender')+'</button></div><label class="volume">Volumen del crepitar <input type="range" min="0" max="100" value="'+(state.vol??25)+'" id="vol"></label><h3>Música y vídeos</h3><div class="songForm"><input type="url" id="yt" maxlength="1600" aria-label="Enlace de YouTube" placeholder="Enlace de YouTube o playlist"><input id="songName" aria-label="Título opcional" placeholder="Título opcional" maxlength="80"></div><div class="pngActions"><button class="primary" id="queueAdd">Añadir a la cola</button><button class="secondary" id="playYT">Reproducir ahora</button></div><small id="ytNote">La cola de enlaces se sincroniza. YouTube se conecta al reproducir y puede requerir un toque para iniciar.</small><h3 id="queueTotal"></h3><div id="queueList"></div><div class="pngActions"><button id="importFile" class="secondary">Añadir archivos</button><button class="link" data-library>Mi carpeta</button><input id="localInput" type="file" accept="video/*,audio/*" multiple hidden></div><small>Los archivos locales van al final de la cola y duran esta sesión.</small>')
+ panel('Ambiente de estudio','<div class="camp"><div><strong>Fogata · Chimenea de Navidad</strong><small>Vídeo de YouTube · fuego y leña crepitante</small></div><button class="primary" id="fireYT">'+(state.fireplace?'Apagar fogata':'Encender fogata')+'</button></div><div class="camp"><div><strong>Crepitar sin vídeo</strong><small>Puedes combinarlo con tu música.</small></div><button id="fire" class="secondary">'+(fireCtx?'Apagar':'Encender')+'</button></div><label class="volume">Volumen del crepitar <input type="range" min="0" max="100" value="'+(state.vol??25)+'" id="vol"></label><h3>Música y vídeos</h3><div class="songForm"><input type="url" id="yt" maxlength="1600" aria-label="Enlace de YouTube o Spotify" placeholder="YouTube o Spotify · canción o lista"><input id="songName" aria-label="Título opcional" placeholder="Título opcional" maxlength="80"></div><div class="pngActions"><button class="primary" id="queueAdd">Añadir a la cola</button><button class="secondary" id="playYT">Reproducir ahora</button></div><small id="ytNote"></small><h3 id="queueTotal"></h3><div id="queueList"></div><div class="pngActions"><button id="importFile" class="secondary">Añadir archivos</button><button class="link" data-library>Mi carpeta</button><input id="localInput" type="file" accept="video/*,audio/*" multiple hidden></div><small>Los archivos locales van al final de la cola y duran esta sesión.</small>')
  if(state.player){
   const item=state.player.id==='hearth'?{id:'hearth',url:hearth,name:'Fogata · Chimenea de Navidad'}:tracks().find(t=>t.id===state.player.id)
   if(item){const resume=document.createElement('button');resume.className='link';resume.textContent='Última selección · '+item.name;resume.onclick=()=>playSong(item);$('queueList').before(resume)}
  }
  $('vol').oninput=e=>{state.vol=+e.target.value;save();if(fireVolume)fireVolume.gain.value=state.vol/100}
  $('fire').onclick=()=>{if(fireCtx){stopFire();$('fire').textContent='Encender'}else{try{startFire();toolsBox.close()}catch{stopFire();$('fire').textContent='Audio no disponible'}}}
- $('fireYT').onclick=()=>{if(fireCtx)stopFire();playSong({url:hearth,id:'hearth',name:'Fogata · Chimenea de Navidad'})}
+ $('fireYT').onclick=()=>{
+  if(fireCtx)stopFire()
+  state.fireplace=!state.fireplace
+  save();toolsBox.close();showFireplace()
+ }
  $('queueAdd').onclick=addTrack
  $('playYT').onclick=()=>playSong(addTrack())
  $('importFile').onclick=()=>$('localInput').click()

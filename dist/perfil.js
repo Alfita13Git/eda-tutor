@@ -1,8 +1,15 @@
 function profileLabel(){
+ if($('avatar'))$('avatar').textContent=(state.profile?.name||'Yo').slice(0,2).toUpperCase()
  $('myProfile').textContent=state.profile?.name||'Mi perfil'
 }
 function safeDate(t){return Number.isFinite(t)&&t>0&&t<9e12}
 function validEntry(k,v){
+ if(k==='timings')return Array.isArray(v)&&v.every(item=>tasks[item?.id]&&Number.isFinite(item.seconds)&&Number.isFinite(item.target)&&safeDate(item.when))
+ if(k==='sessionTime')return Number.isInteger(v?.id)&&!!tasks[v.id]&&[v.target,v.ms,v.since].every(Number.isFinite)
+ if(k==='pomodoro')return Array.isArray(v?.minutes)&&v.minutes.length===3&&v.minutes.every(n=>Number.isInteger(n)&&n>=1&&n<=180)&&Number.isInteger(v.rounds)&&v.rounds>0&&v.rounds<=12
+ if(k==='attachments')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,x])=>Object.hasOwn(originals,key)&&/^[a-f0-9]{64}$/.test(x?.hash)&&typeof x.path==='string'&&x.path.length<=300&&/\.(png|jpe?g)$/i.test(x.path))
+ if(k==='classNotes')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,text])=>/^[a-f0-9]{64}$/.test(key)&&typeof text==='string'&&text.length<=60000)
+ if(k==='fireplace')return typeof v==='boolean'
  if(v==null||k.startsWith('pending.')||k.startsWith('backups.'))return false
  if(['notes','dark','autotalk','vol'].includes(k))return k==='notes'?typeof v==='string':k==='vol'?Number.isFinite(v)&&v>=0&&v<=100:typeof v==='boolean'
  if(k==='profile')return typeof v.name==='string'&&v.name.length<=44&&safeDate(v.created)
@@ -57,8 +64,10 @@ async function importProfile(archive,apply=false){
  return {add:add.length,kept:rows.length-add.length}
 }
 function accountBox(){
- panel('Perfil de estudio','<p>Tu cuaderno se guarda en este PC. Cambiar la cuenta que utiliza el tutor no mueve el cuaderno ni cambia quién puede abrirlo.</p><form id="profileForm"><label for="student">Nombre del perfil</label><input id="student" maxlength="44" required autocomplete="nickname" placeholder="Tu nombre o alias"><div class="pngActions"><button class="primary">'+(state.profile?'Actualizar perfil':'Registrar mi perfil')+'</button><button type="button" class="link" data-log>Registro</button></div></form><small role="status" id="profileStatus"></small><h3>Copia de seguridad</h3><p>Guarda tus notas, intentos, correcciones, trazos, configuración y registro en un archivo privado. Al importar se añaden los campos que falten. El registro histórico se conserva en el archivo.</p><div class="pngActions"><button class="secondary" id="getBackup">Descargar copia</button><button class="secondary" id="readBackup">Importar copia</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div><div id="importStatus" role="status"></div><details class="backup"><summary>Cambiar de cuenta del tutor</summary><p>Abre «Cuenta del tutor» en el inicio. Puedes usar tu sesión de Codex o iniciar otra sesión independiente de ChatGPT.</p><p>Cada cuenta conserva sus propios permisos y límites. No introduzcas aquí claves ni contraseñas.</p></details>')
+ panel('Perfil de estudio','<p></p><form id="profileForm"><label for="student">Nombre del perfil</label><input id="student" maxlength="44" required autocomplete="nickname" placeholder="Tu nombre o alias"><div class="pngActions"><button class="primary">'+(state.profile?'Actualizar perfil':'Registrar mi perfil')+'</button><button type="button" class="link" data-log>Registro</button></div></form><small role="status" id="profileStatus"></small><h3>Copia de seguridad</h3><p>Guarda tus notas, intentos, correcciones, trazos, configuración y registro en un archivo privado. Al importar se añaden los campos que falten. El registro histórico se conserva en el archivo.</p><div class="pngActions"><button class="secondary" id="getBackup">Descargar copia</button><button class="secondary" id="readBackup">Importar copia</button><input id="backupFile" type="file" accept=".json,application/json" hidden></div><div id="importStatus" role="status"></div><details class="backup"><summary>Cambiar de cuenta del tutor</summary><p>Abre «Cuenta del tutor» en Ajustes. Puedes usar tu sesión de Codex o iniciar otra sesión independiente de ChatGPT.</p><p>Cada cuenta conserva sus propios permisos y límites. No introduzcas aquí claves ni contraseñas.</p></details>')
  const status=$('profileStatus'),name=$('student'),msg=$('importStatus')
+ if(!hosted&&accountScope==='principal')offerTransfer(msg)
+ if(hosted)$('profileForm').parentNode.querySelector('details.backup')?.remove()
  name.value=state.profile?.name||''
  $('profileForm').onsubmit=async e=>{
   e.preventDefault();if(!name.value.trim())return

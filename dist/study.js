@@ -8,7 +8,8 @@ heroButtons.className='controls'
 document.querySelector('.head').append(heroButtons)
 function theme(){
  document.documentElement.classList.toggle('dark',!!state.dark)
- heroButtons.innerHTML='<button data-theme aria-label="'+(state.dark?'Modo claro':'Modo oscuro')+'" title="'+(state.dark?'Modo claro':'Modo oscuro')+'">'+ic(state.dark?'sun':'moon')+'</button><button data-library aria-label="Mi carpeta" title="Mi carpeta">'+ic('folder')+'</button>'
+ heroButtons.innerHTML='<button data-settings class="personal" aria-label="Cuenta y ajustes" title="Cuenta y ajustes">'+ic('settings')+'<span id="avatar">'+h((state.profile?.name||'Yo').slice(0,2).toUpperCase())+'</span></button>'
+
 }
 function recordDay(i){if(done(i)&&today()>=20261218&&today()<=20261221)state.daysDone[i]=today();else delete state.daysDone[i]}
 function openQuestions(){return Object.keys(state.questions).filter(i=>state.questions[i].trim()&&!state.fixed[i])}
@@ -40,28 +41,32 @@ function feedback(i){
  state.done[i]=true;recordDay(i);state.fixed[i]=true;save();render()
  let n=ids(tasks[i][0]).find(j=>!done(j))
  if(n===undefined){modal.close();notify('Has terminado el día. Descansa.');return}
- if(timer.id===i){timer.end=0;timer.left=timer.len;persist()}
+ window.recordExercise?.(i)
  stopVoice();recognition?.abort();moveDock(document.body);if($('campfire'))document.body.appendChild($('campfire'));launchTask(n,focusMode);dockIn()
  }
- $('response').textContent=state.pending[i]||working===i?'El tutor está revisando tu ejercicio…':state.feedback[i]||''
+ $('response').textContent=state.pending[i]||working===i?'Preparando respuesta…':state.feedback[i]||''
+ window.updateTutor?.(i)
 }
 function switchFocus(v){focusMode=v;modal.classList.toggle('focused',v);if($('focusToggle'))$('focusToggle').innerHTML=ic('focus')+(v?'Salir de Focus':'Focus')}
 function launchTask(i,f=false){
+ try{makeExercise(i,f)}finally{window.layoutExercise?.(i)}
+}
+function makeExercise(i,f){
  currentPaper=null;active=i;task(i);modal.classList.add('study');switchFocus(f)
  const actions=modal.querySelector('.actions')
  actions.insertAdjacentHTML('beforeend','<button class="subBtn" id="focusToggle"></button><button class="subBtn" id="read" title="Escuchar el planteamiento">'+ic('sound')+'Escuchar</button><button class="subBtn" data-media>'+ic('music')+'Ambiente</button>')
  switchFocus(f);$('focusToggle').onclick=()=>{switchFocus(!focusMode);rememberPage(i,currentPaper?.sheet||0)}
  $('read').onclick=e=>voice(explanation(i),e.currentTarget)
- const label=modal.querySelector('.source');$('attempt').nextElementSibling.textContent=i===14?'Entrega al terminar el tiempo.':'El texto y los trazos se guardan en este PC.'
+ const label=modal.querySelector('.source')
  label.insertAdjacentHTML('afterend','<div class="focusShade"></div>')
- if(i>=24){rememberPage(i,0);$('attempt').placeholder='Notas personales';$('attempt').nextElementSibling.textContent='Guarda aquí lo que quieras recordar.';return}
+ if(i>=24){rememberPage(i,0);$('attempt').placeholder='Notas personales';return}
  mountPaper(i)
  if(i===14&&!done(i)){
  $('read').onclick=e=>voice(tasks[i][5],e.currentTarget)
  modal.querySelector('.modalEnd').insertAdjacentHTML('beforebegin','<p class="muted">Modo examen. Al entregar, marca la tarea hecha y pasa a la corrección del simulacro.</p>');return
  }
  let trail=modal.querySelector('.modalEnd')
- trail.insertAdjacentHTML('beforebegin','<section class="mentor"><div class="boxTitle"><h3>'+ic('talk')+' Tutor de EDa</h3><span class="muted" id="online">'+(connected?'Codex · PC':'Comprobando…')+'</span></div><textarea rows="2" id="doubt" placeholder="¿Dónde te has atascado? Guarda una duda o pídeme una pista." aria-label="Mi duda"></textarea><div class="footline"><button class="link" id="dictate" title="Dictar mi duda">'+ic('mic')+'Dictar</button><button class="link" id="fixed"></button></div><small id="speechInfo">Con el tutor activo la grabación se transcribe en el PC. Como alternativa se usa el dictado del navegador.</small><div class="mentorActions"><button class="primary" data-ask="0">Corregir intento</button><button class="secondary" data-ask="1">Una pista</button><button class="secondary" data-ask="2">Explícame</button></div><div id="feedback"></div><div id="response" role="status"></div><div id="tutorTail"></div><div class="footline"><button class="link" id="copyQuery">Copiar consulta</button><button class="link" data-pc>Conexión y privacidad</button></div><small>Al pedir ayuda se envían a Codex el ejercicio, tu intento, la duda y el contexto reciente. Usa la cuota de tu sesión de ChatGPT en el PC.</small></section>')
+ trail.insertAdjacentHTML('beforebegin','<section class="mentor"><div class="boxTitle"><h3>'+ic('talk')+' Tutor de EDa</h3><span class="muted" id="online">'+(connected?'Codex · PC':'Comprobando…')+'</span></div><textarea rows="2" id="doubt" placeholder="¿Dónde te has atascado? Guarda una duda o pídeme una pista." aria-label="Mi duda"></textarea><div class="footline"><button class="link" id="dictate" title="Dictar mi duda">'+ic('mic')+'Dictar</button><button class="link" id="fixed"></button></div><small id="speechInfo"></small><div class="mentorActions"><button class="primary" data-ask="0">Corregir intento</button><button class="secondary" data-ask="1">Una pista</button><button class="secondary" data-ask="2">Explícame</button></div><div id="feedback"></div><div id="response" role="status"></div><div id="tutorTail"></div><div class="footline"><button class="link" id="copyQuery">Copiar consulta</button><button class="link" data-pc>Conexión y privacidad</button></div></section>')
  $('doubt').value=state.questions[i]||''
  function fixedLabel(){$('fixed').hidden=!state.questions[i]?.trim();$('fixed').textContent=!state.questions[i]?.trim()?'':state.fixed[i]?'Reabrir duda':'Marcar resuelta'}
  $('doubt').oninput=e=>{state.questions[i]=e.target.value;state.fixed[i]=false;fixedLabel();save();refreshStudy()}
