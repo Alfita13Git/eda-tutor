@@ -1,4 +1,6 @@
 let currentPaper=null
+// La forma de usar los dedos pertenece a esta pestaña, no al perfil sincronizado.
+let panWithFinger=true
 Object.assign(shapes,{
  inkPen:'M4 20l4.8-1 11-11a2 2 0 0 0 0-3l-.9-.9a2 2 0 0 0-3 0L5 15zM14 6l4 4M5 15l4 4',
  rubber:'M7 20l-4-4a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7zM7 9l8 8M12 20h9',
@@ -6,7 +8,8 @@ Object.assign(shapes,{
  inkRedo:'M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6v2',
  magnify:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M7 10h6M10 7v6',
  shrink:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M7 10h6',
- inkTouch:'M8 12V5a1.7 1.7 0 0 1 3.4 0v6-2a1.6 1.6 0 0 1 3.2 0v2-1a1.6 1.6 0 0 1 3.2 0v2a1.6 1.6 0 0 1 3.2.2V16c0 3-2 5-5 5h-4c-2 0-3.1-.7-4.2-2L3 13a1.7 1.7 0 0 1 2.4-2.4L8 13z'
+ panHand:'M7.5 12V5a1.65 1.65 0 0 1 3.3 0v5-6.4a1.7 1.7 0 0 1 3.4 0V10 5a1.65 1.65 0 0 1 3.3 0v6-3.4a1.65 1.65 0 0 1 3.3 0V15a7 7 0 0 1-7 7h-1c-2.7 0-4.2-.9-5.8-3.1L2.6 12a1.8 1.8 0 0 1 2.8-2.1l2.1 2.1Z',
+ penMenu:'M7 10l5 5 5-5'
 })
 function inkButton(id,icon,label){
  return '<button type="button" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+ic(icon)+'</button>'
@@ -16,7 +19,7 @@ function mountPaper(i){
  box.id='paper'
  modal.querySelector('.actions').after(box)
  const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
- let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',finger=false,zoom=false
+ let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',zoom=false
  function page(j){
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
   const personal=accountScope!=='principal'
@@ -25,10 +28,12 @@ function mountPaper(i){
   box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
   '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
   '<div class="instruments" role="group" aria-label="Herramientas de dibujo">'+
-  inkButton('pen','inkPen','Lápiz')+inkButton('erase','rubber','Goma')+
+  '<div class="penGroup" role="group" aria-label="Lápiz y entrada táctil">'+inkButton('pen','inkPen','Lápiz')+
+  '<label class="penInput" title="Dibujar con">'+ic('penMenu')+'<select id="penInput" aria-label="Dibujar con"><option value="pencil">Solo Apple Pencil · el dedo mueve</option><option value="both">Apple Pencil y dedo</option></select></label></div>'+
+  inkButton('finger','panHand','Mover la hoja con los dedos')+inkButton('erase','rubber','Goma')+
   '<label class="strokeSize" title="Grosor del lápiz"><span aria-hidden="true"></span><select aria-label="Grosor del lápiz" id="widthPen"><option value="3">Fino</option><option value="4">Medio</option><option value="7">Grueso</option></select></label>'+
   '<div class="inkPalette" role="group" aria-label="Color del lápiz">'+tools.map(([col,n])=>'<button class="swatch" aria-label="'+n+'" title="'+n+'" style="--ink:'+col+'" data-ink="'+col+'"><b></b></button>').join('')+'</div>'+
-  inkButton('undo','inkUndo','Deshacer')+inkButton('redo','inkRedo','Rehacer')+inkButton('zoom','magnify','Ampliar')+inkButton('finger','inkTouch','Dibujar con dedo')+'</div>'+
+  inkButton('undo','inkUndo','Deshacer')+inkButton('redo','inkRedo','Rehacer')+inkButton('zoom','magnify','Ampliar')+'</div>'+
   '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
   '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
   if(personal){
@@ -126,20 +131,23 @@ function mountPaper(i){
   help.className='infoBtn'
   help.textContent='i'
   help.setAttribute('aria-label','Ayuda de escritura y guardado')
-  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>Elige color y grosor. Usa dos dedos para ampliar o pulsa Ampliar. La goma también se puede deshacer.</p><p>'+h($('inkStatus').textContent)+'</p>')
+  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Para ampliar, pulsa la lupa o activa la mano y separa dos dedos.</p><p>'+h($('inkStatus').textContent)+'</p>')
   box.querySelector('.instruments').append(help)
   function toolsState(){
    for(const b of box.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',mode==='pen'&&b.dataset.ink===color)
    $('widthPen').value=wide
-   $('pen').setAttribute('aria-pressed',mode==='pen');$('erase').setAttribute('aria-pressed',mode==='erase');$('finger').setAttribute('aria-pressed',finger)
-   canvas.style.touchAction=finger?'none':'pan-x pan-y pinch-zoom'
+   $('pen').setAttribute('aria-pressed',mode==='pen');$('erase').setAttribute('aria-pressed',mode==='erase')
+   $('finger').setAttribute('aria-pressed',panWithFinger)
+   $('finger').setAttribute('aria-describedby','penHelp')
+   $('penInput').value=panWithFinger?'pencil':'both'
+   canvas.style.touchAction=panWithFinger?'pan-x pan-y pinch-zoom':'none'
    $('widthPen').parentElement.style.setProperty('--stroke',wide+'px')
    wrap.style.width=zoom?'155%':'100%'
    $('zoom').innerHTML=ic(zoom?'shrink':'magnify')
    $('zoom').title=zoom?'Ajustar hoja':'Ampliar'
    $('zoom').setAttribute('aria-label',$('zoom').title)
-   $('paperTip').textContent=finger?'Dibujo con dedo activo · toca Lápiz para volver':'Escribe con el Pencil · desliza con un dedo · amplía con dos'
-   $('penHelp').textContent=finger?'Dibuja con el dedo. Desactiva «Dibujar con dedo» para desplazarte.':'Escribe con el Pencil o el ratón. Desliza con el dedo para moverte.'
+   $('penHelp').textContent=panWithFinger?'Mano activada. Desliza con un dedo para mover la hoja y escribe con el Apple Pencil.':'Mano desactivada. Puedes dibujar o borrar con el Apple Pencil y con el dedo.'
+   $('paperTip').textContent=$('penHelp').textContent
   }
   function segment(s,n){
    const pts=s.p,u=Math.max(0,n-3)
@@ -189,7 +197,7 @@ function mountPaper(i){
    commitInk(key,a);redraw()
   }
   canvas.onpointerdown=e=>{
-   if(ptr!==null||(!finger&&e.pointerType==='touch')||(e.button>0&&e.button!==5)||!readyInk)return
+   if(ptr!==null||(e.pointerType==='touch'&&(panWithFinger||e.isPrimary===false))||(e.button>0&&e.button!==5)||!readyInk)return
    e.preventDefault();ptr=e.pointerId;canvas.setPointerCapture(ptr)
    const erasing=mode==='erase'||e.button===5;line={c:erasing?'':color,w:erasing?35:wide,p:[],smooth:!erasing};point(e,canvas.getBoundingClientRect())
   }
@@ -200,11 +208,13 @@ function mountPaper(i){
   }
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=end
   canvas.oncontextmenu=e=>e.preventDefault()
-  canvas.addEventListener('touchstart',e=>{if(finger||e.changedTouches[0]?.touchType==='stylus'||ptr!==null&&e.changedTouches[0]?.touchType==='direct'&&e.changedTouches[0]?.radiusX>30)e.preventDefault()},{passive:false})
+  canvas.addEventListener('touchstart',e=>{if(!panWithFinger||e.changedTouches[0]?.touchType==='stylus'||ptr!==null&&e.changedTouches[0]?.touchType==='direct'&&e.changedTouches[0]?.radiusX>30)e.preventDefault()},{passive:false})
   for(const b of box.querySelectorAll('[data-sheet]'))b.onclick=()=>page(+b.dataset.sheet)
   for(const b of box.querySelectorAll('[data-ink]'))b.onclick=()=>{color=b.dataset.ink;mode='pen';state.pen={color,wide};save();toolsState()}
-  $('pen').onclick=()=>{mode='pen';finger=false;toolsState()};$('erase').onclick=()=>{mode='erase';toolsState()}
-  $('finger').onclick=()=>{finger=!finger;toolsState()};$('zoom').onclick=()=>{zoom=!zoom;toolsState()}
+  $('pen').onclick=()=>{mode='pen';toolsState()};$('erase').onclick=()=>{mode='erase';toolsState()}
+  $('penInput').onchange=e=>{panWithFinger=e.target.value==='pencil';mode='pen';toolsState()}
+  $('finger').onclick=()=>{panWithFinger=!panWithFinger;toolsState()}
+  $('zoom').onclick=()=>{zoom=!zoom;toolsState()}
   $('widthPen').onchange=e=>{wide=+e.target.value;mode='pen';state.pen={color,wide};save();toolsState()}
   $('undo').onclick=()=>{let a=strokes().slice();future.push(a.pop());commitInk(key,a);redraw()}
   $('redo').onclick=()=>{commitInk(key,strokes().concat(future.pop()));redraw()}

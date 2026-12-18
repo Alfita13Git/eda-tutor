@@ -6,7 +6,7 @@
 
 Entra con tu cuenta de EDa y abre **Ajustes → Cuenta del tutor · ChatGPT**. La sesión de Google, Drive y la cuenta del tutor son independientes. Mientras la web esté pendiente de autorización, usa **Preparar para ChatGPT → Compartir hoja y consulta** en dispositivos compatibles. Si ChatGPT no aparece en el menú o no recibe el texto, guarda el PNG y copia la consulta. Pega la respuesta en la ficha para sincronizarla. Este modo funciona con el PC apagado.
 
-El lápiz escribe y los dedos desplazan la hoja. El icono de la mano activa el dibujo táctil. Pulsa el lápiz para volver a desplazarte con los dedos. La línea junto a la goma cambia de grosor. El botón de ayuda explica los controles.
+Con la mano activada, desplaza la hoja con los dedos y escribe con el Apple Pencil. Desactiva la mano para dibujar o borrar también con el dedo. La flecha junto al lápiz permite elegir **Solo Apple Pencil** o **Apple Pencil y dedo**. La selección se mantiene al cambiar de ejercicio en la pestaña. Al recargar se vuelve al desplazamiento con los dedos. El ratón sigue la herramienta seleccionada.
 
 ### Activación de la integración alojada
 

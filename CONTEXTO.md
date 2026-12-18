@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Mano para desplazar y lápiz para dibujar · 18 de diciembre de 2026
+
+Cloudflare sirve `4ba6c7fc-6d6b-4778-a42d-43f51fe33f3d`. La mano abierta seleccionada indica que los dedos desplazan la hoja y permiten ampliar. El Apple Pencil sigue escribiendo o borrando. Con la mano desactivada, el dedo también usa la herramienta elegida. El selector junto al lápiz permite elegir el mismo ajuste. Se mantiene entre ejercicios de una pestaña hasta recargar y no se sincroniza entre dispositivos para evitar cambiar el modo táctil desde otro equipo. Sustituye la interpretación anterior de la mano.
+
+Pasaron npm run test:ui, npm run test:cloud y npm test, incluidos eventos de dedo, segundo contacto, lápiz, goma y PNG simulados. Se comprobaron 22 recursos publicados, el menú y la continuidad entre ejercicios con JSDOM sobre la web desplegada. Pendiente comprobar gestos físicos con iPad y Apple Pencil.
+
 ## Tutor web y pizarra · 18 de diciembre de 2026
 
 Versión de Cloudflare `5a0f51dd-72ca-4650-8ec2-2c74a5157449`. El usuario quiere entrar en EDa y después vincular o cambiar la cuenta de ChatGPT dentro de Ajustes, sin tocar su cuenta de estudio. Quiere corregir desde el iPad con el PC apagado, solo con la cuota incluida en Plus, sin facturación de API. Hoy sigue **en modo manual**. Se añadió el envío de PNG y consulta con el menú de compartir si el navegador lo admite. El usuario elige la aplicación y pega la respuesta. No se recibió la captura de referencia para la pizarra. Los iconos SVG se revisaron renderizados y se mantuvo el desplazamiento con los dedos por defecto.

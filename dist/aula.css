@@ -99,6 +99,13 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper .instruments{gap:2px;align-items:center;padding:6px;flex-wrap:wrap}
 #paper .instruments button,#paper .strokeSize{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0;border-radius:10px;touch-action:manipulation}
 #paper .instruments .ico{width:22px;height:22px;pointer-events:none}
+#paper .penGroup{display:inline-flex;align-items:center;border-radius:11px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+#paper .penInput{display:grid;place-items:center;position:relative;width:44px;height:44px;border-radius:10px;cursor:pointer}
+#paper .penInput select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#paper .penInput:focus-within{outline:2px solid var(--action);outline-offset:-2px}
+#paper .penInput .ico{width:19px;height:19px}
+#paper #finger[aria-pressed=true]{color:var(--action);background:var(--paper);box-shadow:inset 0 0 0 2px var(--action)}
+#paper #finger{margin-inline:2px}
 #paper .instruments .inkPalette{display:flex;align-items:center;border-inline:1px solid var(--line);padding-inline:3px;margin-inline:2px}
 #paper .instruments .swatch b{width:19px;height:19px;outline:1px solid #ffffff66}
 #paper .instruments .swatch[aria-pressed=true] b{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
