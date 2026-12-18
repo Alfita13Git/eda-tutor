@@ -1,5 +1,18 @@
 const form=document.querySelector('form')
 const el=id=>document.getElementById(id)
+const accessUrl=new URL(location.href)
+const googleResult=accessUrl.searchParams.get('google')
+const googleErrors={
+ cancelled:'Se canceló el acceso con Google.',
+ failed:'No se pudo iniciar sesión con Google. Vuelve a intentarlo.',
+ existing:'Ese correo ya tiene un cuaderno. Entra con su contraseña y vincula Google en Ajustes.',
+ mismatch:'Elige la cuenta de Google con el mismo correo que usas en EDa.',
+ conflict:'No se pudo vincular esa cuenta de Google. Revisa la cuenta elegida.'
+}
+if(googleResult!==null){
+ accessUrl.searchParams.delete('google')
+ history.replaceState(history.state,'',accessUrl)
+}
 let registering=false
 function selectMode(register){
  registering=register
@@ -30,9 +43,25 @@ async function session(data){
 session().then(info=>{
  if(info.signedIn)return location.replace('/')
  document.querySelector('.selector').hidden=info.local&&!info.registered
+ el('googleAccess').hidden=info.local||!info.googleAvailable
  el('where').textContent=info.local?(info.registered?'Cuenta local de este PC':'Tu cuenta protegerá el progreso que ya tienes en este PC.'):'Cuenta independiente · Usa la misma en el iPad y en el PC. No uses la contraseña de tu correo.'
  selectMode(info.local&&!info.registered)
+ if(Object.hasOwn(googleErrors,googleResult))el('error').textContent=googleErrors[googleResult]
 }).catch(()=>{el('error').textContent='No hay conexión. Vuelve a cargar la página.'})
+el('googleSignIn').onclick=async event=>{
+ const button=event.currentTarget
+ button.disabled=true
+ el('error').textContent=''
+ try{
+  const {url}=await session({action:'google',remember:form.elements.remember.checked})
+  const destination=new URL(url)
+  if(destination.origin!=='https://accounts.google.com')throw Error('No se pudo abrir la autorización de Google.')
+  location.assign(destination)
+ }catch(error){
+  el('error').textContent=error.message
+  button.disabled=false
+ }
+}
 form.onsubmit=async event=>{
  event.preventDefault()
  const submit=form.querySelector('.submit')

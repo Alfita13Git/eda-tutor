@@ -7,6 +7,10 @@
 <section class="login">
 <div class="selector" hidden><button type="button" id="login">Iniciar sesión</button><button type="button" id="register">Registrarse</button></div>
 <h2>Tu cuaderno</h2><p id="subtitle"></p>
+<div id="googleAccess" hidden>
+<button type="button" class="googleButton" id="googleSignIn"><span class="googleLogo" aria-hidden="true"></span>Continuar con Google</button>
+<p class="loginDivider">o usa tu correo</p>
+</div>
 <form id="access" hidden>
 <label id="nickname" hidden>Nombre<input name="name" autocomplete="nickname" maxlength="44" placeholder="Tu nombre"></label>
 <label>Correo electrónico<input name="email" type="email" maxlength="254" autocomplete="username" required placeholder="tu@correo.com"></label>

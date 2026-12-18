@@ -1,15 +1,14 @@
+import {DurableObject} from 'cloudflare:workers'
 import {pages,schema,study,hashes} from './generated.mjs'
 import {driveRequest} from './drive.mjs'
+import {googleAvailable, googleStart, googleCallback} from './google.mjs'
+import {accountId, cookieParts, hex, random, sessionCookie as cookie, sha, validEmail} from './identidad.mjs'
+export {GoogleIdentity} from './google.mjs'
 
 const encoder=new TextEncoder()
-const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
-const sha=async data=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(data)))
-const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)))
 const json=(body,code=200,headers={})=>Response.json(body,{status:code,headers})
 const fail=(msg,code=400)=>json({error:msg},code)
-const anonymous={local:false,registered:true,signedIn:false}
-const cookie=(value,ttl)=>'__Host-eda='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax'+(ttl==null?'':'; Max-Age='+ttl)
-const cookieParts=req=>req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-eda=([a-f0-9]{64})\.([a-f0-9]{64})(?:;|$)/)
+const anonymous=env=>({local:false,registered:true,signedIn:false,googleAvailable:googleAvailable(env)})
 const asset=(file,id)=>{
  const [type,body]=pages[file]
  return new Response(id?body.replace('<html lang="es">','<html lang="es" data-hosted="yes" data-account="'+id+'">'):body,{headers:{'Content-Type':type+'; charset=utf-8'}})
@@ -28,20 +27,27 @@ async function route(req,env){
   if(!size||size>(session?4096:chunk?8388608:1500000))return fail('Revisa el tamaño.',413)
  }
  if(publicAssets.includes(p)&&!post)return asset(p)
+ if(req.method==='GET'&&p==='/oauth/google'&&url.searchParams.get('state')?.startsWith('login.'))return googleCallback(req,env)
  const auth=cookieParts(req)
  let id=auth?.[1]
  if(post&&session){
   const body=await req.clone().json()
+  if(['login','register','google','google-link'].includes(body.action)){
+   if(!(await env.LOGIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success)return fail('Espera un minuto y vuelve a intentarlo.',429)
+  }
+  if(body.action==='google'){
+   if(!googleAvailable(env))return fail('Google no está disponible para el acceso.',503)
+   return googleStart(req,env,{remember:body.remember===true,link:null})
+  }
   if(['login','register'].includes(body.action)){
    const email=String(body.email||'').trim().toLowerCase()
-   if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail('Revisa el correo.')
-   if(!(await env.LOGIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success)return fail('Espera un minuto y vuelve a intentarlo.',429)
-   id=await sha('eda-v1:'+email)
+   if(!validEmail(email))return fail('Revisa el correo.')
+   id=await accountId(email)
   }
  }
  if(!id){
   if(p==='/'||p==='/index.html')return loginPage()
-  if(session&&!post)return json(anonymous)
+  if(session&&!post)return json(anonymous(env))
   return fail('Inicia sesión.',401)
  }
  if(!post&&p!=='/'&&p!=='/index.html'&&Object.hasOwn(pages,p))return asset(p)
@@ -68,10 +74,9 @@ async function derive(password,salt){
  }
  return hex(bytes)
 }
-export class Notebook {
+export class Notebook extends DurableObject {
  constructor(ctx,env){
-  this.ctx=ctx
-  this.env=env
+  super(ctx,env)
   const sql=ctx.storage.sql
   sql.exec(schema)
   sql.exec('CREATE TABLE IF NOT EXISTS questions(name TEXT PRIMARY KEY,hash TEXT NOT NULL,image BLOB NOT NULL); CREATE INDEX IF NOT EXISTS questions_hash ON questions(hash)')
@@ -101,12 +106,17 @@ export class Notebook {
     return json({ok:true},200,{'Set-Cookie':cookie('',0)})
    }
    if(b.action==='password')return this.credentials(b,account,sid)
+   if(b.action==='google-link'){
+    if(!googleAvailable(this.env))return fail('Google no está disponible para el acceso.',503)
+    if(account.googleSub)return fail('Esta cuenta de EDa ya tiene un acceso de Google.',409)
+    return googleStart(req,this.env,{remember:false,link:{id:account.id,sid}})
+   }
    return fail('Operación no disponible.')
   }
   if(p==='/'||p==='/index.html')return signed?asset('/index.html',account.id):loginPage()
-  if(p==='/api/session'&&!scope&&!signed)return json(anonymous)
+  if(p==='/api/session'&&!scope&&!signed)return json(anonymous(this.env))
   if(!signed||scope&&scope!==account.id||post&&!scope)return fail('Vuelve a iniciar sesión.',401)
-  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:!!(this.env.GOOGLE_CLIENT_ID&&this.env.GOOGLE_CLIENT_SECRET)})
+  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash})
   if(p==='/api/original'&&post){
    const {name,data,custom}=await req.json()
    if(typeof name!=='string'||!Object.hasOwn(hashes,name)||typeof data!=='string'||data.length>(custom?1000000:550000))return fail('Recorte incorrecto.')
@@ -149,25 +159,56 @@ export class Notebook {
   if(account&&register)return fail('Cuenta ya registrada.',409)
   const errors=(kv.get('errors')||[]).filter(t=>t>now-60000)
   if(errors.length>=8)return fail('Espera un minuto para volver a entrar.',429)
-  if(!register&&!account)return fail('Revisa el correo o la contraseña.',401)
+  if(!register&&!account?.hash)return fail('Revisa el correo o usa el acceso con Google.',401)
   if(!register){
    kv.put('errors',[...errors,now])
    const result=await derive(b.password,account.salt)
    if(!crypto.subtle.timingSafeEqual(encoder.encode(result),encoder.encode(account.hash)))return fail('Revisa el correo o la contraseña.',401)
   }
-  const email=change?account.email:b.email.trim().toLowerCase(),id=await sha('eda-v1:'+email)
+  const email=change?account.email:b.email.trim().toLowerCase(),id=await accountId(email)
   const salt=register||change?random():account.salt
   const hash=register||change?await derive(change?b.nextPassword:b.password,salt):account.hash
-  const token=random(),key=await sha(token),ttl=b.remember?2592000:86400
+  const token=random(),key=await sha(token)
   const latest=kv.get('account')
   if(latest?.salt!==account?.salt||change&&!latest?.sessions[sid])return fail('La cuenta ha cambiado. Vuelve a entrar.',409)
-  const sessions=Object.fromEntries(Object.entries(change?{}:latest?.sessions||{}).filter(([,t])=>t>now).slice(-11))
-  sessions[key]=now+ttl*1000
+  const updated={...latest,email,id,salt,hash}
+  if(change)updated.sessions={}
+  this.saveSession(updated,key,b.remember,register?nickname:null)
+  return json({ok:true},200,{'Set-Cookie':cookie(id+'.'+token,b.remember?2592000:null)})
+ }
+
+ saveSession(account,key,remember,newProfile){
+  const now=Date.now()
+  const live=Object.entries(account.sessions||{}).filter(([,expiry])=>expiry>now)
+  const sessions=Object.fromEntries(live.slice(-11))
+  sessions[key]=now+(remember?2592000:86400)*1000
   this.ctx.storage.transactionSync(()=>{
-   kv.put('account',{email,id,salt,hash,sessions})
-   kv.delete('errors')
-   if(register)this.ctx.storage.sql.exec("INSERT INTO study_records VALUES('profile',?,1,'registro')",JSON.stringify({name:nickname,created:now}))
+   this.kv.put('account',{...account,sessions})
+   this.kv.delete('errors')
+   if(newProfile)this.ctx.storage.sql.exec("INSERT INTO study_records VALUES('profile',?,1,'registro')",JSON.stringify({name:newProfile,created:now}))
   })
-  return json({ok:true},200,{'Set-Cookie':cookie(id+'.'+token,b.remember?ttl:null)})
+ }
+
+ hasSession(sid){
+  return this.kv.get('account')?.sessions[sid] > Date.now()
+ }
+
+ async googleSession(profile, id, linkSession, remember, known){
+  const account=this.kv.get('account')
+  if(linkSession){
+   if(!this.hasSession(linkSession))return {marker:'failed'}
+   if(account.email!==profile.email)return {marker:'mismatch'}
+   if(account.googleSub&&account.googleSub!==profile.sub)return {marker:'conflict'}
+   this.kv.put('account',{...account,googleSub:profile.sub})
+   return {marker:'linked'}
+  }
+  const token=random(), key=await sha(token)
+  const latest=this.kv.get('account')
+  if(!latest&&known)return {marker:'failed'}
+  if(latest&&!latest.googleSub)return {marker:'existing'}
+  if(latest&&latest.googleSub!==profile.sub)return {marker:'conflict'}
+  const identity=latest||{email:profile.email,id,salt:null,hash:null,googleSub:profile.sub}
+  this.saveSession(identity,key,remember,latest?null:profile.name)
+  return {token:id+'.'+token,remember}
  }
 }

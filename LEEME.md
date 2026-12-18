@@ -2,7 +2,11 @@
 
 ## PC e iPad
 
-Abre [EDa en la web](https://eda-cuaderno.eda-independiente.workers.dev/) y elige **Registrarse**. Usa una contraseña exclusiva y guárdala en tu gestor de contraseñas. El correo funciona como identificador, sin verificación ni recuperación por correo por ahora. Entra en la misma URL en ambos dispositivos y espera a ver «Guardado en tu cuenta» antes de cambiar. El progreso, los trazos, enunciados personales, tiempos y correcciones se conservan en el espacio de cada cuenta en Cloudflare. Un cambio puede tardar unos 30 segundos en aparecer en otra ventana abierta. En un equipo compartido usa perfiles de navegador separados, porque hay copias locales de trabajo.
+Abre [EDa en la web](https://eda-cuaderno.eda-independiente.workers.dev/) y elige **Continuar con Google**. La primera vez se crea el cuaderno con tu perfil de Google. También puedes elegir **Registrarse** para usar correo y contraseña. El registro con contraseña aún carece de recuperación por correo.
+
+Si ya tenías una cuenta web de EDa con contraseña, entra con ella y abre **Ajustes → Cuenta de Google → Vincular cuenta de Google**. Elige la dirección que usas en EDa. Desde entonces podrás entrar con cualquiera de los dos métodos. El acceso a los archivos de Drive se autoriza por separado en **Biblioteca y archivos**.
+
+Entra con la misma cuenta web en ambos dispositivos y espera a ver «Guardado en tu cuenta» antes de cambiar. El progreso, los trazos, enunciados personales, tiempos y correcciones se conservan en el espacio de cada cuenta en Cloudflare. Un cambio puede tardar unos 30 segundos en aparecer en otra ventana abierta. En un equipo compartido usa perfiles de navegador separados, porque hay copias locales de trabajo.
 
 ## Llevar el plan del PC al iPad
 

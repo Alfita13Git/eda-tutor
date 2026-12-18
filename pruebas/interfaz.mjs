@@ -36,13 +36,14 @@ for(const file of fs.readdirSync(material)){
  if(file.endsWith('.png'))pics['material/'+file]=await loadImage(path.join(material,file))
 }
 const all=[]
-async function device(hosted=false){
+async function device(hosted=false,session=null){
  const dom=new JSDOM(read('dist/index.html'),{url:'https://test.local/',runScripts:'outside-only',pretendToBeVisual:true})
  const w=dom.window,d=w.document
  if(hosted){d.documentElement.dataset.hosted='yes';d.documentElement.dataset.account='b'.repeat(64)}
  const run=s=>vm.runInContext(s,dom.getInternalVMContext())
  const $=s=>d.getElementById(s)
- w.fetch=fetch;w.HTMLElement.prototype.scrollIntoView=()=>{}
+ w.fetch=(url,opt)=>session&&url==='/api/session'&&!opt?.body?Promise.resolve(Response.json(session)):fetch(url,opt)
+ w.HTMLElement.prototype.scrollIntoView=()=>{}
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
  w.HTMLDialogElement.prototype.close=function(){this.open=false}
  w.HTMLImageElement.prototype.decode=async function(){if(!pics[this.getAttribute('src')])pics[this.getAttribute('src')]=await loadImage(this.src)}
@@ -217,6 +218,36 @@ if(target!=='sitio'){
  console.log('Registro, copia portable, importación sin sobrescribir y segunda sesión OK')
 }
 if(target==='local'){
+ for(const local of [false,true]){
+  const login=new JSDOM(read('dist/acceso.html'),{url:'https://test.local/?google=existing',runScripts:'outside-only'})
+  try{
+   let requested
+   login.window.fetch=async (url,opt)=>{
+    assert.equal(url,'/api/session')
+    if(opt.body){
+     requested=JSON.parse(opt.body)
+     return Response.json({error:'Autorización no disponible en la prueba.'},{status:503})
+    }
+    return Response.json({local,registered:true,signedIn:false,googleAvailable:!local})
+   }
+   vm.runInContext(read('dist/acceso.js'),login.getInternalVMContext())
+   await now()
+   const page=login.window.document
+   assert.equal(page.getElementById('googleAccess').hidden,local)
+   assert.equal(login.window.location.search,'')
+   if(!local){
+    assert.match(page.getElementById('error').textContent,/Ese correo ya tiene un cuaderno/)
+    page.getElementById('access').elements.remember.checked=false
+    const button=page.getElementById('googleSignIn')
+    await button.onclick({currentTarget:button})
+    assert.deepEqual(requested,{action:'google',remember:false})
+    assert.equal(page.getElementById('error').textContent,'Autorización no disponible en la prueba.')
+    assert.equal(button.disabled,false)
+   }
+  }finally{login.window.close()}
+ }
+ await a.run('openSettings()')
+ assert.doesNotMatch($('settingsList').textContent,/Cuenta de Google/)
  $('toolsBox').close()
  run('launchTask(1)')
  $('modal').querySelector('[data-run]').click()
@@ -263,7 +294,15 @@ if(target==='local'){
  await run('syncNow()');await b.run('syncNow()')
  assert.equal(b.run("state.classNotes['a'.repeat(64)]"),'[01:23] Mi apunte')
  console.log('Relojes, pausas, consejos, solución, cancelación, Spotify y notas sincronizadas OK')
- const cloud=await device(true)
+ const cloud=await device(true,{googleAvailable:true,googleLinked:true,hasPassword:false})
+ await cloud.run('openSettings()')
+ assert.doesNotMatch(cloud.$('settingsList').textContent,/Cambiar contraseña/)
+ const googleSettings=[...cloud.$('settingsList').querySelectorAll('button')].find(button=>button.textContent.includes('Cuenta de Google'))
+ assert(googleSettings)
+ googleSettings.click()
+ assert.match(cloud.$('toolsBox').textContent,/Google está vinculado/)
+ cloud.$('toolsBox').close()
+ console.log('Acceso con Google · opciones separadas en el sitio web y el cuaderno local OK')
  cloud.run('launchTask(0)')
  assert(cloud.$('addQuestion'))
  assert.equal(cloud.d.querySelector('.pageInk img').getAttribute('src'),'hoja.svg')

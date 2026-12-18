@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Acceso con Google · 18 de diciembre de 2026
+
+La web pública ofrece **Continuar con Google** para crear un perfil o volver al mismo cuaderno. Para vincular una cuenta web con contraseña, entrar y abrir Ajustes → Cuenta de Google. Se exige el mismo correo verificado y una sesión activa. En el PC local se conserva la autenticación local. El permiso de Drive se pide desde Biblioteca. La versión de Cloudflare `d9e98833-af59-49ca-9b20-9843dc3cf6dd` incorpora la migración v2 del objeto GoogleIdentity y el retorno existente /oauth/google con estado de un solo uso, PKCE y comprobación del identificador de Google.
+
+Pasaron npm test, npm run test:ui y npm run test:cloud. Con Google simulado se verificaron registro, vinculación, rechazo de conflictos, cierre previo a la vinculación, recuperación de notas y cambio de contraseña. En la web pública se verificaron la aparición del botón con los recursos desplegados, la redirección real al inicio de sesión de Google, la cancelación, el rechazo de reutilización del estado y las pruebas de cuentas, progreso y notas. La selección de la cuenta personal y el consentimiento efectivo quedan por confirmar. En esta sesión Work bloqueó Chrome.
+
 ## Reanudado el 18/12/2026 · relevo vigente
 
 Se retomó la tanda local posterior a 01e5dea. El usuario eligió Cloudflare y Google Drive personal, manteniendo el servidor local y sin utilizar Azure. La web es https://eda-cuaderno.eda-independiente.workers.dev/ y el proceso local escucha en http://127.0.0.1:18428/. El antiguo sitio privado queda separado. Revisa Git y el último despliegue antes de editar. El desarrollo sigue en este repositorio privado.

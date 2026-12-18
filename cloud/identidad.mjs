@@ -1,0 +1,8 @@
+const encoder = new TextEncoder()
+export const hex = bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('')
+export const sha = async value => hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)))
+export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)))
+export const accountId = email => sha('eda-v1:' + email)
+export const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+export const sessionCookie = (value, ttl) => '__Host-eda=' + value + '; Path=/; Secure; HttpOnly; SameSite=Lax' + (ttl == null ? '' : '; Max-Age=' + ttl)
+export const cookieParts = request => request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-eda=([a-f0-9]{64})\.([a-f0-9]{64})(?:;|$)/)

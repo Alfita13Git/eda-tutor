@@ -1,11 +1,28 @@
 Object.assign(shapes,{film:'M3 4H21V20H3ZM3 9H7M3 15H7M17 9H21M17 15H21M7 4V20M17 4V20M7 12H17'})
 const sessionInfo=api('session').catch(()=>({local:true}))
+const googleLinkFeedback={
+ linked:'Cuenta de Google vinculada. Ya puedes usarla para entrar en EDa.',
+ cancelled:'Se canceló la vinculación con Google.',
+ failed:'No se pudo vincular Google. Vuelve a intentarlo.',
+ mismatch:'Elige la cuenta de Google con el mismo correo que usas en EDa.',
+ conflict:'Esta cuenta de Google ya está vinculada a otro cuaderno.'
+}
+if(hosted){
+ const currentUrl=new URL(location.href)
+ const googleResult=currentUrl.searchParams.get('google')
+ if(googleResult!==null){
+  currentUrl.searchParams.delete('google')
+  history.replaceState(history.state,'',currentUrl)
+  if(Object.hasOwn(googleLinkFeedback,googleResult))notify(googleLinkFeedback[googleResult])
+ }
+}
 async function openSettings(){
  const info=await sessionInfo
  panel('Ajustes','<div class="identity"><b>'+h(state.profile?.name||'Mi cuaderno')+'</b><small>'+h(info.email)+'</small></div><div class="settingsList" id="settingsList"></div><small id="saveState" role="status"></small>')
  const options=[
   ['pencil','Perfil y copias',accountBox],
-  ['settings','Cambiar contraseña',passwordBox],
+  ...(info.hasPassword===false?[]:[['settings','Cambiar contraseña',passwordBox]]),
+  ...(hosted&&info.googleAvailable?[['settings','Cuenta de Google',()=>openGoogleAccount(info)]]:[]),
   ['talk','Cuenta del tutor',()=>$('accountTutor').click()],
   ['timer','Pomodoro',clockSettings],
   ['music','Música y chimenea',mediaBox],
@@ -22,6 +39,27 @@ async function openSettings(){
   $('settingsList').append(button)
  }
  $('saveState').textContent=$('syncInfo').textContent
+}
+function openGoogleAccount(info){
+ if(info.googleLinked){
+  panel('Cuenta de Google','<p>Google está vinculado a este cuaderno. Puedes usarlo para iniciar sesión.</p>')
+  return
+ }
+ panel('Cuenta de Google','<p>Vincula la cuenta de Google que usa el mismo correo que tu cuaderno para entrar con ella y conservar tu progreso.</p><button id="googleLink" class="primary">Vincular cuenta de Google</button><p id="googleLinkStatus" role="status"></p>')
+ const button=$('googleLink'),status=$('googleLinkStatus')
+ button.onclick=async()=>{
+  button.disabled=true
+  status.textContent=''
+  try{
+   const {url}=await api('session',{action:'google-link'})
+   const destination=new URL(url)
+   if(destination.origin!=='https://accounts.google.com')throw Error('No se pudo abrir la autorización de Google.')
+   location.assign(destination)
+  }catch(error){
+   status.textContent=error.message
+   button.disabled=false
+  }
+ }
 }
 async function signOut(){
  const status=$('saveState')

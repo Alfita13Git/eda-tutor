@@ -9,6 +9,10 @@
       {
         "name": "BOOKS",
         "class_name": "Notebook"
+      },
+      {
+        "name": "OAUTH",
+        "class_name": "GoogleIdentity"
       }
     ]
   },
@@ -17,6 +21,12 @@
       "tag": "v1",
       "new_sqlite_classes": [
         "Notebook"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "GoogleIdentity"
       ]
     }
   ],

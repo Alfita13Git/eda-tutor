@@ -8,7 +8,7 @@
     "test:ui": "node build.mjs && node pruebas/interfaz.mjs",
     "test:ia": "node pruebas/servidor.mjs --ia",
     "build:cloud": "node cloud/build.mjs",
-    "test:cloud": "npm run build:cloud && node pruebas/drive.mjs && node pruebas/nube.mjs",
+    "test:cloud": "npm run build:cloud && node pruebas/google.mjs && node pruebas/drive.mjs && node pruebas/nube.mjs",
     "deploy": "npm run build:cloud && wrangler deploy"
   },
   "engines": {
@@ -17,6 +17,7 @@
   "devDependencies": {
     "@napi-rs/canvas": "1.2.1",
     "jsdom": "31.3.0",
+    "miniflare": "5.20261216.0",
     "wrangler": "4.176.0"
   },
   "dependencies": {
