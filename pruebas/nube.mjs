@@ -30,6 +30,11 @@ try{
  assert.equal((await request('/api/sync')).status,401)
  const a=await client(),b=await client()
  const other=await client(a.email,a.password,'login')
+ if(!live){
+  assert.deepEqual((await a.call('/api/session')).tutor,{available:false,linked:false})
+  await a.call('/api/chatgpt',{action:'link'},403)
+  await a.call('/api/chatgpt',{action:'ask'},403)
+ }
  assert.equal(a.scope,other.scope);assert.notEqual(a.scope,b.scope)
  const writer=crypto.randomUUID()
  const items=Object.entries({notes:'Repasar',classNotes:{['a'.repeat(64)]:'[00:45] Recorrer'},'ink.1-a':[{w:4,p:[1,2,3]}]}).map(([key,v])=>({key,rev:0,value:JSON.stringify(v)}))

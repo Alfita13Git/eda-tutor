@@ -107,6 +107,24 @@ async function chatBridge(i,action,question='',givenImage=''){
   out.textContent='Tu intento queda guardado en tu cuenta.'
   area.innerHTML='<p><strong>1.</strong> Copia la consulta y guarda la hoja con tus anotaciones.</p><div class="pngActions"><button class="primary" id="copyMsg">Copiar consulta</button><a class="file" download="EDa-consulta.png" id="pngChat">Guardar hoja</a></div><p><strong>2.</strong> <a href="https://chatgpt.com/" target="_blank" rel="noopener">Abre ChatGPT</a>, adjunta el PNG y pega tu consulta. Guarda aquí su respuesta para continuar.</p><textarea id="pasteCoach" rows="4" maxlength="8000" aria-label="Respuesta de ChatGPT" placeholder="Pega la corrección…"></textarea><button class="secondary" id="saveCoach">Guardar respuesta</button><div id="manualMsg"></div>'
   $('pngChat').href=image
+  if(hosted&&navigator.share&&navigator.canShare&&typeof File==='function'){
+   const payload={files:[pngAsFile(image,'EDa-consulta.png')],text:prompt}
+   let supported=false
+   try{supported=navigator.canShare(payload)}catch{}
+   if(supported){
+    const share=document.createElement('button')
+    share.className='primary';share.textContent='Compartir hoja y consulta';share.id='shareTutor'
+    share.onclick=async()=>{
+     try{
+      await navigator.share(payload)
+      out.textContent='Si la app solo recibió la imagen, usa «Copiar consulta». Pega aquí la respuesta para guardarla.'
+     }catch(e){if(e.name!=='AbortError')out.textContent='Usa «Copiar consulta» y «Guardar hoja» por separado.'}
+    }
+    area.prepend(share)
+    $('copyMsg').className='secondary'
+    out.textContent='Elige ChatGPT en el menú de compartir si aparece. También puedes hacerlo por separado.'
+   }
+  }
   function putMessage(b,text){
    b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Copiado'}catch{$('manualMsg').innerHTML='<textarea rows="4" id="manualText" aria-label="Mensaje para copiar"></textarea>';$('manualText').value=text;$('manualText').select()}}
   }

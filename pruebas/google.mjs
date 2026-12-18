@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {workerModules} from './worker-modules.mjs'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {Miniflare, Response, convertV4MiniflareOptions} from 'miniflare'
@@ -46,8 +47,7 @@ async function google(request) {
 
 const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'))
 const app = new Miniflare(convertV4MiniflareOptions({
-  modules: [config.main, 'cloud/generated.mjs', 'cloud/google.mjs', 'cloud/identidad.mjs', 'cloud/drive.mjs']
-    .map(path => ({type: 'ESModule', path})),
+  modules: await workerModules(config.main),
   compatibilityDate: config.compatibility_date,
   kvNamespaces: ['PRIVATE_SHEETS'],
   bindings: {GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret},

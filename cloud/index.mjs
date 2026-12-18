@@ -1,4 +1,5 @@
 import {DurableObject} from 'cloudflare:workers'
+import {chatgpt,tutorStatus} from './chatgpt.mjs'
 import {pages,schema,study,hashes} from './generated.mjs'
 import {driveRequest} from './drive.mjs'
 import {googleAvailable, googleStart, googleCallback} from './google.mjs'
@@ -60,7 +61,7 @@ export default {async fetch(req,env){
  out.headers.set('Cache-Control','private, no-store')
  out.headers.set('X-Frame-Options','DENY')
  out.headers.set('X-Content-Type-Options','nosniff')
- out.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
+ if(!out.headers.has('Referrer-Policy'))out.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
  out.headers.set('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data: https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; connect-src 'self'")
  return out
 }}
@@ -81,6 +82,7 @@ export class Notebook extends DurableObject {
   sql.exec(schema)
   sql.exec('CREATE TABLE IF NOT EXISTS questions(name TEXT PRIMARY KEY,hash TEXT NOT NULL,image BLOB NOT NULL); CREATE INDEX IF NOT EXISTS questions_hash ON questions(hash)')
   this.kv=ctx.storage.kv
+  this.tutorRequest={}
   this.DB={prepare(query){
    let values=[]
    return {
@@ -116,7 +118,8 @@ export class Notebook extends DurableObject {
   if(p==='/'||p==='/index.html')return signed?asset('/index.html',account.id):loginPage()
   if(p==='/api/session'&&!scope&&!signed)return json(anonymous(this.env))
   if(!signed||scope&&scope!==account.id||post&&!scope)return fail('Vuelve a iniciar sesión.',401)
-  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash})
+  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash,tutor:tutorStatus(this.env,kv)})
+  if(p==='/api/chatgpt'||p==='/oauth/chatgpt')return chatgpt(req,this.env,kv,sid,this.tutorRequest)
   if(p==='/api/original'&&!post){
    const name=url.searchParams.get('name')
    if(!Object.hasOwn(hashes,name))return fail('Hoja desconocida.',404)

@@ -5,6 +5,8 @@ function cloudKey(f,id){
  return f+'.'+(f!=='level'&&(+id===0||+id===1)?30+(+id):id)
 }
 let dbInk,readyInk=false,offline=false,syncing=false,syncTimer,problem='',lastSync=0
+let planTutor=null
+function planActive(){return hosted&&planTutor?.linked&&planTutor.expires>Date.now()+15000}
 let meta=JSON.parse(localStorage.getItem(storageScope+'eda-sync-3')||'null')||{writer:crypto.randomUUID(),rev:{},cursor:0,dirty:[]}
 const dirty=new Set(meta.dirty)
 function flatten(){
@@ -24,12 +26,12 @@ function remember(){
 }
 function paintStatus(){
  const msg=onPC?'Versión local · sin sincronizar':problem||(offline?'Sin conexión · pendiente':dirty.size?'Guardando…':!lastSync?'Conectando…':(hosted?'Guardado en tu cuenta':'Guardado en este PC'))
- $('syncInfo').textContent=msg+' · '+(connected?'Tutor activo':'Tutor manual')
+ $('syncInfo').textContent=msg+' · '+(planActive()?'ChatGPT vinculado':connected?'Tutor activo':'Tutor manual')
  $('syncInfo').classList.toggle('good',msg===(hosted?'Guardado en tu cuenta':'Guardado en este PC'))
  $('save').textContent=msg
  $('saveWarning').hidden=!(problem||offline)
  $('saveWarning').textContent=msg
- if($('online'))$('online').textContent=connected?'Tutor activo · PC':'Corrección manual'
+ if($('online'))$('online').textContent=planActive()?'ChatGPT · '+planTutor.label:planTutor?.linked?'ChatGPT · Vuelve a vincular':connected?'Tutor activo · PC':'Corrección manual'
  if($('inkStatus'))$('inkStatus').textContent=problem||(!readyInk?'Preparando la hoja…':msg+' · '+(active===14&&!done(14)?'Simulacro sin pistas':'El tutor recibe los trazos de la hoja visible.'))
 }
 function schedule(){
@@ -49,10 +51,10 @@ function storeInk(k,v){
 }
 function commitInk(k,v){inkBank[k]=v;storeInk(k,v);dirty.add(k);schedule()}
 function valueOfKey(k){return k.startsWith('ink.')?JSON.stringify(inkBank[k]||[]):baseState[k]??'null'}
-async function api(url,body){
+async function api(url,body,signal){
  const headers={'X-EDA-Account':accountScope}
  if(body)Object.assign(headers,{'X-EDA':'1','Content-Type':'application/json'})
- const res=await fetch('/api/'+url,{cache:'no-store',headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})})
+ const res=await fetch('/api/'+url,{cache:'no-store',headers,signal,...(body?{method:'POST',body:JSON.stringify(body)}:{})})
  let out
  try{out=await res.json()}catch{throw Error('Vuelve a iniciar el cuaderno local.')}
  if(res.status===401&&typeof location.replace==='function')location.replace('/')
@@ -117,6 +119,11 @@ async function syncNow(){
  finally{syncing=false;paintStatus();if(again){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,500)}}
 }
 const polling=new Set()
+function recordReply(i,p,answer){
+ const hist=state.history[i]??=[]
+ if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,kind:p.kind,q:p.question,a:answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&answer.trim().endsWith('[AVANZAR]'),retry:answer.trim().endsWith('[REINTENTAR]')})
+ state.history[i]=hist.slice(-30);state.feedback[i]=''
+}
 async function pollTutor(){
  for(const [id,p] of Object.entries(state.pending)){
   if(polling.has(p.key))continue
@@ -127,11 +134,7 @@ async function pollTutor(){
    if(r.status==='cancelled'){delete state.pending[i];save();feedback(i);continue}
    if(!r.answer)continue
    if(r.status==='failed')state.feedback[i]=r.answer
-   else{
-    const hist=state.history[i]??=[]
-    if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,kind:p.kind,q:p.question,a:r.answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&r.answer.trim().endsWith('[AVANZAR]'),retry:r.answer.trim().endsWith('[REINTENTAR]')})
-    state.history[i]=hist.slice(-30);state.feedback[i]=''
-   }
+   else recordReply(i,p,r.answer)
    delete state.pending[i];save();feedback(i)
    if(p.talk&&i===active)speechStatus(r.status==='done'?'Puedes continuar preguntando sobre esta respuesta.':r.answer)
    if(p.talk&&i===active&&r.status==='done'&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
@@ -147,6 +150,12 @@ async function cancelTutor(i){
  const current=state.pending[i]||(preparing?.task===i?preparing:null)
  if(!current)return
  current.cancelled=true
+ if(current.controller){
+  current.controller.abort()
+  if(current.sent)api('chatgpt',{action:'cancel',id:current.key}).catch(()=>{})
+  state.feedback[i]='Consulta cancelada.'
+  return
+ }
  try{
   await api('cancel',{id:current.key})
   if(state.pending[i]?.key===current.key)delete state.pending[i]
@@ -163,23 +172,45 @@ async function cancelTutor(i){
  }finally{feedback(i)}
 }
 async function ask(i,mode,png=null,chat=''){
- if(!currentPaper||state.pending[i]||working>=0)return
+ if(!currentPaper||state.pending[i]||working>=0||i===14&&!done(i))return
  const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
  const paper=currentPaper,attempt=answer(i).slice(0,1600),request=(query(i,mode)+(chat?'\nPregunta de este turno: '+chat:'')).slice(-15950)
  if(action==='Corregir'&&!png&&!inkBank[paper.key]?.length&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
   $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
  }
  const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
+ if(planActive()){info.controller=new AbortController();info.link=planTutor.link}
  preparing=info;working=i;state.feedback[i]='';window.selectSide?.(info.kind);feedback(i)
  try{
   const image=png||await paper.snapshot(true)
   if(info.cancelled)return
   if(onPC)throw Error('Abre el sitio privado para consultar al tutor.')
+  if(info.controller){
+   if(!image)throw Error('Actualiza el enunciado o adjunta una hoja antes de consultar a ChatGPT.')
+   info.sent=true
+   const r=await api('chatgpt',{action:'ask',id:info.key,link:info.link,query:request,image},info.controller.signal)
+   if(info.cancelled)return
+   recordReply(i,info,r.answer)
+   if(chat&&state.draft[i]===chat){delete state.draft[i];if(i===active&&$('chatInput'))$('chatInput').value=''}
+   save();feedback(i)
+   if(i===active&&modal.open){
+    $('feedback')?.lastElementChild?.scrollIntoView({block:'nearest'})
+    if(chat)speechStatus('Puedes continuar preguntando sobre esta respuesta.')
+    if(chat&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
+   }else notify('ChatGPT ha respondido en '+tasks[i][4])
+   return
+  }
   if(!connected){await chatBridge(i,mode,chat,png||'');return}
   await api('submit',{key:info.key,id:i,action,query:request,image})
   if(info.cancelled)return
   state.pending[i]=info;if(chat)delete state.draft[i];save();if(chat&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
- }catch(e){if(e.status===503&&active===i){await chatBridge(i,mode,chat,png||'');return}state.feedback[i]=e.message||'No se pudo enviar la consulta.';if(active===i&&chat)speechStatus(state.feedback[i])}
+ }catch(e){
+  if(info.cancelled)return
+  if(info.controller&&[403,409].includes(e.status))refreshPlanTutor().catch(()=>{})
+  if(!info.controller&&e.status===503&&active===i){await chatBridge(i,mode,chat,png||'');return}
+  state.feedback[i]=e.message||'No se pudo enviar la consulta.'
+  if(active===i&&chat)speechStatus(state.feedback[i])
+ }
  finally{preparing=null;working=-1;feedback(i)}
 }
 async function initStudy(){

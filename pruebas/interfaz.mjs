@@ -77,6 +77,15 @@ assert.equal(d.querySelectorAll('[data-trace]').length,15)
 const c=d.querySelector('.pageInk canvas')
 function pt(type,x,y,extra={}){c['onpointer'+type]({pointerType:'pen',pointerId:1,button:0,type:'pointer'+type,clientX:x/2+16,clientY:y/2+25,pressure:.5,preventDefault(){},...extra})}
 assert.equal(c.style.touchAction,'pan-x pan-y pinch-zoom')
+for(const id of ['pen','erase','undo','redo','zoom','finger']){
+ assert($(id).querySelector('svg path').getAttribute('d').startsWith('M'))
+ assert.equal($(id).getAttribute('aria-label'),$(id).title)
+}
+$('finger').click();assert.equal(c.style.touchAction,'none')
+$('pen').click();assert.equal(c.style.touchAction,'pan-x pan-y pinch-zoom')
+$('widthPen').value='7';$('widthPen').dispatchEvent(new w.Event('change'))
+assert.equal($('widthPen').parentElement.style.getPropertyValue('--stroke'),'7px')
+$('widthPen').value='4';$('widthPen').dispatchEvent(new w.Event('change'))
 pt('down',50,50,{pointerType:'touch'});pt('up',70,70,{pointerType:'touch'})
 assert.equal(run('Object.keys(inkBank).length'),0)
 pt('down',100,1100,{pressure:.1});pt('move',230,1160,{pressure:.9});pt('move',320,1050,{pressure:.8});pt('up',450,1100)
@@ -442,6 +451,56 @@ if(target==='local'){
  assert(png.startsWith('data:image/png;base64,'))
  assert.equal(cloud.run('storageScope'),'eda-'+'b'.repeat(64)+'-')
  console.log('Interfaz web · sin material del titular, imagen propia y PNG OK')
+ await cloud.run('webTutor()')
+ assert.match(cloud.$('planInfo').textContent,/modo manual/)
+ assert(!cloud.$('planLink'))
+ cloud.$('toolsBox').close()
+ let shared
+ cloud.w.navigator.canShare=p=>p.files[0].type==='image/png'
+ cloud.w.navigator.share=async p=>{shared=p}
+ await cloud.run("chatBridge(0,'Dame una pista')")
+ assert(cloud.$('shareTutor'),cloud.$('outcome')?.textContent)
+ cloud.$('shareTutor').click()
+ assert.match(shared.text,/Dame una pista/)
+ assert(shared.files[0].size>100)
+ cloud.$('toolsBox').close()
+ let tutor={available:true,linked:false},posted,wait=false
+ cloud.w.fetch=async (url,opt)=>{
+  if(url==='/api/session')return Response.json({tutor})
+  if(url!=='/api/chatgpt')return previousFetch(url,opt)
+  const data=JSON.parse(opt.body)
+  if(data.action==='unlink'){tutor={available:true,linked:false};return Response.json({ok:true})}
+  if(data.action==='cancel')return Response.json({ok:true})
+  posted=data
+  if(wait)return new Promise((ok,fail)=>opt.signal.addEventListener('abort',()=>fail(Error('cancelled'))))
+  return Response.json({answer:'Revisa el frente. [REINTENTAR]'})
+ }
+ await cloud.run('webTutor()')
+ assert.equal(cloud.$('planLink').textContent,'Continuar con ChatGPT')
+ tutor={available:true,linked:true,link:'opaque',label:'Estudiante',expires:Date.now()+600000}
+ await cloud.run('webTutor()')
+ assert.equal(cloud.$('planLink').textContent,'Cambiar cuenta de ChatGPT')
+ cloud.$('toolsBox').close()
+ // El servidor de prueba se comparte con el caso anterior del tutor local.
+ cloud.run('delete state.pending[0]')
+ await cloud.run("ask(0,'Corrige el PNG',"+JSON.stringify(png)+")")
+ assert(posted,cloud.run('JSON.stringify({working,active,planTutor,reason:state.feedback[0]})'))
+ assert.equal(posted.image,png);assert.equal(posted.link,'opaque')
+ assert(cloud.run('state.history[0].at(-1).retry'))
+ assert.equal(cloud.run('state.history[0].at(-1).a'),'Revisa el frente.')
+ const count=cloud.run('state.history[0].length')
+ wait=true
+ const inFlight=cloud.run("ask(0,'Dame una pista')")
+ await now();cloud.$('cancelTutor').click();await inFlight
+ assert.equal(cloud.run('state.history[0].length'),count)
+ assert.match(cloud.$('response').textContent,/cancelada/)
+ await cloud.run('webTutor()')
+ await cloud.$('planOff').onclick()
+ assert.equal(cloud.$('planLink').textContent,'Continuar con ChatGPT')
+ assert.equal(cloud.run('state.history[0].length'),count)
+ cloud.$('toolsBox').close()
+ cloud.w.fetch=previousFetch
+ console.log('Tutor web simulado · compartir, vincular, cambiar, corregir, cancelar y desvincular sin perder el historial OK')
  const originalProgress=$('count').textContent
  run('modal.close();tab=4;render()')
  assert.equal(d.querySelectorAll('.practiceRow').length,21)

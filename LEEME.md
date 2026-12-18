@@ -2,6 +2,20 @@
 
 ## PC e iPad
 
+### Cuenta del tutor y pizarra
+
+Entra con tu cuenta de EDa y abre **Ajustes → Cuenta del tutor · ChatGPT**. La sesión de Google, Drive y la cuenta del tutor son independientes. Mientras la web esté pendiente de autorización, usa **Preparar para ChatGPT → Compartir hoja y consulta** en dispositivos compatibles. Si ChatGPT no aparece en el menú o no recibe el texto, guarda el PNG y copia la consulta. Pega la respuesta en la ficha para sincronizarla. Este modo funciona con el PC apagado.
+
+El lápiz escribe y los dedos desplazan la hoja. El icono de la mano activa el dibujo táctil. Pulsa el lápiz para volver a desplazarte con los dedos. La línea junto a la goma cambia de grosor. El botón de ayuda explica los controles.
+
+### Activación de la integración alojada
+
+La vinculación directa está **desactivada**. La [guía de OpenAI](https://developers.openai.com/siwc/token-sharing-open-source) remite las aplicaciones alojadas al formulario de interés. Para EDa se debe solicitar acceso web con uso del plan, imagen y texto. El retorno exacto es `https://eda-cuaderno.eda-independiente.workers.dev/oauth/chatgpt`. No usar el registro dinámico de la versión local ni claves de la API de pago.
+
+El adaptador es provisional hasta que OpenAI confirme el contrato web. Antes de activar, contrastar las credenciales asignadas, el permiso de inferencia, el método de autenticación, el catálogo, la selección de cuenta y la exclusión de créditos de pago. Solo si se garantiza uso incluido, configurar en el Worker `SIWC_CLIENT_ID`, `SIWC_AUTH` (none o client_secret_post), `SIWC_CLIENT_SECRET` cuando proceda, `SIWC_PLAN_SCOPE` y por último `SIWC_APPROVED=included-only`. Esta última variable es una guarda de despliegue. No impone un límite de gasto en el proveedor. Si las condiciones difieren, mantener apagado y adaptar antes de probar. Nunca guardar secretos en Git ni en el navegador.
+
+Tras la habilitación, **Continuar con ChatGPT** abre el consentimiento. **Cambiar cuenta de ChatGPT** repite el acceso, y solo sustituye el vínculo anterior tras validar la nueva identidad y el permiso. **Desvincular** retira el acceso del cuaderno. Para revocar el permiso en origen, usar los ajustes de ChatGPT. La sesión delegada se usa durante un máximo de una hora y requiere volver a autorizarla al vencer. Las correcciones guardadas siguen en EDa. Cancelar detiene la espera y solicita interrumpir el envío en curso, sin garantizar la devolución de cuota ya consumida.
+
 ### Enunciados y música
 
 En [Practicar](https://eda-cuaderno.eda-independiente.workers.dev/?practica=1) puedes elegir tema, estado y ejercicio. Las 21 actividades adicionales tienen su propio progreso. **Otro similar** selecciona ejercicios del banco relacionados con la hoja abierta. Se conservan el intento y los trazos al cambiar, y si el reloj estaba en marcha se pausa. El simulacro mantiene ocultas las ayudas hasta la entrega.
@@ -46,9 +60,9 @@ Con Drive vinculado y un navegador compatible, usa **Biblioteca → Actualizar c
 
 ## Cuenta del tutor
 
-En la web usa **Estudiar con ChatGPT** para preparar la consulta y el PNG y pegar la respuesta. En el cuaderno local pulsa **Cuenta del tutor** o **Vincular ChatGPT**. «Usar sesión de Codex» usa el inicio de sesión de Codex CLI en este PC. «Vincular otra cuenta» inicia el acceso oficial en el navegador con un directorio de Codex aparte. Completa tú el acceso y vuelve a la página. El cuaderno no pide la contraseña de ChatGPT. «Usar sin IA» desactiva el envío automático de consultas al tutor y conserva las sesiones. Para utilizar ChatGPT a mano puedes copiar la consulta, descargar el PNG y pegar la respuesta.
+En la web usa **Preparar para ChatGPT** para preparar la consulta y el PNG y pegar la respuesta. En el cuaderno local pulsa **Cuenta del tutor** o **Vincular ChatGPT**. «Usar sesión de Codex» usa el inicio de sesión de Codex CLI en este PC. «Vincular otra cuenta» inicia el acceso oficial en el navegador con un directorio de Codex aparte. Completa tú el acceso y vuelve a la página. El cuaderno no pide la contraseña de ChatGPT. «Usar sin IA» desactiva el envío automático de consultas al tutor y conserva las sesiones. Para utilizar ChatGPT a mano puedes copiar la consulta, descargar el PNG y pegar la respuesta.
 
-Al pedir una corrección o pista se usan el contexto de la pregunta, los recortes del ejercicio y la hoja visible. La IA requiere conexión, Codex CLI con acceso de ChatGPT y cuota disponible en la cuenta escogida. No hay rotación automática de cuentas. No distribuyas la carpeta de datos ni el directorio de acceso del tutor. [Acceso oficial de Codex](https://learn.chatgpt.com/docs/auth).
+Al pedir una corrección o pista se usan el contexto de la pregunta, los recortes del ejercicio y la hoja visible. El tutor local requiere conexión, Codex CLI con acceso de ChatGPT y cuota disponible en la cuenta escogida. No hay rotación automática de cuentas. No distribuyas la carpeta de datos ni el directorio de acceso del tutor. [Acceso oficial de Codex](https://learn.chatgpt.com/docs/auth).
 
 ## Desarrollo en Windows
 

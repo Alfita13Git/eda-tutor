@@ -1,7 +1,46 @@
-// La selección pertenece al tutor local. Nunca se solicitan claves en la web.
+// Los permisos del tutor web pertenecen al cuaderno. La sesión de EDa se mantiene.
+async function refreshPlanTutor(){
+ const info=await api('session')
+ planTutor=info.tutor||null
+ paintStatus()
+}
+async function webTutor(){
+ panel('Cuenta del tutor','<div id="planInfo" role="status">Comprobando acceso…</div>')
+ const box=$('planInfo')
+ try{
+  await refreshPlanTutor()
+  if(!box.isConnected)return
+  const manual='<p>En el ejercicio, pulsa «Preparar para ChatGPT». Comparte tu hoja y la consulta, y pega la respuesta en EDa para guardarla.</p>'
+  if(!planTutor?.available){
+   box.innerHTML='<h3>ChatGPT · modo manual</h3>'+manual+'<details><summary>¿Por qué no puedo vincular Plus?</summary><p>OpenAI debe habilitar el uso del plan para esta web. No necesitas una clave de API para el modo manual.</p><a href="https://developers.openai.com/siwc/token-sharing-open-source" target="_blank" rel="noopener noreferrer">Requisitos de OpenAI</a></details>'
+   return
+  }
+  const linked=planActive()
+  box.innerHTML=(linked?'<h3>'+h(planTutor.label)+'</h3><p>Corrección directa disponible hasta las '+new Date(planTutor.expires).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+'.</p>':'<h3>Corregir desde el cuaderno</h3>')+
+   '<p>Al pedir ayuda, EDa enviará a OpenAI la hoja visible, tu consulta y los últimos cinco turnos del ejercicio. La respuesta se guardará en este cuaderno.</p>'+
+   '<p>Usa tu plan de ChatGPT en los dispositivos de esta cuenta. Revisa los límites y créditos en ChatGPT antes de aceptar. EDa no usará una clave de pago.</p>'+
+   '<div class="pngActions"><button class="primary" data-oai-siwc-button id="planLink">'+(linked?'Cambiar cuenta de ChatGPT':'Continuar con ChatGPT')+'</button>'+(linked?'<button class="secondary" id="planOff">Desvincular</button>':'')+'</div><p id="planError"></p>'+
+   (linked?'<small>Puedes iniciar sesión con otra cuenta de ChatGPT. Tu cuaderno y tu progreso se conservan.</small>':'')+'<details><summary>Modo manual</summary>'+manual+'</details>'
+  async function change(action){
+   const button=$('planLink'),error=$('planError')
+   button.disabled=true
+   try{
+    await syncNow()
+    if(action==='link'&&(dirty.size||offline))throw Error('Espera a que se guarden los cambios antes de salir.')
+    if(!box.isConnected)return
+    const result=await api('chatgpt',{action})
+    if(action==='unlink'){planTutor=null;paintStatus();await webTutor();return}
+    if(new URL(result.url).origin!=='https://auth.openai.com')throw Error('Acceso no disponible.')
+    if(box.isConnected)location.assign(result.url)
+   }catch(e){button.disabled=false;error.textContent=e.message}
+  }
+  $('planLink').onclick=()=>change('link')
+  if($('planOff'))$('planOff').onclick=()=>change('unlink')
+ }catch{box.textContent='No se pudo comprobar el acceso. Vuelve a abrir la cuenta del tutor.'}
+}
 ;(()=>{
  const button=$('accountTutor')
- if(hosted){button.textContent='Estudiar con ChatGPT';button.onclick=()=>panel('Tutor en la web','<p>En un ejercicio, usa la opción de preparar una consulta. Copia el texto y adjunta tu hoja en ChatGPT. Puedes pegar la respuesta en tu cuaderno para guardarla. La corrección automática con Codex se ejecuta en la versión local.</p>');return}
+ if(hosted){button.textContent='Estudiar con ChatGPT';button.onclick=webTutor;return}
  let ticket=0
  function label(info){
   button.textContent=info.waiting?'Vinculando ChatGPT…':info.ok?'Cuenta del tutor · ChatGPT':'Vincular ChatGPT'

@@ -10,7 +10,16 @@ const googleLinkFeedback={
  conflict:'Esta cuenta de Google ya está vinculada a otro cuaderno.'
 }
 if(hosted){
+ sessionInfo.then(info=>{planTutor=info.tutor||null;paintStatus()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlanTutor().catch(()=>{})})
  const currentUrl=new URL(location.href)
+ const tutorResult=currentUrl.searchParams.get('tutor')
+ if(tutorResult!==null){
+  currentUrl.searchParams.delete('tutor')
+  history.replaceState(history.state,'',currentUrl)
+  const messages={linked:'ChatGPT vinculado. Ya puedes corregir en el cuaderno.',invalid:'No se pudo vincular ChatGPT. Vuelve a intentarlo en Ajustes.',permission:'Falta el permiso para usar tu plan de ChatGPT.',cancelled:'Acceso cancelado. Se conserva tu configuración anterior.'}
+  if(Object.hasOwn(messages,tutorResult))sessionInfo.then(info=>notify(tutorResult==='linked'&&!info.tutor?.linked?messages.invalid:messages[tutorResult]))
+ }
  const googleResult=currentUrl.searchParams.get('google')
  if(googleResult!==null){
   currentUrl.searchParams.delete('google')
@@ -25,7 +34,7 @@ async function openSettings(){
   ['pencil','Perfil y copias',accountBox],
   ...(info.hasPassword===false?[]:[['settings','Cambiar contraseña',passwordBox]]),
   ...(hosted&&info.googleAvailable?[['settings','Cuenta de Google',()=>openGoogleAccount(info)]]:[]),
-  ['talk','Cuenta del tutor',()=>$('accountTutor').click()],
+  ['talk',hosted?'Cuenta del tutor · ChatGPT':'Cuenta del tutor',()=>$('accountTutor').click()],
   ['timer','Pomodoro',clockSettings],
   ['music','Música y chimenea',mediaBox],
   [state.dark?'sun':'moon',state.dark?'Usar modo claro':'Usar modo oscuro',()=>{state.dark=!state.dark;save();theme();openSettings()}],

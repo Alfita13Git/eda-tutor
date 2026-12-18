@@ -96,7 +96,19 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper .ref strong{font-size:.84rem;color:var(--muted)}
 #paper .instruments{top:68px;flex-wrap:nowrap;overflow-x:auto;background:var(--soft);border-color:var(--line);scrollbar-width:thin}
 #paper .instruments>*{flex-shrink:0}
-#paper .instruments button{min-height:40px;padding-inline:9px}
+#paper .instruments{gap:2px;align-items:center;padding:6px;flex-wrap:wrap}
+#paper .instruments button,#paper .strokeSize{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0;border-radius:10px;touch-action:manipulation}
+#paper .instruments .ico{width:22px;height:22px;pointer-events:none}
+#paper .instruments .inkPalette{display:flex;align-items:center;border-inline:1px solid var(--line);padding-inline:3px;margin-inline:2px}
+#paper .instruments .swatch b{width:19px;height:19px;outline:1px solid #ffffff66}
+#paper .instruments .swatch[aria-pressed=true] b{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--ink)}
+#paper .strokeSize{position:relative;gap:6px}
+#paper .strokeSize span{background:currentColor;width:19px;height:var(--stroke);border-radius:8px}
+#paper .strokeSize:after{content:"";width:5px;height:5px;border-right:1.6px solid;border-bottom:1.6px solid;transform:translateY(-1px) rotate(45deg)}
+#paper .strokeSize select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+#paper .strokeSize:focus-within,#paper .instruments button:focus-visible{outline:2px solid var(--action);outline-offset:-2px}
+@media(hover:hover){#paper .instruments button:enabled:not([aria-pressed=true]):hover,#paper .strokeSize:hover{background:var(--paper)}}
+@media(max-width:620px){#paper .instruments{justify-content:center}#paper .instruments .inkPalette{order:1;justify-content:center;flex-basis:100%;border:0;margin:0}}
 #paper .instruments .infoBtn{border:1px solid var(--line);background:var(--paper)}
 #paper .instruments button:not([aria-pressed=true]),#paper .instruments select{color:inherit}
 #paper .instruments select{background:var(--paper)}
