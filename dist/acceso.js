@@ -48,6 +48,12 @@ session().then(info=>{
  selectMode(info.local&&!info.registered)
  if(Object.hasOwn(googleErrors,googleResult))el('error').textContent=googleErrors[googleResult]
 }).catch(()=>{el('error').textContent='No hay conexión. Vuelve a cargar la página.'})
+window.addEventListener('pageshow',event=>{
+ // Al volver desde Google, Safari puede restaurar el botón de salida desactivado.
+ if(!event.persisted||el('googleAccess').hidden||!el('googleSignIn').disabled)return
+ el('googleSignIn').disabled=false
+ el('error').textContent='No se completó el acceso con Google. Puedes reintentarlo o usar tu correo y contraseña de EDa.'
+})
 el('googleSignIn').onclick=async event=>{
  const button=event.currentTarget
  button.disabled=true

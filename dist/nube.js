@@ -15,6 +15,7 @@ function transport(k,v){
  if(v==null)delete state[k];else state[k]=v
  if(k==='profile')profileLabel()
  if(k==='pomodoro')window.applyPomodoro?.()
+ if(k==='pomodoro'||k==='sessionTime')window.paintClocks?.()
  if(k==='classNotes')window.refreshClassNotes?.()
  if(k==='fireplace')window.showFireplace?.()
  if(k==='place')displayReturn()

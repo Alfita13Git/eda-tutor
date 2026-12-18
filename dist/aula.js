@@ -1,6 +1,8 @@
 Object.assign(shapes,{film:'M3 4H21V20H3ZM3 9H7M3 15H7M17 9H21M17 15H21M7 4V20M17 4V20M7 12H17'})
 const sessionInfo=api('session').catch(()=>({local:true}))
 const googleLinkFeedback={
+ driveDenied:'Drive no se vinculó. Puedes volver a intentarlo en Clases o Biblioteca.',
+ driveFailed:'No se pudo conectar Drive. Reinténtalo en Clases o Biblioteca.',
  linked:'Cuenta de Google vinculada. Ya puedes usarla para entrar en EDa.',
  cancelled:'Se canceló la vinculación con Google.',
  failed:'No se pudo vincular Google. Vuelve a intentarlo.',
@@ -198,39 +200,70 @@ function layoutExercise(i){
  selectSide(state.pending[i]?.kind||'attempt')
  updateTutor(i);paintClocks();showFireplace();dockIn()
 }
-let firePlayer,fireGeneration=0
-function showFireplace(){
- const parent=modal.open&&modal.classList.contains('study')?modal:document.body
- const old=$('fireVideo')
- if(!state.fireplace){
-  fireGeneration++
-  firePlayer?.destroy?.();firePlayer=null;old?.remove()
-  document.documentElement.classList.remove('warm')
+let firePlayer,fireGeneration=0,fireReady=false,firePaused=false
+function fireVisibility(){
+ if(!state.fireplace)return
+ if(!fireReady){
+  if(!document.hidden&&!$('fireVideo'))showFireplace()
   return
  }
- document.documentElement.classList.add('warm')
- if(old?.parentElement===parent)return
- firePlayer?.destroy?.()
- old?.remove()
+ if(document.hidden===firePaused)return
+ firePaused=document.hidden
+ if(firePaused)firePlayer.pauseVideo()
+ else firePlayer.playVideo()
+}
+document.addEventListener('visibilitychange',fireVisibility)
+function showFireplace(){
+ const old=$('fireVideo')
+ document.documentElement.classList.toggle('warm',!!state.fireplace)
+ window.refreshFireCanvas?.()
+ if(!state.fireplace){
+  fireGeneration++
+  fireReady=firePaused=false
+  firePlayer?.destroy?.();firePlayer=null;old?.remove()
+  return
+ }
+ // El diálogo se reconstruye en cada ejercicio. El vídeo se queda en el fondo de la página.
+ if(old||document.hidden)return
  const frame=document.createElement('iframe')
  const generation=++fireGeneration
  frame.id='fireVideo';frame.title='Chimenea de Navidad';frame.allow='autoplay; encrypted-media; fullscreen'
+ frame.tabIndex=-1;frame.setAttribute('aria-hidden','true')
  frame.referrerPolicy='strict-origin-when-cross-origin'
  frame.src=ytInfo(hearth).embed+'&autoplay=1&mute=1&loop=1&playlist=xIarzZ3xSM4&enablejsapi=1&origin='+encodeURIComponent(location.origin)
- parent.prepend(frame)
+ document.body.prepend(frame)
  youtube().then(YT=>{
   if(generation!==fireGeneration||!frame.isConnected)return
-  firePlayer=new YT.Player(frame,{events:{onError:()=>notify('YouTube no ha podido reproducir la chimenea.') }})
+  firePlayer=new YT.Player(frame,{events:{
+   onReady:event=>{
+    if(generation!==fireGeneration)return
+    firePlayer=event.target;fireReady=true;fireVisibility()
+   },
+   onError:()=>{if(generation===fireGeneration)notify('YouTube no ha podido reproducir la chimenea.')}
+  }})
  }).catch(()=>{})
 }
-modal.addEventListener('close',()=>{showFireplace();paintClocks()})
-function renderClasses(){
+modal.addEventListener('close',paintClocks)
+async function renderClasses(){
  if($('classScreen')){refreshClassNotes();return}
  $('page').innerHTML='<div class="classLayout"><section><div class="boxTitle"><h2>Mis clases</h2><button class="secondary" id="uploadVideo">Subir vídeo</button></div><div id="classList"></div><video controls playsinline preload="metadata" id="classScreen"></video><p id="classStatus" role="status">Cargando clases…</p></section><section class="box classNotes"><div class="boxTitle"><h2>Apuntes</h2><button id="timestamp" class="secondary">+ Tiempo</button></div><textarea aria-label="Apuntes de clase" id="classText" placeholder="Anota lo que quieres recordar…"></textarea><div id="marks"></div></section></div>'
  const video=$('classScreen')
  const area=$('classText')
  const status=$('classStatus')
- if(hosted)addDriveControls(status)
+ if(hosted){
+  $('uploadVideo').hidden=true
+  await addDriveControls(status)
+  const info=await sessionInfo
+  if(!video.isConnected)return
+  if(!info.drive){
+   video.hidden=true
+   area.closest('.classNotes').hidden=true
+   if(info.configured)status.textContent='Conecta Drive para subir tus vídeos y tomar apuntes mientras los ves.'
+   else status.textContent=''
+   return
+  }
+  $('uploadVideo').hidden=false
+ }
  $('uploadVideo').onclick=()=>uploadFiles(true)
  $('timestamp').onclick=()=>{
   const text='['+timeText(video.currentTime)+'] '

@@ -39,6 +39,13 @@ try{
   }
   return Response.json({files:file?[file]:[]})
  }
+ const cancelled=new URL((await call({action:'connect'})).url)
+ const deniedPath='/oauth/google?error=access_denied&state='+cancelled.searchParams.get('state')
+ const denied=await send(deniedPath)
+ assert.equal(denied.status,303)
+ assert.equal(denied.headers.get('Location'),base+'/?google=driveDenied')
+ assert.equal(kv.has('google'),false)
+ assert.equal((await send(deniedPath)).status,403)
  const link=new URL((await call({action:'connect'})).url)
  assert.equal(link.searchParams.get('scope'),'https://www.googleapis.com/auth/drive.file')
  assert.equal((await send('/oauth/google?state=falso')).status,403)

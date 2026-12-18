@@ -233,7 +233,7 @@ try {
   assert.equal(driveConsent.searchParams.get('scope'), 'https://www.googleapis.com/auth/drive.file')
   assert.doesNotMatch(driveConsent.searchParams.get('state'), /^login\./)
   const driveCancel = callbackUrl({state: driveConsent.searchParams.get('state'), error: 'access_denied'})
-  assert.equal(new URL((await guestBob.request(driveCancel, {status: 303})).location, base).href, base + '/')
+  assert.equal(new URL((await guestBob.request(driveCancel, {status: 303})).location, base).href, base + '/?google=driveDenied')
   assert.equal((await guestBob.request('/api/session')).data.drive, false)
 
   const updatedPassword = crypto.randomUUID()

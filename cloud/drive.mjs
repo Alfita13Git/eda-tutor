@@ -54,9 +54,9 @@ export async function driveRequest(req,env,kv,sid){
   if(!check||check.sid!==sid||check.until<Date.now()||check.state!==url.searchParams.get('state'))return fail('Enlace de autorización caducado.',403)
   kv.delete('oauth')
   const code=url.searchParams.get('code')
-  if(!code)return Response.redirect(url.origin+'/',303)
+  if(!code||url.searchParams.has('error'))return Response.redirect(url.origin+'/?google=driveDenied',303)
   const result=await token(env,{code,grant_type:'authorization_code',redirect_uri})
-  if(!result?.refresh_token||!result.scope?.split(' ').includes(scope))return fail('No se pudo vincular Drive. Vuelve a tu biblioteca y reinténtalo.')
+  if(!result?.refresh_token||!result.scope?.split(' ').includes(scope))return Response.redirect(url.origin+'/?google=driveFailed',303)
   if(kv.get('account').sessions[sid]>Date.now())kv.put('google',{...result,link:crypto.randomUUID()})
   return Response.redirect(url.origin+'/',303)
  }

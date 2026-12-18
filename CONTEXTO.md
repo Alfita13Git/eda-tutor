@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Fogata y acceso a Drive · 18 de diciembre de 2026
+
+Cloudflare sirve la versión `a1e94a17-0c5a-489d-95a7-2418d140cc42`. Se cotejaron los ocho recursos web modificados con la compilación. El reproductor de fondo se conserva al cambiar de ejercicio y se pausa al ocultar la pestaña con la API disponible. Se quitaron filtros de desenfoque, el segundo dibujo de fuego mientras se ve el vídeo y las escrituras repetidas en los relojes. El sonido de leña se mezcla al crearlo. En una comparación de la revisión 556526c con la nueva mediante DOM y YouTube simulados, diez aperturas y cierres pasaron de 21 creaciones a una y 20 llamadas de reloj en reposo de 80 mutaciones a cero. No se midieron FPS, CPU o batería reales. Pasaron npm test, npm run test:ui y npm run test:cloud. El proceso local carga los recursos al arrancar. La política del entorno bloqueó su reinicio, así que la versión local actualizada se cargará al próximo arranque.
+
+El aviso de Google procedía de Clases → Vincular Google Drive. La última consulta de Google Cloud mostraba el proyecto externo en Prueba sin usuarios de prueba. Se indicó añadir la dirección elegida en Público → Usuarios de prueba. El alumno después mostró el diálogo de asignatura. Faltan confirmación del cambio de público, subida y reproducción reales. No suponer que OAuth ya esté en producción. La versión web explica el bloqueo en la i de Clases y Biblioteca. Al volver atrás se recupera el botón de acceso. Una denegación devuelta por Google conserva la sesión de EDa y avisa al alumno. El retorno con denegación se simuló contra la web publicada con cuenta sintética, incluido el rechazo de reutilización del estado.
+
 ## Acceso con Google · 18 de diciembre de 2026
 
 La web pública ofrece **Continuar con Google** para crear un perfil o volver al mismo cuaderno. Para vincular una cuenta web con contraseña, entrar y abrir Ajustes → Cuenta de Google. Se exige el mismo correo verificado y una sesión activa. En el PC local se conserva la autenticación local. El permiso de Drive se pide desde Biblioteca. La versión de Cloudflare `d9e98833-af59-49ca-9b20-9843dc3cf6dd` incorpora la migración v2 del objeto GoogleIdentity y el retorno existente /oauth/google con estado de un solo uso, PKCE y comprobación del identificador de Google.

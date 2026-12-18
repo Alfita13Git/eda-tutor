@@ -1,4 +1,4 @@
-let library=[],localUrl='',fireCtx,fireVolume,fireAnimation,lastObject,fireTick
+let library=[],localUrl='',fireCtx,fireVolume,fireAnimation,lastObject,drawFire
 function dbHandle(handle){
  return new Promise((resolve,reject)=>{
  let req=indexedDB.open(storageScope+'eda-files',1)
@@ -110,26 +110,42 @@ function ytInfo(input){
  return {embed:'https://www.youtube-nocookie.com/embed/'+(video||'videoseries')+'?'+params,link:video?'https://www.youtube.com/watch?v='+video:'https://www.youtube.com/playlist?list='+pl}
  }catch{}
 }
+function refreshFireCanvas(){
+ clearTimeout(fireAnimation)
+ const canvas=$('campfire')
+ if(!canvas||!drawFire)return
+ canvas.hidden=!!state.fireplace
+ if(!canvas.hidden&&!document.hidden)drawFire()
+}
+document.addEventListener('visibilitychange',refreshFireCanvas)
 function startFire(){
  const a=fireCtx=new AudioContext();a.resume();const gain=fireVolume=a.createGain();gain.gain.value=(state.vol??25)/100;gain.connect(a.destination)
  let buf=a.createBuffer(1,a.sampleRate*8,a.sampleRate),data=buf.getChannelData(0),last=0
  for(let i=0;i<data.length;i++){last=.985*last+.028*(Math.random()*2-1);data[i]=last*(.64+.16*Math.cos(i/data.length*8*Math.PI))}
+ // Mezclar los chasquidos una vez evita crear nodos de audio mientras se escribe.
+ const decay=Math.exp(-6/(a.sampleRate*.075))
+ for(let start=0;start<data.length;start+=Math.round(a.sampleRate*.17)){
+  if(Math.random()<.48)continue
+  let volume=.08+.15*Math.random()
+  for(let i=start;i<data.length&&volume>.0001;i++,volume*=decay)data[i]+=(Math.random()*2-1)*volume
+ }
  let noise=a.createBufferSource();noise.buffer=buf;noise.loop=true;noise.connect(gain);noise.start()
- fireTick=setInterval(()=>{if(Math.random()<.48)return;let pop=a.createBufferSource(),g=a.createGain();pop.buffer=buf;g.gain.setValueAtTime(.45+Math.random()*.55,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.075);pop.playbackRate.value=3+Math.random()*4;pop.connect(g);g.connect(gain);pop.start(0,Math.random()*5,.22)},170)
  document.documentElement.classList.add('fireside')
  let canvas=document.createElement('canvas');canvas.id='campfire';canvas.width=360;canvas.height=170
  document.body.append(canvas);dockIn();const c=canvas.getContext('2d')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- function frame(t){
- c.clearRect(0,0,360,170);let grad=c.createRadialGradient(180,113,5,180,113,115);grad.addColorStop(0,'#ff912585');grad.addColorStop(1,'#ff672000');c.fillStyle=grad;c.fillRect(0,0,360,170)
+ const grad=c.createRadialGradient(180,113,5,180,113,115);grad.addColorStop(0,'#ff912585');grad.addColorStop(1,'#ff672000')
+ drawFire=()=>{
+ const t=performance.now()
+ c.clearRect(0,0,360,170);c.fillStyle=grad;c.fillRect(0,0,360,170)
  for(let j=0;j<20;j++){let v=((t/22+j*53)%115);c.fillStyle='rgba(255,195,94,'+(1-v/115)+')';c.beginPath();c.arc(180+27*Math.sin(j*85)+9*Math.sin(v/20+j),123-v,1.3,0,Math.PI*2);c.fill()}
  for(let j=0;j<7;j++){let x=180+[0,-22,19,4,-10,14,0][j],y=125,w=28-j*2.7,l=(j===0?94:79-j*7)+7*Math.sin(t/160+j*2),drift=9*Math.sin(t/190+j)
  c.fillStyle=['#e85626','#ff7128','#ff7a28','#ffa52b','#ffb737','#ffd054','#fff5a8'][j];c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x-w*2,y-13,x-w/5,y-l*.6,x+drift,y-l);c.bezierCurveTo(x+w/3+drift,y-l*.56,x+w*2,y-16,x,y);c.fill()}
  for(let s of [-1,1]){c.save();c.translate(180,131);c.rotate(s*.21);c.fillStyle='#753c35';c.beginPath();c.roundRect(-59,-8,118,17,8);c.fill();c.fillStyle='#db8653';c.beginPath();c.arc(51*s,0,7,0,Math.PI*2);c.fill();c.restore()}
- if(!reduced)fireAnimation=requestAnimationFrame(frame)}
- frame(0)
+ if(!reduced)fireAnimation=setTimeout(drawFire,50)}
+ refreshFireCanvas()
 }
-function stopFire(){clearInterval(fireTick);cancelAnimationFrame(fireAnimation);fireCtx?.close();fireCtx=fireVolume=null;$('campfire')?.remove();document.documentElement.classList.remove('fireside')}
+function stopFire(){clearTimeout(fireAnimation);drawFire=null;fireCtx?.close();fireCtx=fireVolume=null;$('campfire')?.remove();document.documentElement.classList.remove('fireside')}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(b.hasAttribute('data-library'))onPC?libraryBox():cloudLibrary()
  if(b.hasAttribute('data-media'))mediaBox()

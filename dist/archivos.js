@@ -23,6 +23,7 @@ async function addDriveControls(status){
   }catch(e){status.textContent=e.message}
  }
  status.before(btn)
+ if(!info.drive)btn.after(infoButton('Acceso a Google Drive','Entrar con Google y vincular Drive son pasos independientes. EDa solo usa los archivos que creas o compartes con la aplicación. Si Google muestra «Acceso bloqueado» y menciona el modo de prueba, pide al responsable de EDa que añada el correo elegido a los usuarios de prueba. Puedes seguir estudiando y guardando tu progreso sin Drive.'))
  if(info.drive&&status.id==='fileStatus')await renderFolders(info,status)
  if(!info.drive)status.textContent='Vincula tu Drive para ver tus documentos y vídeos.'
 }

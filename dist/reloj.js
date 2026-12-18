@@ -113,22 +113,24 @@ function paintClocks(){
  const remaining=session?session.target-Math.floor(elapsedExercise(session)/1000):0
  const countdown=(remaining<0?'+':'')+timeText(Math.abs(remaining))
  const label=same?(session.since?'Pausar':'Reanudar'):'Empezar'
- if($('mini')){
-  $('mini').textContent=same?countdown:timeText(tasks[active][2]*60)
+ if(modal.open&&tasks[active]&&$('mini')){
+  setClockText('mini',same?countdown:timeText(tasks[active][2]*60))
   $('mini').classList.toggle('over',same&&remaining<0)
-  $('runLabel').textContent=label
-  if($('finishTask'))$('finishTask').disabled=!same
+  setClockText('runLabel',label)
+  if($('finishTask')&&$('finishTask').disabled!==!same)$('finishTask').disabled=!same
  }
  if($('pomoMini')){
-  $('pomoMini').textContent=timer.kind+' · '+timeText(timer.left)
-  $('pomoToggle').textContent=timer.end?'Pausar':'Iniciar'
-  $('pomoToggle').title=timer.end?'Pausar Pomodoro':'Activar Pomodoro'
+  setClockText('pomoMini',timer.kind+' · '+timeText(timer.left))
+  setClockText('pomoToggle',timer.end?'Pausar':'Iniciar')
+  const title=timer.end?'Pausar Pomodoro':'Activar Pomodoro'
+  if($('pomoToggle').title!==title)$('pomoToggle').title=title
  }
  if($('runningTask')){
-  $('runningTask').hidden=!session||modal.open
-  if(session)$('runningTask').textContent=tasks[session.id][4]+' · '+countdown
+  const hidden=!session||modal.open
+  if($('runningTask').hidden!==hidden)$('runningTask').hidden=hidden
+  if(!hidden)setClockText('runningTask',tasks[session.id][4]+' · '+countdown)
  }
- if($('pomoProgress'))$('pomoProgress').textContent='Bloque '+(prefs().count%prefs().rounds+1)+' de '+prefs().rounds
+ if($('pomoProgress'))setClockText('pomoProgress','Bloque '+(prefs().count%prefs().rounds+1)+' de '+prefs().rounds)
 }
 $('custom').onclick=clockSettings
 $('timerNote').insertAdjacentHTML('beforebegin','<small id="pomoProgress"></small>')

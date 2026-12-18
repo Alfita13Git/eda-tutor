@@ -35,6 +35,7 @@ body[data-tab="3"] .banner{padding-block:18px}
 #classList button{padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;color:inherit;max-width:100%;overflow-wrap:anywhere}
 #classList button[aria-pressed=true]{background:var(--soft);border-color:#978ae9;color:var(--action)}
 #classScreen{display:block;width:100%;aspect-ratio:16/9;background:#101122;border-radius:16px}
+#classScreen[hidden],.classLayout .classNotes[hidden]{display:none}
 #classText{min-height:clamp(240px,45vh,540px);margin-top:16px;line-height:1.75;font-size:16px}
 #toolsBox{width:min(94vw,560px);max-height:88dvh}
 #toolsBox .identity{padding:18px;background:var(--soft);border-radius:14px;display:grid;overflow-wrap:anywhere;margin:16px 0}
@@ -109,10 +110,14 @@ body[data-tab="3"] .banner{padding-block:18px}
 #modal.focused .sheetArea>p,#modal.focused .modalEnd [data-share],#modal.focused .workTools #read{display:none}
 #modal.focused .workArea{grid-template-columns:minmax(0,1fr) 325px}
 #fireVideo{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none;background:#2c1c18}
-.warm #modal.study,.warm body{background:#251710}
+.warm body{background:#251710;isolation:isolate}
+.warm body:has(>#modal.study[open])>:is(header,main){visibility:hidden}
+.warm #modal.study,.warm #modal.study::backdrop{background:transparent}
+.warm dialog::backdrop{backdrop-filter:none}
+.warm #campfire[hidden]{display:none!important}
 .warm .workArea{width:min(88%,1340px)}
 .warm .workTools{width:min(88%,1340px)}
-.warm :is(.sheetArea,#studySide,.studyHeader){background:color-mix(in srgb,var(--paper) 95%,transparent);backdrop-filter:blur(16px)}
+.warm :is(.sheetArea,#studySide,.studyHeader){background:var(--paper)}
 .warm body>main{background:var(--surface);padding:1px 18px;border-radius:16px}
 #ambience .spotifyPlayer{height:155px;aspect-ratio:auto}
 #ambience:has(iframe){width:390px}

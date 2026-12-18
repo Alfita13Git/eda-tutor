@@ -42,7 +42,11 @@ async function device(hosted=false,session=null){
  if(hosted){d.documentElement.dataset.hosted='yes';d.documentElement.dataset.account='b'.repeat(64)}
  const run=s=>vm.runInContext(s,dom.getInternalVMContext())
  const $=s=>d.getElementById(s)
- w.fetch=(url,opt)=>session&&url==='/api/session'&&!opt?.body?Promise.resolve(Response.json(session)):fetch(url,opt)
+ w.fetch=async (url,opt)=>{
+  if(session&&url==='/api/session'&&!opt?.body)return Response.json(session)
+  if(hosted&&session?.drive===false&&url==='/api/files')return Response.json({files:[]})
+  return fetch(url,opt)
+ }
  w.HTMLElement.prototype.scrollIntoView=()=>{}
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
  w.HTMLDialogElement.prototype.close=function(){this.open=false}
@@ -129,6 +133,58 @@ assert(run('visualizeReply("A | B\\n--- | ---\\n1 | 2")').includes('<table>'))
 run('launchTask(1)')
 w.YT={Player:class {constructor(f,options){w.playerOptions=options;w.currentFrame=f}destroy(){}}}
 run('mediaBox()');$('fireYT').click();await now();assert(w.currentFrame.src.includes('xIarzZ3xSM4'));assert(w.currentFrame.src.includes('loop=1'))
+if(target==='local'){
+ const original=$('fireVideo'),events=[]
+ assert.equal(original.parentElement,d.body)
+ const player=run('firePlayer')
+ player.pauseVideo=()=>events.push('pause')
+ player.playVideo=()=>events.push('play')
+ player.destroy=()=>events.push('destroy')
+ const visibility=hidden=>{
+  Object.defineProperty(d,'hidden',{value:hidden,configurable:true})
+  d.dispatchEvent(new w.Event('visibilitychange'))
+ }
+ visibility(true)
+ w.playerOptions.events.onReady({target:player})
+ visibility(true);visibility(false);visibility(false)
+ assert.deepEqual(events,['pause','play'])
+ for(let i=0;i<10;i++){
+  $('modal').close();$('modal').dispatchEvent(new w.Event('close'))
+  run('launchTask('+(i%2)+')')
+  assert.equal($('fireVideo'),original)
+  assert.equal(d.querySelectorAll('#fireVideo').length,1)
+ }
+ await now()
+ assert.equal(run('firePlayer'),player)
+ const changes=new w.MutationObserver(()=>{})
+ changes.observe($('modal'),{attributes:true,childList:true,subtree:true})
+ run('for(let i=0;i<20;i++)tick()')
+ assert.equal(changes.takeRecords().length,0)
+ changes.disconnect()
+ w.matchMedia=()=>({matches:false})
+ w.AudioContext=class{
+  sampleRate=44100
+  resume(){} close(){}
+  createGain(){return {gain:{},connect(){}}}
+  createBuffer(channels,size){return {getChannelData:()=>new Float32Array(size)}}
+  createBufferSource(){return {connect(){},start(){}}}
+ }
+ run('startFire()')
+ assert.equal($('campfire').hidden,true)
+ assert.equal(run('fireAnimation'),undefined)
+ run('state.fireplace=false;showFireplace()')
+ assert.equal($('campfire').hidden,false)
+ assert.ok(run('fireAnimation'))
+ assert.equal($('fireVideo'),null)
+ assert.deepEqual(events,['pause','play','destroy'])
+ run('stopFire()')
+ visibility(true);run('state.fireplace=true;showFireplace()')
+ assert.equal($('fireVideo'),null)
+ visibility(false);await now()
+ assert.ok($('fireVideo'))
+ run('state.fireplace=false;showFireplace()')
+ console.log('Fogata simulada · 1 reproductor en 10 aperturas, pausa y vuelta, 0 cambios del diálogo en 20 ticks en reposo, sin doble animación')
+}
 run('mediaBox()');$('yt').value='https://youtu.be/xIarzZ3xSM4?t=8';$('queueAdd').click()
 d.querySelector('[data-song="0"]').click();await now();w.playerOptions.events.onStateChange({data:0,target:{}})
 await now();assert(w.currentFrame.src.includes('start=8'))
@@ -243,6 +299,12 @@ if(target==='local'){
     assert.deepEqual(requested,{action:'google',remember:false})
     assert.equal(page.getElementById('error').textContent,'Autorización no disponible en la prueba.')
     assert.equal(button.disabled,false)
+    button.disabled=true
+    login.window.dispatchEvent(new login.window.PageTransitionEvent('pageshow',{persisted:true}))
+    assert.equal(button.disabled,false)
+    assert.match(page.getElementById('error').textContent,/reintentarlo/)
+    await button.onclick({currentTarget:button})
+    assert.match(page.getElementById('error').textContent,/Autorización no disponible/)
    }
   }finally{login.window.close()}
  }
@@ -294,7 +356,23 @@ if(target==='local'){
  await run('syncNow()');await b.run('syncNow()')
  assert.equal(b.run("state.classNotes['a'.repeat(64)]"),'[01:23] Mi apunte')
  console.log('Relojes, pausas, consejos, solución, cancelación, Spotify y notas sincronizadas OK')
- const cloud=await device(true,{googleAvailable:true,googleLinked:true,hasPassword:false})
+ const cloud=await device(true,{googleAvailable:true,googleLinked:true,hasPassword:false,configured:true,drive:false})
+ await cloud.run('cloudLibrary()')
+ const driveHelp=cloud.d.querySelector('button[aria-label="Acceso a Google Drive"]')
+ assert(driveHelp)
+ driveHelp.click()
+ assert.match(cloud.$('toolsBox').textContent,/usuarios de prueba/)
+ cloud.$('toolsBox').close()
+ cloud.run('tab=3;render()')
+ await now()
+ assert.equal(cloud.$('classScreen').hidden,true)
+ assert.equal(cloud.$('uploadVideo').hidden,true)
+ assert.match(cloud.$('classStatus').textContent,/Conecta Drive/)
+ assert.match(cloud.$('page').textContent,/Vincular Google Drive/)
+ cloud.$('page').querySelector('button[aria-label="Acceso a Google Drive"]').click()
+ assert.match(cloud.$('toolsBox').textContent,/Acceso bloqueado/)
+ cloud.$('toolsBox').close()
+ cloud.run('tab=0;render()')
  await cloud.run('openSettings()')
  assert.doesNotMatch(cloud.$('settingsList').textContent,/Cambiar contraseña/)
  const googleSettings=[...cloud.$('settingsList').querySelectorAll('button')].find(button=>button.textContent.includes('Cuenta de Google'))

@@ -67,13 +67,20 @@ $('notes').value=state.notes;$('notes').oninput=e=>{state.notes=e.target.value;s
 $('copy').onclick=e=>copy('EDa · 22/12/2026 a las 09:00 · Objetivo 5,5\nHechas: '+(all.filter(done).map(i=>tasks[i][4]).join(', ')||'Ninguna')+'\n'+topics.map((t,i)=>t+' · '+levels[state.level[i]||0]).join('\n')+'\nNotas: '+state.notes+'\nSiguiente: '+(tasks[all.find(i=>!done(i))]?.[4]||'Plan terminado'),e.currentTarget)
 let timer=state.clock?{...state.clock}:state.timer||{len:1500,left:1500,end:0,kind:'Estudio',id:-1}
 function persist(){state.timer=timer;state.clock={...timer};save()}
+function setClockText(id,text){
+ const node=$(id)
+ if(node&&node.textContent!==text)node.textContent=text
+}
 function tick(){
  if(timer.end){timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.left){timer.end=0;persist();window.onPomodoroEnd?.();try{if(state.pomodoro?.sound===false)throw Error();let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);g.gain.value=.08;o.start();o.stop(ctx.currentTime+.4);o.onended=()=>ctx.close()}catch{}}}
  let time=[Math.floor(timer.left/60),timer.left%60].map(s=>String(s).padStart(2,'0')).join(':'),run=!!timer.end
- $('time').textContent=time;$('arc').style.strokeDashoffset=100*(1-timer.left/timer.len);$('phase').textContent=!timer.left?'Tiempo cumplido':timer.kind==='Estudio'?'Concentración':'Descanso'
+ setClockText('time',time)
+ const offset=String(100*(1-timer.left/timer.len))
+ if($('arc').style.strokeDashoffset!==offset)$('arc').style.strokeDashoffset=offset
+ setClockText('phase',!timer.left?'Tiempo cumplido':timer.kind==='Estudio'?'Concentración':'Descanso')
  let caption=run?'Pausar':timer.left===timer.len?'Iniciar':timer.left?'Reanudar':'Repetir'
  if($('start').textContent!==caption)$('start').innerHTML=ic(run?'pause':'play')+caption
- $('timerNote').textContent=timer.id>=0?tasks[timer.id][4]:''
+ setClockText('timerNote',timer.id>=0?tasks[timer.id][4]:'')
  document.querySelectorAll('[data-min]').forEach(b=>b.classList.toggle('on',b.textContent===timer.kind))
  window.paintClocks?.()
 
@@ -95,4 +102,9 @@ document.addEventListener('click',e=>{
  if('min'in x)choose(+x.min,b.textContent)
  if('run'in x)toggleExercise(+x.run)
 })
-render();tick();setInterval(tick,400)
+render();tick()
+setInterval(()=>{
+ if(timer.end)tick()
+ else if(state.sessionTime?.since&&!document.hidden)window.paintClocks?.()
+},400)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})
