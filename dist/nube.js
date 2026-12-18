@@ -1,0 +1,120 @@
+const deviceType=/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iPad':/iPhone|Android/.test(navigator.userAgent)?'Móvil':'PC'
+const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player']
+const stamp=t=>new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t))
+function displayReturn(){
+ const x=state.place
+ $('returnTo').hidden=!x||!tasks[x.task]
+ if(x&&tasks[x.task])$('returnTo').textContent='Continuar · '+tasks[x.task][4]+(sheets[x.task].length>1?' · hoja '+(x.sheet+1):'')
+}
+function rememberPage(i,j){
+ state.place={task:i,sheet:j,focus:!!focusMode}
+ state.view={day:tasks[i][0]}
+ save();displayReturn()
+}
+function transport(k,v){
+ if(v==null)delete state[k];else state[k]=v
+ if(k==='profile')profileLabel()
+ if(k==='place')displayReturn()
+ if(k==='dark')theme()
+ if(k==='clock'&&v){timer={...v};state.timer=timer;tick()}
+ if(k==='view'&&Number.isInteger(v?.day)&&days[v.day]&&!modal.open){day=v.day;filter=0}
+ if(k==='autotalk'&&$('autotalk'))$('autotalk').checked=v!==false
+ if(k==='vol'&&$('vol'))$('vol').value=v
+ if(k==='pen')currentPaper?.applyPen?.(v)
+}
+function resumeLast(){
+ const x=state.place;if(!x||!tasks[x.task])return
+ day=tasks[x.task][0];tab=filter=0;render();launchTask(x.task,!!x.focus)
+}
+function privateHelp(){
+ panel('Cuaderno local','<p>Tu progreso, respuestas y dibujos se guardan en este PC. Puedes cambiar de cuenta del tutor sin perderlos. Para trasladarlos, abre <strong>Mi perfil → Descargar copia</strong>.</p><p>Para seguir desde el iPad, abre el <a href="https://eda-plan-22dic-k7q6.grainybasket17.chatgpt.site/" target="_blank" rel="noopener noreferrer">plan original de PC y iPad</a>. Ese plan conserva su propio progreso. Los dos cuadernos no se sincronizan entre sí.</p><div class="pngActions"><button id="probe" class="secondary">Guardar ahora</button><button class="link" data-log>Ver registro</button><button class="link" data-library>Biblioteca</button></div><p id="pcMsg" role="status"></p>')
+ $('probe').onclick=async()=>{await syncNow();if($('pcMsg'))$('pcMsg').textContent=$('syncInfo').textContent}
+}
+async function logBox(){
+ panel('Registro de estudio','<p class="muted">Actividad guardada en este PC · hora de Madrid. Los cambios consecutivos del mismo tipo se agrupan.</p><div id="events"></div><button class="secondary" id="moreEvents">Cargando…</button>')
+ const holder=$('events'),more=$('moreEvents');let cursor='',prev
+ async function fetchMore(){
+  more.disabled=true
+  try{
+   const data=await api('log'+(cursor?'?before='+cursor:''))
+   for(const e of data.rows){
+    cursor=e.rev
+    if(prev&&prev.field===e.field&&prev.device===e.device&&prev.detail===e.detail&&prev.time-e.time<120000){prev=e;continue}
+    const line=document.createElement('div')
+    line.className='journal'
+    line.innerHTML='<small>'+stamp(e.time)+' · '+h(e.device)+'</small><strong>'+h(e.detail)+'</strong>'+(e.task?'<span>'+h(e.task)+'</span>':'')
+    holder.append(line);prev=e
+   }
+   more.textContent='Ver anteriores';more.hidden=data.rows.length<100
+   if(!cursor)holder.textContent='Aquí verás tus próximos cambios. Se conservan las tareas y los intentos anteriores.'
+  }catch{more.textContent='Reintentar'}finally{more.disabled=false}
+ }
+ more.onclick=fetchMore;await syncNow();await fetchMore()
+}
+const filePath=x=>'/api/file/'+x.hash+'/'+encodeURIComponent(x.path.split('/').pop())
+async function cloudLibrary(){
+ panel('Mi biblioteca','<p class="muted">Materiales de este PC y originales del plan. La lista se actualiza al volver a abrirla tras un minuto.</p><div class="pngActions"><button id="refreshFiles" class="secondary">Actualizar vista</button><button class="link" id="localPicker">Ver carpeta local</button></div><div id="lastFile"></div><div class="searchFiles"><input id="cloudSearch" type="search" placeholder="Buscar apuntes, exámenes o clases…" aria-label="Buscar en la biblioteca"><select id="group" aria-label="Carpeta"><option value="">Todas las carpetas</option></select></div><div id="fileStatus" role="status">Abriendo la biblioteca…</div><div id="fileList"></div>')
+ $('localPicker').onclick=libraryBox;$('refreshFiles').onclick=cloudLibrary
+ const holder=$('fileList'),status=$('fileStatus'),group=$('group'),search=$('cloudSearch')
+ let files
+ try{files=(await api('files')).files}catch{status.textContent='No se pudo cargar la biblioteca. Comprueba tu conexión.';return}
+ if(!holder.isConnected)return
+ const groupOf=x=>x.path.includes('/')?x.path.split('/')[0]:'General'
+ for(let name of [...new Set(files.map(groupOf))].sort())group.add(new Option(name,name))
+ const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ function item(x,lead=''){
+  const title=x.path.split('/').pop(),a=document.createElement('a')
+  a.className='journal';a.target='_blank';a.rel='noopener';a.href=filePath(x)
+  a.innerHTML='<strong>'+h(lead+title)+'</strong><small>'+h(x.path.split('/').slice(0,-1).join(' / ')||'General')+' · '+(x.size>1048576?(x.size/1048576).toFixed(1)+' MB':Math.ceil(x.size/1024)+' kB')+'</small>'
+  a.onclick=()=>{state.opened={hash:x.hash,name:title,path:x.path};save();syncNow()}
+  return a
+ }
+ const old=files.find(t=>t.path===state.opened?.path)
+ if(old)$('lastFile').append(item(old,'Último archivo · '))
+ function filterFiles(){
+  const q=normalize(search.value)
+  const list=files.filter(x=>(!group.value||group.value===groupOf(x))&&normalize(x.path).includes(q))
+  status.textContent=list.length+' de '+files.length+' archivos'+(files.length?' · último cambio '+stamp(Math.max(...files.map(x=>x.updated))):'')
+  holder.replaceChildren(...list.map(x=>item(x)))
+ }
+ group.onchange=search.oninput=filterFiles;filterFiles()
+}
+async function chatBridge(i,action,question='',givenImage=''){
+ if(!currentPaper||i!==active||i>=24||i===14&&!done(i))return
+ const target=currentPaper,ref=target.caption.split('para corregir: ')[1].split(' (')[0]
+ const prompt=(query(i,action)+(question?'\nPregunta adicional: '+question:'')).slice(-16000)
+ panel('Estudiar con ChatGPT','<p>'+h(ref)+'</p><p id="outcome" role="status">Preparando el ejercicio y tus anotaciones…</p><div id="handoff"></div>')
+ const area=$('handoff'),out=$('outcome')
+ try{
+  const image=givenImage||fitPNG(await decodedSheet(await target.snapshot(false)))
+  const id=crypto.randomUUID()
+  await api('packet',{id,task:i,label:ref,image,prompt})
+  if(!area.isConnected)return
+  out.textContent='Tu intento queda guardado en este PC.'
+  area.innerHTML='<p><strong>1.</strong> Copia la consulta y guarda la hoja con tus anotaciones.</p><div class="pngActions"><button class="primary" id="copyMsg">Copiar consulta</button><a class="file" download="EDa-consulta.png" id="pngChat">Guardar hoja</a></div><p><strong>2.</strong> <a href="https://chatgpt.com/" target="_blank" rel="noopener">Abre ChatGPT</a>, adjunta el PNG y pega tu consulta. Guarda aquí su respuesta para continuar.</p><textarea id="pasteCoach" rows="4" maxlength="8000" aria-label="Respuesta de ChatGPT" placeholder="Pega la corrección…"></textarea><button class="secondary" id="saveCoach">Guardar respuesta</button><div id="manualMsg"></div>'
+  $('pngChat').href=image
+  function putMessage(b,text){
+   b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent='Copiado'}catch{$('manualMsg').innerHTML='<textarea rows="4" id="manualText" aria-label="Mensaje para copiar"></textarea>';$('manualText').value=text;$('manualText').select()}}
+  }
+  putMessage($('copyMsg'),prompt)
+  $('saveCoach').onclick=async()=>{try{
+   const answer=$('pasteCoach').value.trim();if(!answer){$('pasteCoach').focus();return}
+   const r=await api('feedback',{id,answer});if(r.error)throw Error(r.error)
+   await syncNow();toolsBox.close();feedback(i);$('feedback')?.scrollIntoView({block:'center'})
+  }catch(e){out.textContent=e.message}}
+ }catch(e){out.textContent='No se ha podido preparar la hoja. '+e.message}
+}
+async function decodedSheet(data){const img=new Image();img.src=data;await img.decode();return img}
+function addBridge(i){
+ const btn=document.createElement('button');btn.className='secondary chatLink';btn.textContent='Preparar para ChatGPT'
+ btn.onclick=()=>chatBridge(i,'Corrige mi intento o atiende mi duda. Antes de avanzar pide una comprobación breve.',$('chatInput')?.value.trim())
+ const p=document.createElement('small');p.textContent='Si prefieres usar ChatGPT manualmente, lleva tu consulta y el PNG a un chat.'
+ $('feedback').before(btn,p)
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-log]'))logBox()
+ if(e.target.closest('#returnTo'))resumeLast()
+ const dayBtn=e.target.closest('[data-day]')
+ if(dayBtn){state.view={day};save()}
+})
+window.addEventListener('pageshow',()=>{if(typeof syncNow==='function')syncNow()})

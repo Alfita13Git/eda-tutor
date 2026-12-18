@@ -1,0 +1,178 @@
+const localSave=save,inkBank={},fields=['draft','answers','questions','history','fixed','daysDone','done','level','pending','trace']
+state.pending??={};state.playlist??=[]
+function cloudKey(f,id){
+ if(f==='trace')return 'trace.6'+id
+ return f+'.'+(f!=='level'&&(+id===0||+id===1)?30+(+id):id)
+}
+let dbInk,readyInk=false,offline=false,syncing=false,syncTimer,problem='',lastSync=0
+let meta=JSON.parse(localStorage.getItem('eda-sync-3')||'null')||{writer:crypto.randomUUID(),rev:{},cursor:0,dirty:[]}
+const dirty=new Set(meta.dirty)
+function flatten(){
+ const d={}
+ for(const k of extraKeys)if(state[k]!=null)d[k]=JSON.stringify(state[k])
+ if(state.playlist.length)d.playlist=JSON.stringify(state.playlist)
+ if(state.notes)d.notes=JSON.stringify(state.notes)
+ for(const f of fields)for(const [id,v] of Object.entries(state[f]))if(v!=null)d[cloudKey(f,id)]=JSON.stringify(v)
+ return d
+}
+if(state.timer&&!state.clock)state.clock={...state.timer}
+let baseState=flatten()
+displayReturn()
+function remember(){
+ meta.dirty=[...dirty]
+ try{localStorage.setItem('eda-sync-3',JSON.stringify(meta))}catch{problem='No queda espacio local. Guarda una copia.'}
+}
+function paintStatus(){
+ const msg=onPC?'Versión local · sin sincronizar':problem||(offline?'Sin conexión · pendiente':dirty.size?'Guardando…':!lastSync?'Conectando…':'Guardado en este PC')
+ $('syncInfo').textContent=msg+' · '+(connected?'Tutor activo':'Tutor manual')
+ $('syncInfo').classList.toggle('good',msg==='Guardado en este PC')
+ $('save').textContent=msg
+ if($('online'))$('online').textContent=connected?'Tutor activo · PC':'Corrección manual'
+ if($('inkStatus'))$('inkStatus').textContent=problem||(!readyInk?'Preparando la hoja…':msg+' · '+(active===14&&!done(14)?'Simulacro sin pistas':'El tutor recibe los trazos de la hoja visible.'))
+}
+function schedule(){
+ remember();paintStatus();clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,650)
+}
+save=function(){
+ localSave()
+ const next=flatten()
+ for(const k of new Set([...Object.keys(next),...Object.keys(baseState)]))if(baseState[k]!==next[k])dirty.add(k)
+ baseState=next
+ if(dirty.size)schedule()
+}
+function storeInk(k,v){
+ if(!dbInk)return
+ let t=dbInk.transaction('data','readwrite');t.objectStore('data').put(v,k)
+ t.onabort=()=>{problem='No queda espacio para la copia local.';paintStatus()}
+}
+function commitInk(k,v){inkBank[k]=v;storeInk(k,v);dirty.add(k);schedule()}
+function valueOfKey(k){return k.startsWith('ink.')?JSON.stringify(inkBank[k]||[]):baseState[k]??'null'}
+async function api(url,body){
+ const res=await fetch('/api/'+url,{cache:'no-store',...(body?{method:'POST',headers:{'X-EDA':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
+ let out
+ try{out=await res.json()}catch{throw Error('Vuelve a iniciar el cuaderno local.')}
+ if(!res.ok)throw Object.assign(Error(out.error||'Conexión interrumpida.'),{status:res.status})
+ return out
+}
+function receive(k,json){
+ const v=JSON.parse(json),[field,cloudId]=k.split('.')
+ let id=cloudId
+ if(extraKeys.includes(field)){transport(field,v);return}
+ if(field==='playlist'){state.playlist=v||[];window.refreshQueue?.();return}
+ if(field==='trace'){if(!/^6[1-5][qsl]$/.test(id))return;id=id.slice(1)}
+ else if(fields.includes(field)&&field!=='level'){
+  if(id==='0'||id==='1')return
+  if(id==='30'||id==='31')id=String(+id-30)
+ }
+ if(field==='backups')return
+ if(field==='ink'){inkBank[k]=v||[];storeInk(k,v||[]);if(currentPaper?.key===k)currentPaper.redraw();return}
+ if(field==='notes'){state.notes=v||'';$('notes').value=state.notes;return}
+ if(!fields.includes(field))return
+ if(v==null)delete state[field][id];else state[field][id]=v
+ const el=field==='trace'?modal.querySelector('[data-trace="'+id+'"]'):+id===active?$(field==='answers'?'attempt':field==='questions'?'doubt':field==='draft'?'chatInput':'_'):null
+ if(el&&el.value!==(v||''))el.value=v||''
+ if(+id===active&&field==='done'&&modal.querySelector('[data-done]'))modal.querySelector('[data-done]').textContent=v?'Marcar pendiente':'Marcar hecha'
+}
+async function syncNow(){
+ if(onPC||syncing||!readyInk){paintStatus();return}
+ syncing=true;let again=false
+ try{
+  let items=[],size=0
+  for(const key of dirty){
+   const value=valueOfKey(key),len=new Blob([JSON.stringify(value)]).size
+   if(value.length>420000){problem='Un campo es demasiado largo para sincronizarlo.';continue}
+   if(items.length>=18||size+len>1240000)break
+   size+=len;items.push({key,value,rev:meta.rev[key]||0})
+  }
+  const res=await api('sync?since='+meta.cursor,items.length?{items,writer:meta.writer,device:deviceType}:null)
+  offline=false;connected=res.online;lastSync=Date.now()
+  for(const a of items)if(!res.conflicts.includes(a.key)&&valueOfKey(a.key)===a.value)dirty.delete(a.key)
+  let changed=false
+  for(const r of res.rows){
+   const k=r.name
+   if(r.rev<=meta.cursor)continue
+   if(k===currentPaper?.key&&currentPaper.drawing&&r.writer!==meta.writer)break
+   if(r.writer!==meta.writer&&valueOfKey(k)!==r.value&&dirty.has(k)){
+    const backup=valueOfKey(k)
+    if(k.startsWith('ink.'))storeInk('copy-'+Date.now()+'-'+k,JSON.parse(backup))
+    else localStorage.setItem('eda-copy-'+Date.now()+'-'+k,backup)
+    problem='Edición simultánea · copia local guardada'
+   }
+   if(r.writer!==meta.writer||!dirty.has(k)){
+    if(valueOfKey(k)!==r.value){receive(k,r.value);changed=true}
+    dirty.delete(k)
+   }
+   meta.rev[k]=r.rev;meta.cursor=r.rev
+  }
+  if(changed){
+   baseState=flatten();localSave();render();window.updateFixed?.();feedback(active);pollTutor()
+  }
+  remember();again=(res.rows.length===24||dirty.size>0)&&!problem
+ }catch(e){offline=true;connected=false}
+ finally{syncing=false;paintStatus();if(again){clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,500)}}
+}
+const polling=new Set()
+async function pollTutor(){
+ for(const [id,p] of Object.entries(state.pending)){
+  if(polling.has(p.key))continue
+  polling.add(p.key);const i=+id
+  try{
+   const r=await api('result?id='+p.key)
+   if(state.pending[i]?.key!==p.key||!r.answer)continue
+   if(r.status==='failed')state.feedback[i]=r.answer
+   else{
+    const hist=state.history[i]??=[]
+    if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,q:p.question,a:r.answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&r.answer.trim().endsWith('[AVANZAR]'),retry:r.answer.trim().endsWith('[REINTENTAR]')})
+    state.history[i]=hist.slice(-30);state.feedback[i]=''
+   }
+   delete state.pending[i];save();feedback(i)
+   if(p.talk&&i===active)speechStatus(r.status==='done'?'Puedes continuar preguntando sobre esta respuesta.':r.answer)
+   if(p.talk&&i===active&&r.status==='done'&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
+   if(i===active&&modal.open)$('feedback')?.lastElementChild?.scrollIntoView({block:'nearest',behavior:'smooth'})
+   else notify('El tutor ha respondido en '+tasks[i][4])
+  }catch(e){
+   if([404,408].includes(e.status)&&state.pending[i]?.key===p.key){delete state.pending[i];state.feedback[i]=e.message;save();feedback(i)}
+  }finally{polling.delete(p.key)}
+ }
+}
+async function ask(i,mode,png=null,chat=''){
+ if(!currentPaper||state.pending[i]||working>=0)return
+ const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
+ const paper=currentPaper,attempt=answer(i).slice(0,1600),request=(query(i,mode)+(chat?'\nPregunta de este turno: '+chat:'')).slice(-15950)
+ if(action==='Corregir'&&!png&&!inkBank[paper.key]?.length&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
+  $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
+ }
+ const info={key:crypto.randomUUID(),action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
+ working=i;state.feedback[i]='';feedback(i)
+ try{
+  const image=png||await paper.snapshot(true)
+  if(onPC)throw Error('Abre el sitio privado para consultar al tutor.')
+  if(!connected){await chatBridge(i,mode,chat,png||'');return}
+  await api('submit',{key:info.key,id:i,action,query:request,image})
+  state.pending[i]=info;if(chat)delete state.draft[i];save();if(chat&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
+ }catch(e){if(e.status===503&&active===i){await chatBridge(i,mode,chat,png||'');return}state.feedback[i]=e.message||'No se pudo enviar la consulta.';if(active===i&&chat)speechStatus(state.feedback[i])}
+ finally{working=-1;feedback(i)}
+}
+async function initStudy(){
+ if(!localStorage.getItem('eda-v5-init')){
+  for(const k of extraKeys)if(baseState[k]!==undefined&&!meta.rev[k])dirty.add(k)
+  localStorage.setItem('eda-v5-init','1')
+ }
+ if(!localStorage.getItem('eda-sync-3'))for(const k of Object.keys(baseState))dirty.add(k)
+ try{
+  await new Promise((ok,fail)=>{
+   const q=indexedDB.open('eda-cuaderno',1)
+   q.onupgradeneeded=()=>q.result.createObjectStore('data')
+   q.onerror=fail
+   q.onsuccess=()=>{dbInk=q.result;let r=dbInk.transaction('data').objectStore('data').openCursor()
+    r.onerror=fail;r.onsuccess=()=>{let c=r.result;if(!c){ok();return}if(c.key.startsWith('ink.'))inkBank[c.key]=c.value;c.continue()}
+   }
+  })
+ }catch{problem='Sin copia local de los trazos. Mantén la conexión.'}
+ readyInk=true;currentPaper?.redraw();localSave();remember();paintStatus();await syncNow();pollTutor()
+}
+window.addEventListener('online',syncNow)
+document.addEventListener('visibilitychange',()=>{syncNow();if(!document.hidden)pollTutor()})
+setInterval(()=>{if(!document.hidden)syncNow()},5500)
+setInterval(()=>{if(!document.hidden)pollTutor()},3300)
+initStudy()

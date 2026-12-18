@@ -1,0 +1,159 @@
+let currentPaper=null
+function mountPaper(i){
+ const list=sheets[i],box=document.createElement('section')
+ box.id='paper'
+ modal.querySelector('.actions').after(box)
+ const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
+ let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',finger=false,zoom=false
+ function page(j){
+  const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
+  const key='ink.'+([15,16].includes(i)?14:i)+'-'+k
+  box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
+  '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
+  '<div class="instruments"><button id="pen">'+ic('pencil')+'Lápiz</button>'+tools.map(([col,n])=>'<button class="swatch" aria-label="'+n+'" title="'+n+'" style="--ink:'+col+'" data-ink="'+col+'"><b></b></button>').join('')+
+  '<select aria-label="Grosor" id="widthPen"><option value="3">Fino</option><option value="4">Medio</option><option value="7">Grueso</option></select><button id="erase">Goma</button><button id="undo" aria-label="Deshacer" title="Deshacer">↶</button><button id="redo" aria-label="Rehacer" title="Rehacer">↷</button><button id="zoom">Ampliar</button><button id="finger">Dibujar con dedo</button></div>'+
+  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="material/'+o.img+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
+  '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
+  const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
+  const strokes=()=>inkBank[key]||[]
+  let future=[],ptr=null,line
+  function toolsState(){
+   for(const b of box.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',mode==='pen'&&b.dataset.ink===color)
+   $('widthPen').value=wide
+   $('pen').setAttribute('aria-pressed',mode==='pen');$('erase').setAttribute('aria-pressed',mode==='erase');$('finger').setAttribute('aria-pressed',finger)
+   canvas.style.touchAction=finger?'none':'pan-x pan-y pinch-zoom'
+   wrap.style.width=zoom?'155%':'100%';$('zoom').textContent=zoom?'Ajustar':'Ampliar'
+   $('paperTip').textContent=finger?'Dibujo con dedo activo · toca Lápiz para volver':'Escribe con el Pencil · desliza con un dedo · amplía con dos'
+   $('penHelp').textContent=finger?'Dibuja con el dedo. Desactiva «Dibujar con dedo» para desplazarte.':'Escribe con el Pencil o el ratón. Desliza con el dedo para moverte.'
+  }
+  function segment(s,n){
+   const pts=s.p,u=Math.max(0,n-3)
+   ctx.lineJoin=ctx.lineCap='round';ctx.globalCompositeOperation=s.c?'source-over':'destination-out'
+   ctx.lineWidth=s.w*pts[n+2]/10;ctx.strokeStyle=s.c||'#000'
+   ctx.beginPath();ctx.moveTo(pts[u],pts[u+1]);ctx.lineTo(pts[n]+.01,pts[n+1]);ctx.stroke()
+  }
+  function redraw(){
+   ctx.clearRect(0,0,canvas.width,canvas.height)
+   for(const s of strokes())for(let n=0;n<s.p.length;n+=3)segment(s,n)
+   buttons()
+  }
+  function buttons(){
+   $('undo').disabled=!strokes().length;$('redo').disabled=!future.length;$('clearInk').disabled=!strokes().length
+  }
+  function point(e,r){
+   const x=Math.round((e.clientX-r.left)*canvas.width/r.width),y=Math.round((e.clientY-r.top)*canvas.height/r.height),p=line.p,n=p.length
+   if(!Number.isFinite(x+y)||x<0||x>canvas.width||y<0||y>canvas.height)return
+   if(n&&Math.abs(x-p[n-3])+Math.abs(y-p[n-2])<2)return
+   p.push(x,y,e.pointerType==='pen'&&mode==='pen'?Math.round(7+7*e.pressure):10);segment(line,n)
+  }
+  function end(e){
+   if(ptr===null||e.pointerId!==ptr)return
+   if(e.type==='pointerup')point(e,canvas.getBoundingClientRect());ptr=null;future=[];const a=strokes().concat(line)
+   if(JSON.stringify(a).length>410000){redraw();$('inkStatus').textContent='Hoja llena. Guarda el PNG antes de seguir.';return}
+   commitInk(key,a);buttons()
+  }
+  canvas.onpointerdown=e=>{
+   if(ptr!==null||(!finger&&e.pointerType==='touch')||(e.button>0&&e.button!==5)||!readyInk)return
+   e.preventDefault();ptr=e.pointerId;canvas.setPointerCapture(ptr)
+   const erasing=mode==='erase'||e.button===5;line={c:erasing?'':color,w:erasing?35:wide,p:[]};point(e,canvas.getBoundingClientRect())
+  }
+  canvas.onpointermove=e=>{
+   if(ptr!==e.pointerId)return
+   e.preventDefault();let r=canvas.getBoundingClientRect(),events=e.getCoalescedEvents?.()
+   for(const evt of events?.length?events:[e])point(evt,r)
+  }
+  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=end
+  canvas.oncontextmenu=e=>e.preventDefault()
+  canvas.addEventListener('touchstart',e=>{if(finger||e.changedTouches[0]?.touchType==='stylus'||ptr!==null&&e.changedTouches[0]?.touchType==='direct'&&e.changedTouches[0]?.radiusX>30)e.preventDefault()},{passive:false})
+  for(const b of box.querySelectorAll('[data-sheet]'))b.onclick=()=>page(+b.dataset.sheet)
+  for(const b of box.querySelectorAll('[data-ink]'))b.onclick=()=>{color=b.dataset.ink;mode='pen';state.pen={color,wide};save();toolsState()}
+  $('pen').onclick=()=>{mode='pen';finger=false;toolsState()};$('erase').onclick=()=>{mode='erase';toolsState()}
+  $('finger').onclick=()=>{finger=!finger;toolsState()};$('zoom').onclick=()=>{zoom=!zoom;toolsState()}
+  $('widthPen').onchange=e=>{wide=+e.target.value;state.pen={color,wide};save()}
+  $('undo').onclick=()=>{let a=strokes().slice();future.push(a.pop());commitInk(key,a);redraw()}
+  $('redo').onclick=()=>{commitInk(key,strokes().concat(future.pop()));redraw()}
+  $('clearInk').onclick=()=>{if(confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?')){future=strokes().slice().reverse();commitInk(key,[]);redraw()}}
+  async function snapshot(send){
+   if(send&&!strokes().length)return ''
+   try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
+   const t=document.createElement('canvas')
+   for(const size of (send?[1,.83,.68,.5]:[1])){
+    t.width=Math.floor(canvas.width*size);t.height=Math.floor(canvas.height*size)
+    const c=t.getContext('2d');c.scale(size,size);c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height)
+    c.drawImage(img,0,0,o.w,o.h)
+    if(!send){
+     c.strokeStyle='#e2e7f2';c.lineWidth=1;c.beginPath()
+     for(let x=0;x<o.w;x+=o.w/40){c.moveTo(x,o.h);c.lineTo(x,canvas.height)}
+     for(let y=o.h;y<canvas.height;y+=1390/38){c.moveTo(0,y);c.lineTo(o.w,y)}
+     c.stroke()
+    }
+    c.drawImage(canvas,0,0)
+    const png=t.toDataURL();t.width=t.height=1
+    if(png.startsWith('data:image/png')&&(!send||png.length<1200000))return png
+   }
+   throw Error('La hoja es demasiado grande. Guarda tu PNG y envía la parte clave por escrito.')
+  }
+  const filename='EDa-'+k+'-'+(i+1)+'.png'
+  function download(data){
+   const file=pngAsFile(data,filename),link=document.createElement('a')
+   link.href=URL.createObjectURL(file);link.download=file.name;modal.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+   $('pngNote').textContent='Descarga solicitada · '+file.name+' · '+Math.ceil(file.size/1024)+' kB. Si no aparece, usa Ver PNG.'
+  }
+  async function preview(imported){
+   try{
+    const data=imported?await readLocal(imported):await snapshot(false)
+    if(!data.startsWith('data:image/png;base64,')||!data.split(',')[1].startsWith('iVBORw0KGgo'))throw Error('Selecciona un PNG válido.')
+    const allowed=i!==14||done(14)
+    panel(imported?'Tu PNG':'Vista previa de la hoja','<p>'+h(ref)+'</p><div class="pngActions"><button class="secondary" id="exportIt">Guardar PNG</button>'+(navigator.canShare?'<button class="secondary" id="shareIt">Compartir o guardar</button>':'')+(allowed?'<button class="primary" id="analyzeIt">Analizar PNG con IA</button>':'')+'</div><small id="imageHint" role="status">'+(allowed?'El tutor recibirá esta imagen y la referencia de la pregunta.':'Entrega el simulacro antes de pedir la corrección.')+'</small><img id="proofPNG" alt="Vista previa del PNG que puedes guardar o enviar al tutor">')
+    const pic=$('proofPNG');pic.src=data
+    const handle=$('analyzeIt')
+    if(handle)handle.disabled=true
+    $('exportIt').onclick=()=>{download(data);$('imageHint').textContent=$('pngNote').textContent}
+    const share=$('shareIt')
+    if(share){
+     const payload={files:[pngAsFile(data,filename)]}
+     share.hidden=!navigator.canShare(payload)
+     share.onclick=async()=>{try{await navigator.share(payload)}catch(e){if(e.name!=='AbortError')$('imageHint').textContent='Usa Guardar PNG para descargar la imagen.'}}
+    }
+    await pic.decode()
+    if(handle){
+     handle.disabled=false
+     const cloud=document.createElement('button');cloud.className='secondary';cloud.textContent='Preparar para ChatGPT'
+     handle.after(cloud);cloud.onclick=()=>chatBridge(i,'Corrige el PNG y pídeme rehacer el primer fallo.','',fitPNG(pic))
+     handle.onclick=async()=>{
+      try{
+       if(state.pending[i]||working>=0)throw Error('Ya hay una consulta en curso.')
+       const png=fitPNG(pic);toolsBox.close()
+       $('response')?.scrollIntoView({block:'center'})
+       await ask(i,'Corrige la última imagen PNG. Transcribe brevemente lo que se lee de mi respuesta. Compara con el original, localiza el primer fallo y propón una comprobación visual. Si no hay intento legible, pídeme que lo escriba.',png)
+      }catch(e){$('imageHint').textContent=e.message}
+     }
+    }
+   }catch(e){if($('imageHint')&&toolsBox.open)$('imageHint').textContent=e.message;else $('pngNote').textContent=e.message}
+  }
+  $('downloadInk').onclick=async()=>{try{download(await snapshot(false))}catch(e){$('pngNote').textContent=e.message}}
+  if(i!==14||done(14))$('pngView').textContent='Ver y analizar PNG con IA'
+  $('pngView').onclick=()=>preview()
+  $('attachPng').onclick=()=>$('pngFile').click()
+  $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
+  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},caption:'Hoja activa para corregir: '+ref+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.',snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
+  toolsState();redraw();rememberPage(i,j);paintStatus()
+ }
+ page(state.place?.task===i&&list[state.place.sheet]?state.place.sheet:0)
+}
+
+function pngAsFile(data,name){
+ const bytes=Uint8Array.from(atob(data.split(',')[1]),ch=>ch.charCodeAt(0))
+ if(bytes.length<30||bytes[0]!==137||bytes[1]!==80)throw Error('No se pudo crear el PNG.')
+ return new File([bytes],name,{type:'image/png'})
+}
+function fitPNG(pic){
+ const c=document.createElement('canvas'),s=Math.min(1,1800/pic.naturalWidth,3700/pic.naturalHeight)
+ for(const scale of [s,s*.8,s*.62,s*.45,s*.32,s*.23]){
+  c.width=Math.max(1,Math.floor(pic.naturalWidth*scale));c.height=Math.max(1,Math.floor(pic.naturalHeight*scale))
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height)
+  let result=c.toDataURL();c.width=c.height=1
+  if(result.startsWith('data:image/png;base64,')&&result.length<1190000)return result
+ }
+ throw Error('Recorta la imagen a una sola pregunta.')
+}
