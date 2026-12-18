@@ -1,6 +1,7 @@
 const form=document.querySelector('form')
 const el=id=>document.getElementById(id)
 const accessUrl=new URL(location.href)
+if(accessUrl.searchParams.get('enunciados')==='1')sessionStorage.setItem('eda-open-questions','1')
 const googleResult=accessUrl.searchParams.get('google')
 const googleErrors={
  cancelled:'Se canceló el acceso con Google.',

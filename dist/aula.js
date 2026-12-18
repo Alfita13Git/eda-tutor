@@ -200,7 +200,25 @@ function layoutExercise(i){
  selectSide(state.pending[i]?.kind||'attempt')
  updateTutor(i);paintClocks();showFireplace();dockIn()
 }
-let firePlayer,fireGeneration=0,fireReady=false,firePaused=false
+let firePlayer,fireGeneration=0,fireReady=false,firePaused=false,fireClip
+function lightFire(generation){
+ const video=document.createElement('video')
+ video.id='fireVideo';video.muted=true;video.loop=true;video.playsInline=true
+ video.setAttribute('aria-hidden','true');video.tabIndex=-1
+ document.body.prepend(video)
+ const warn=()=>{if(generation===fireGeneration)notify('No se pudo reproducir la fogata. Prueba YouTube en Ambiente.')}
+ video.onerror=warn
+ fireClip??=fetch('/brasa.b64',{headers:{'X-EDA-Account':accountScope}}).then(async response=>{
+  if(!response.ok)throw Error()
+  return 'data:video/mp4;base64,'+await response.text()
+ }).catch(error=>{fireClip=null;throw error})
+ fireClip.then(src=>{
+  if(generation!==fireGeneration||!video.isConnected)return
+  video.src=src
+  firePlayer={playVideo:()=>video.play().catch(e=>{if(e.name!=='AbortError')warn()}),pauseVideo:()=>video.pause(),destroy:()=>{video.pause();video.removeAttribute('src');video.load()}}
+  fireReady=true;firePaused=true;fireVisibility()
+ }).catch(warn)
+}
 function fireVisibility(){
  if(!state.fireplace)return
  if(!fireReady){
@@ -217,14 +235,16 @@ function showFireplace(){
  const old=$('fireVideo')
  document.documentElement.classList.toggle('warm',!!state.fireplace)
  window.refreshFireCanvas?.()
- if(!state.fireplace){
+ const light=state.fireMode!=='youtube'
+ if(!state.fireplace||old&&light!==(old.tagName==='VIDEO')){
   fireGeneration++
   fireReady=firePaused=false
   firePlayer?.destroy?.();firePlayer=null;old?.remove()
-  return
+  if(!state.fireplace)return
  }
  // El diálogo se reconstruye en cada ejercicio. El vídeo se queda en el fondo de la página.
- if(old||document.hidden)return
+ if(old?.isConnected||document.hidden)return
+ if(light)return lightFire(++fireGeneration)
  const frame=document.createElement('iframe')
  const generation=++fireGeneration
  frame.id='fireVideo';frame.title='Chimenea de Navidad';frame.allow='autoplay; encrypted-media; fullscreen'
@@ -349,3 +369,12 @@ applyPomodoro()
 theme()
 render()
 if(state.fireplace)showFireplace()
+if(hosted){
+ const entry=new URL(location.href)
+ if(entry.searchParams.get('enunciados')==='1'||sessionStorage.getItem('eda-open-questions')==='1'){
+  sessionStorage.removeItem('eda-open-questions')
+  entry.searchParams.delete('enunciados')
+  history.replaceState(history.state,'',entry)
+  questionImportPanel()
+ }
+}

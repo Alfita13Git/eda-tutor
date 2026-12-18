@@ -61,7 +61,7 @@ export default {async fetch(req,env){
  out.headers.set('X-Frame-Options','DENY')
  out.headers.set('X-Content-Type-Options','nosniff')
  out.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
- out.headers.set('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; connect-src 'self'")
+ out.headers.set('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; media-src 'self' blob: data: https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; connect-src 'self'")
  return out
 }}
 
@@ -117,6 +117,13 @@ export class Notebook extends DurableObject {
   if(p==='/api/session'&&!scope&&!signed)return json(anonymous(this.env))
   if(!signed||scope&&scope!==account.id||post&&!scope)return fail('Vuelve a iniciar sesión.',401)
   if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash})
+  if(p==='/api/original'&&!post){
+   const name=url.searchParams.get('name')
+   if(!Object.hasOwn(hashes,name))return fail('Hoja desconocida.',404)
+   const custom=this.ctx.storage.sql.exec('SELECT hash FROM questions WHERE name=?',name).toArray()[0]
+   const hash=hashes[name]
+   return json({custom:custom?.hash,original:kv.get('original:'+hash)?hash:null})
+  }
   if(p==='/api/original'&&post){
    const {name,data,custom}=await req.json()
    if(typeof name!=='string'||!Object.hasOwn(hashes,name)||typeof data!=='string'||data.length>(custom?1000000:550000))return fail('Recorte incorrecto.')

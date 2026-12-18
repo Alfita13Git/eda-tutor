@@ -1,5 +1,5 @@
 const deviceType=/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'iPad':/iPhone|Android/.test(navigator.userAgent)?'Móvil':'PC'
-const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player','pomodoro','sessionTime','timings','classNotes','attachments','fireplace']
+const extraKeys=['profile','view','place','clock','dark','vol','pen','opened','autotalk','player','pomodoro','sessionTime','timings','classNotes','attachments','fireplace','fireMode']
 const stamp=t=>new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(t))
 function displayReturn(){
  const x=state.place
@@ -17,7 +17,8 @@ function transport(k,v){
  if(k==='pomodoro')window.applyPomodoro?.()
  if(k==='pomodoro'||k==='sessionTime')window.paintClocks?.()
  if(k==='classNotes')window.refreshClassNotes?.()
- if(k==='fireplace')window.showFireplace?.()
+ if(k==='fireplace'||k==='fireMode')window.showFireplace?.()
+ if(k==='attachments')currentPaper?.refreshSource?.()
  if(k==='place')displayReturn()
  if(k==='dark')theme()
  if(k==='clock'&&v){timer={...v};state.timer=timer;tick()}

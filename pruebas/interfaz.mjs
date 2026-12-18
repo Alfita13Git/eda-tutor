@@ -63,7 +63,7 @@ async function device(hosted=false,session=null){
  }
  w.HTMLCanvasElement.prototype.toDataURL=function(){return this.native.toDataURL('image/png')}
  w.HTMLCanvasElement.prototype.getBoundingClientRect=function(){return {left:16,top:25,width:this.width/2,height:this.height/2}}
- w.URL.createObjectURL=f=>{w.saved=f;return 'blob:test'};w.HTMLAnchorElement.prototype.click=()=>{}
+ w.URL.createObjectURL=f=>{w.saved=f;return 'blob:test'};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=()=>{}
  w.indexedDB={open:()=>{const q={result:{transaction(){return {objectStore(){return {openCursor(){let r={};queueMicrotask(()=>r.onsuccess());return r},put(){}}}}}}};queueMicrotask(()=>q.onsuccess());return q}}
  for(let e of d.querySelectorAll('script[src]'))run(read('dist/'+e.getAttribute('src')))
  await now()
@@ -132,7 +132,7 @@ assert(run('visualizeReply("[[cola|a|b]]")').includes('draw cola'))
 assert(run('visualizeReply("A | B\\n--- | ---\\n1 | 2")').includes('<table>'))
 run('launchTask(1)')
 w.YT={Player:class {constructor(f,options){w.playerOptions=options;w.currentFrame=f}destroy(){}}}
-run('mediaBox()');$('fireYT').click();await now();assert(w.currentFrame.src.includes('xIarzZ3xSM4'));assert(w.currentFrame.src.includes('loop=1'))
+run('mediaBox()');if(target==='local'){$('fireMode').value='youtube';$('fireMode').dispatchEvent(new w.Event('change'))}$('fireYT').click();await now();assert(w.currentFrame.src.includes('xIarzZ3xSM4'));assert(w.currentFrame.src.includes('loop=1'))
 if(target==='local'){
  const original=$('fireVideo'),events=[]
  assert.equal(original.parentElement,d.body)
@@ -182,7 +182,39 @@ if(target==='local'){
  assert.equal($('fireVideo'),null)
  visibility(false);await now()
  assert.ok($('fireVideo'))
+ const counts={play:0,pause:0}
+ w.HTMLMediaElement.prototype.play=async function(){counts.play++}
+ w.HTMLMediaElement.prototype.pause=function(){counts.pause++}
+ w.HTMLMediaElement.prototype.load=function(){}
+ run('mediaBox()')
+ $('fireMode').value='light';$('fireMode').dispatchEvent(new w.Event('change'))
+ await now()
+ assert.equal($('fireVideo').tagName,'VIDEO')
+ assert.equal($('fireVideo').muted,true)
+ assert.equal($('fireVideo').loop,true)
+ assert.equal($('fireVideo').src,'data:video/mp4;base64,'+fs.readFileSync('dist/brasa.mp4','base64'))
+ visibility(true);visibility(false)
+ assert.deepEqual(counts,{play:2,pause:1})
  run('state.fireplace=false;showFireplace()')
+ assert.equal($('fireVideo'),null)
+ $('audioOnly').checked=true
+ $('yt').value=run('hearth');$('queueAdd').click()
+ assert.match($('ytNote').textContent,/YouTube requiere/)
+ $('yt').value='https://media.example.org/ondas.mp3'
+ $('playYT').click()
+ assert.equal($('screen').querySelector('audio').src,'https://media.example.org/ondas.mp3')
+ assert.equal($('screen').querySelector('iframe,video'),null)
+ $('endMedia').click()
+ run('state.playlist.pop();mediaBox()')
+ $('audioOnly').checked=true
+ Object.defineProperty($('localInput'),'files',{value:[new w.File(['test'],'concierto.mp4',{type:'video/mp4'})]})
+ $('localInput').dispatchEvent(new w.Event('change'))
+ d.querySelector('#queueList .queueItem:last-child .song').click()
+ assert($('screen').querySelector('audio'))
+ assert.equal($('screen').querySelector('video,iframe'),null)
+ $('endMedia').click()
+ run('localTracks=[]')
+ console.log('Vídeo integrado · bytes, bucle y pausa verificados. Audio local y por URL sin iframe OK')
  console.log('Fogata simulada · 1 reproductor en 10 aperturas, pausa y vuelta, 0 cambios del diálogo en 20 ticks en reposo, sin doble animación')
 }
 run('mediaBox()');$('yt').value='https://youtu.be/xIarzZ3xSM4?t=8';$('queueAdd').click()
@@ -387,7 +419,24 @@ if(target==='local'){
  assert(!cloud.d.querySelector('a[href^="material/"]'))
  const file='/api/file/'+'c'.repeat(64)+'/alternar.png'
  pics[file]=pics['material/alternar.png']
- cloud.run("state.attachments={alternar:{hash:'c'.repeat(64),path:'alternar.png'}};modal.close();launchTask(0)")
+ const liveCanvas=cloud.d.querySelector('.pageInk canvas')
+ cloud.run("transport('attachments',{alternar:{hash:'c'.repeat(64),path:'alternar.png'}})")
+ assert.equal(cloud.d.querySelector('.pageInk canvas'),liveCanvas)
+ assert.match(cloud.run('currentPaper.caption'),/alternar.png/)
+ const previousFetch=cloud.w.fetch
+ cloud.w.fetch=async (url,opt)=>url==='/api/files'?Response.json({files:[{path:'EDa/imagen.jpg',hash:'d'.repeat(64)},{path:'EDa/Ord24.pdf',hash:'e'.repeat(64)}]}):previousFetch(url,opt)
+ cloud.$('addQuestion').click();await now()
+ assert(cloud.$('pickPack'))
+ assert.equal(cloud.$('photoList').querySelector('a').hash,'#page=2')
+ cloud.$('findPhoto').value='imagen';cloud.$('findPhoto').dispatchEvent(new cloud.w.Event('input'))
+ assert.equal(cloud.$('photoList').children.length,1)
+ cloud.$('photoList').querySelector('button').click()
+ cloud.$('photoList').querySelector('img').dispatchEvent(new cloud.w.Event('load'))
+ cloud.$('photoList').querySelector('.primary').click()
+ assert.equal(cloud.run('state.attachments.alternar.path'),'imagen.jpg')
+ assert.equal(cloud.d.querySelector('.pageInk canvas'),liveCanvas)
+ cloud.run("setQuestion('alternar',{hash:'c'.repeat(64),path:'alternar.png'})")
+ cloud.w.fetch=previousFetch
  assert.equal(cloud.d.querySelector('.pageInk img').getAttribute('src'),file)
  const png=await cloud.run('currentPaper.snapshot(true)')
  assert(png.startsWith('data:image/png;base64,'))

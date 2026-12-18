@@ -71,6 +71,13 @@ body[data-tab="3"] .banner{padding-block:18px}
 .sheetArea,#studySide{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);min-width:0;padding:18px}
 .sheetArea>p{margin:0 0 14px;line-height:1.55}
 #modal.study #paper{margin:0}
+.questionButtons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.questionStatus:not(:empty){padding:12px;margin:6px 0 12px;border-radius:12px;background:var(--soft);font-size:.94rem}
+#paper .ref:has(.questionButtons){flex-wrap:wrap}
+#findPhoto{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);font-size:16px}
+#photoList .sourceChoice{display:block;width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal;min-height:44px;background:var(--surface);color:inherit;margin:5px 0;padding:12px;border-radius:10px}
+#photoList .sourcePreview{display:block;max-height:47dvh;max-width:100%;object-fit:contain;background:white;margin:10px auto}
+#photoList .link{margin-left:12px}
 .study .ref{margin:10px 0}
 #paper .ref strong{font-size:.84rem;color:var(--muted)}
 #paper .instruments{top:68px;flex-wrap:nowrap;overflow-x:auto;background:var(--soft);border-color:var(--line);scrollbar-width:thin}
@@ -110,6 +117,15 @@ body[data-tab="3"] .banner{padding-block:18px}
 #modal.focused .sheetArea>p,#modal.focused .modalEnd [data-share],#modal.focused .workTools #read{display:none}
 #modal.focused .workArea{grid-template-columns:minmax(0,1fr) 325px}
 #fireVideo{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;pointer-events:none;background:#2c1c18}
+video#fireVideo{object-fit:cover}
+#fireMode{max-width:100%;padding:8px 10px;border:1px solid currentColor;border-radius:10px;font:inherit;background:var(--paper);color:var(--action);margin-top:7px}
+.camp:has(#fireMode){flex-wrap:wrap}
+.camp:has(#fireMode)>div{min-width:0}
+@media(max-width:540px){.camp:has(#fireMode)>div,.camp #fireYT{width:100%}#fireMode{width:100%;font-size:16px}.questionButtons{width:100%;justify-content:space-between}}
+.audioChoice{display:flex;gap:8px;align-items:center;margin:10px 0}
+.audioChoice input{width:18px;height:18px;accent-color:var(--action)}
+#ambience:has(audio){width:min(360px,92vw)}
+#ambience #screen audio{width:100%;height:46px;display:block}
 .warm body{background:#251710;isolation:isolate}
 .warm body:has(>#modal.study[open])>:is(header,main){visibility:hidden}
 .warm #modal.study,.warm #modal.study::backdrop{background:transparent}

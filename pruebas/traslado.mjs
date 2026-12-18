@@ -16,7 +16,8 @@ export async function testTransfer(client,other,outsider){
   const run=(dom,s)=>vm.runInContext(s,dom.getInternalVMContext())
   const send=(w,source,origin,data)=>w.dispatchEvent(new w.MessageEvent('message',{source,origin,data}))
   const localRef={postMessage(data,dest){assert.equal(dest,pc);send(host,webRef,portal,data)}}
-  const webRef={focus(){},postMessage(data,dest){assert.equal(dest,portal);send(web,localRef,pc,data)}}
+  let pack
+  const webRef={focus(){},postMessage(data,dest){assert.equal(dest,portal);if(data.images)pack={format:'EDa-enunciados-v1',images:data.images};send(web,localRef,pc,data)}}
   host.open=()=>webRef
   host.confirm=web.confirm=()=>true
   host.fetch=async url=>{
@@ -52,6 +53,22 @@ export async function testTransfer(client,other,outsider){
    assert.equal(await other.call(url),read('material/'+path))
    await outsider.call(url,null,404)
   }
-  console.log('Traslado simulado entre ventanas · 31 imágenes privadas, otro dispositivo, datos anteriores y aislamiento OK')
+  const originalFetch=web.fetch
+  const stale='f'.repeat(64)
+  web.fetch=async (url,opt={})=>{
+   if(opt.method!=='HEAD')return originalFetch(url,opt)
+   if(url.includes(stale))return new Response(null,{status:404})
+   assert.ok(Object.values(images).some(file=>url.includes(file.hash)))
+   return new Response(null,{status:200})
+  }
+  run(remote,"setQuestion('alternar',{hash:'f'.repeat(64),path:'alternar.png'});questionImportPanel()")
+  const input=web.document.getElementById('packFile')
+  Object.defineProperty(input,'files',{value:[{size:JSON.stringify(pack).length,text:async()=>JSON.stringify(pack)}]})
+  await input.onchange()
+  assert.match(web.document.getElementById('packNote').textContent,/Añadidos 1 · conservados 30/)
+  assert.equal(run(remote,'state.attachments.alternar.hash'),images.alternar.hash)
+  await input.onchange()
+  assert.match(web.document.getElementById('packNote').textContent,/Añadidos 0 · conservados 31/)
+  console.log('31 imágenes privadas, segundo dispositivo, aislamiento, recuperación y reimportación sin duplicar OK')
  }finally{local.window.close();remote.window.close()}
 }

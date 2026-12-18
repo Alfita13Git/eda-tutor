@@ -10,6 +10,7 @@ function validEntry(k,v){
  if(k==='attachments')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,x])=>Object.hasOwn(originals,key)&&/^[a-f0-9]{64}$/.test(x?.hash)&&typeof x.path==='string'&&x.path.length<=300&&/\.(png|jpe?g)$/i.test(x.path))
  if(k==='classNotes')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,text])=>/^[a-f0-9]{64}$/.test(key)&&typeof text==='string'&&text.length<=60000)
  if(k==='fireplace')return typeof v==='boolean'
+ if(k==='fireMode')return ['light','youtube'].includes(v)
  if(v==null||k.startsWith('pending.')||k.startsWith('backups.'))return false
  if(['notes','dark','autotalk','vol'].includes(k))return k==='notes'?typeof v==='string':k==='vol'?Number.isFinite(v)&&v>=0&&v<=100:typeof v==='boolean'
  if(k==='profile')return typeof v.name==='string'&&v.name.length<=44&&safeDate(v.created)
@@ -68,6 +69,11 @@ function accountBox(){
  const status=$('profileStatus'),name=$('student'),msg=$('importStatus')
  if(!hosted&&accountScope==='principal')offerTransfer(msg)
  if(hosted)$('profileForm').parentNode.querySelector('details.backup')?.remove()
+ if(hosted){
+  const pack=document.createElement('button')
+  pack.className='secondary';pack.textContent='Importar enunciados'
+  pack.onclick=questionImportPanel;msg.before(pack)
+ }
  name.value=state.profile?.name||''
  $('profileForm').onsubmit=async e=>{
   e.preventDefault();if(!name.value.trim())return
@@ -90,7 +96,9 @@ function accountBox(){
   const file=e.target.files[0];e.target.value='';if(!file)return
   try{
    if(file.size>48000000)throw Error('Elige una copia de EDa de menos de 48 MB.')
-   const archive=JSON.parse(await file.text()),result=await importProfile(archive)
+   const archive=JSON.parse(await file.text())
+   if(archive.format==='EDa-enunciados-v1')return await openQuestionPack(archive,msg)
+   const result=await importProfile(archive)
    if(!result.add){msg.textContent='No hay datos nuevos que incorporar.';return}
    if(!confirm('¿Añadir '+result.add+' campos? Se conservan '+result.kept+' existentes.'))return
    await importProfile(archive,true);msg.textContent='Copia incorporada. Comprueba el indicador de sincronización.'

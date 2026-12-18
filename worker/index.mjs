@@ -2,7 +2,7 @@
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
 const bad=(msg,status=400)=>response({error:msg},status)
 const jobId=/^[a-f0-9-]{36}$/
-const nameRe=/^(pomodoro|sessionTime|timings|classNotes|attachments|fireplace|profile|notes|playlist|clock|dark|place|view|vol|pen|player|opened|autotalk|(?:done|draft|level|answers|questions|fixed|daysDone|history|review|pending|trace|ink|backups)\.[0-9]{1,2}(?:[a-z]|-[a-z0-9]{1,10})?)$/
+const nameRe=/^(pomodoro|sessionTime|timings|classNotes|attachments|fireplace|fireMode|profile|notes|playlist|clock|dark|place|view|vol|pen|player|opened|autotalk|(?:done|draft|level|answers|questions|fixed|daysDone|history|review|pending|trace|ink|backups)\.[0-9]{1,2}(?:[a-z]|-[a-z0-9]{1,10})?)$/
 export default {async fetch(r,env){
  const url=new URL(r.url),p=decodeURIComponent(url.pathname),post=r.method==='POST',db=env.DB,now=Date.now()
  if(p==='/mcp'&&post){try{return await coach(r,env)}catch{return bad('Consulta no disponible',400)}}

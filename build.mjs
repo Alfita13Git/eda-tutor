@@ -5,6 +5,7 @@ for(const f of fs.readdirSync('dist')){
  const ext=f.split('.').pop(),type={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml'}[ext]
  if(type)pages['/'+f]=[type,read('dist/'+f)]
 }
+pages['/brasa.b64']=['text/plain',fs.readFileSync('dist/brasa.mp4','base64')]
 for(const f of fs.readdirSync('dist/material')){
  const type={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg'}[f.split('.').pop()]
  if(type)assets[f]=[createHash('sha256').update(fs.readFileSync('dist/material/'+f)).digest('hex'),type]

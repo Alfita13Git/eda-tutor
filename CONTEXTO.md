@@ -1,5 +1,15 @@
 # Contexto de desarrollo EDa
 
+## Enunciados, vídeo ligero y música · 18 de diciembre de 2026
+
+Versión de Cloudflare `2122708b-57f6-4cbc-a45d-32bf3d29e80c`. En el directorio superior, fuera de Git y del Worker, se creó `EDa-enunciados.json` con los 31 PNG de las 24 actividades, comprobados byte a byte, con dimensiones y referencias. Para generarlo de nuevo, ejecutar `node preparar-enunciados.mjs`. Usuario pendiente de seleccionar ese archivo una vez desde https://eda-cuaderno.eda-independiente.workers.dev/?enunciados=1 en su cuenta real. El paquete se guarda en Cloudflare en el espacio de la cuenta sin depender de Drive. No se transfirió material privado a ninguna cuenta de pruebas pública.
+
+La copia de progreso puede traer solo referencias. En la hoja abierta se actualiza la imagen al recibir los cambios de otro dispositivo sin sustituir el lienzo. Actualizar consulta el cuaderno y Buscar enunciado permite elegir una foto, buscar archivos, ver un PDF en la página citada o importar el paquete. La vinculación de una imagen desde la biblioteca necesita acceso al archivo. El paquete restaura referencias rotas y respeta las imágenes existentes. Un PNG de la galería también puede usarse como enunciado.
+
+La fogata ligera predeterminada es una animación original integrada de 6 segundos a 512 × 288 y 16 fps, H.264 sin audio y 230 955 bytes. Se regenera opcionalmente con `node crear-fogata.mjs` y FFmpeg. Sigue disponible la chimenea de YouTube. Solo audio usa el elemento de audio nativo para archivos propios o enlaces HTTPS directos de audio. YouTube y Spotify mantienen sus reproductores. No extraer pistas de YouTube.
+
+Pasaron npm run test:ui, npm run test:cloud y npm test. Se verificaron la reimportación y el aislamiento de las hojas en Worker de pruebas, el cambio de imagen sobre el mismo lienzo y el reproductor simulado. En producción, cuenta sintética, 21 recursos cotejados con la compilación, vídeo íntegro y apertura del importador en DOM simulado. Pendientes iPad real, subida personal y reproducción de Drive. El proceso local previo no se reinició, véase la nota anterior.
+
 ## Fogata y acceso a Drive · 18 de diciembre de 2026
 
 Cloudflare sirve la versión `a1e94a17-0c5a-489d-95a7-2418d140cc42`. Se cotejaron los ocho recursos web modificados con la compilación. El reproductor de fondo se conserva al cambiar de ejercicio y se pausa al ocultar la pestaña con la API disponible. Se quitaron filtros de desenfoque, el segundo dibujo de fuego mientras se ve el vídeo y las escrituras repetidas en los relojes. El sonido de leña se mezcla al crearlo. En una comparación de la revisión 556526c con la nueva mediante DOM y YouTube simulados, diez aperturas y cierres pasaron de 21 creaciones a una y 20 llamadas de reloj en reposo de 80 mutaciones a cero. No se midieron FPS, CPU o batería reales. Pasaron npm test, npm run test:ui y npm run test:cloud. El proceso local carga los recursos al arrancar. La política del entorno bloqueó su reinicio, así que la versión local actualizada se cargará al próximo arranque.

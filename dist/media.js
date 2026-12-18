@@ -83,15 +83,16 @@ function player(label){
  $('endMedia').onclick=()=>{resetYT();playingId='';dock.innerHTML='';dock.hidden=true;if(localUrl)URL.revokeObjectURL(localUrl);localUrl=''}
  toolsBox.close()
 }
-function playLocal(url,name){
+function playLocal(url,name,audioOnly=false){
  player(name)
  if(url.startsWith('blob:'))localUrl=url
- let video=document.createElement(/\.(wav|mp3|m4a)$/i.test(name)?'audio':'video');video.controls=true;video.playsInline=true;video.src=url;video.preload='metadata';$('screen').append(video)
+ let video=document.createElement(audioOnly||/\.(wav|mp3|m4a|ogg|flac|aac|opus)$/i.test(name)?'audio':'video');video.controls=true;video.playsInline=true;video.src=url;video.preload='metadata';$('screen').append(video)
  video.onerror=()=>{$('screen').insertAdjacentHTML('beforeend','<small>Formato no compatible. Prueba otro archivo.</small>')}
 }
 function ytInfo(input){
  try{
  const url=new URL(input),host=url.hostname.replace(/^(www\.|m\.|music\.)/,'')
+ if(url.protocol==='https:'&&!url.username&&!url.password&&/\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(url.pathname)&&!/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|spotify\.com)$/.test(host))return {audio:true,link:url.href}
  if(host==='open.spotify.com'&&url.protocol==='https:'){
   const match=url.pathname.match(/^\/(?:intl-[a-z]+\/)?(?:embed\/)?(track|playlist|album|episode|show|artist)\/([a-zA-Z0-9]{22})\/?$/)
   if(match){

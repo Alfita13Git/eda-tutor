@@ -8,7 +8,7 @@ function mountPaper(i){
  function page(j){
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
   const personal=accountScope!=='principal'
-  const source=personal&&state.attachments?.[k]
+  let source=personal&&state.attachments?.[k],refreshSource,attachImage,failed=false
   const key='ink.'+([15,16].includes(i)?14:i)+'-'+k
   box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
   '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
@@ -18,17 +18,59 @@ function mountPaper(i){
   '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
   if(personal){
    const image=box.querySelector('.pageInk img')
-   image.src=source?filePath(source):'hoja.svg'
-   image.alt=source?'Enunciado personal de '+source.path:'Hoja de trabajo personal'
    image.style.objectFit='contain'
-   box.querySelector('.ref strong').textContent=source?ref+' · '+source.path:'Referencia del plan · '+ref
    image.style.height='auto'
    image.style.aspectRatio=o.w+'/'+o.h
    const refLink=box.querySelector('.ref a')
-   refLink.outerHTML='<button class="link" id="addQuestion">'+(source?'Cambiar':'Añadir')+' enunciado</button><input id="questionImage" hidden type="file" accept="image/png,image/jpeg">'
-   $('addQuestion').onclick=()=>$('questionImage').click()
-   $('questionImage').onchange=async e=>{
-    const f=e.target.files[0],status=$('pngNote'),button=$('addQuestion')
+   refLink.outerHTML='<div class="questionButtons"><button class="link" id="refreshQuestion">Actualizar</button><button class="secondary" id="addQuestion">Buscar enunciado</button></div><input id="questionImage" hidden type="file" accept="image/png,image/jpeg">'
+   const input=$('questionImage'),button=$('addQuestion'),retry=$('refreshQuestion'),title=box.querySelector('.ref strong')
+   const status=document.createElement('div')
+   status.className='questionStatus';status.setAttribute('role','status')
+   box.querySelector('.ref').after(status)
+   const missing='Falta el enunciado. Busca una imagen en tu biblioteca o importa el paquete de exámenes.'
+   refreshSource=(force=false)=>{
+    if(!image.isConnected)return
+    const next=state.attachments?.[k]
+    if(!force&&source?.hash===next?.hash&&source?.path===next?.path&&!failed)return
+    source=next;failed=false
+    image.alt=source?'Enunciado de '+ref:'Hoja de trabajo personal'
+    title.textContent=source?ref+' · '+source.path:ref
+    status.textContent=source?'':missing
+    button.textContent=source?'Cambiar enunciado':'Buscar enunciado'
+    image.src=source?filePath(source):'hoja.svg'
+   }
+   async function recover(manual){
+    if(!button.isConnected||retry.disabled)return
+    retry.disabled=true
+    try{
+     if(manual)await syncNow()
+     if(!button.isConnected)return
+     if(hosted&&(!state.attachments?.[k]||failed)){
+      const prev=state.attachments?.[k]
+      const saved=await api('original?name='+encodeURIComponent(o.img))
+      if(!button.isConnected||state.attachments?.[k]!==prev)return
+      const hash=saved.custom||saved.original
+      if(hash&&hash!==prev?.hash)setQuestion(k,{hash,path:saved.custom?k+'.jpg':o.img})
+     }
+     if(manual&&button.isConnected){
+      refreshSource(true)
+      if(!source)questionPicker(k,ref,input)
+     }
+    }catch{if(button.isConnected)status.textContent='No se pudo consultar la cuenta. Reintenta o busca una imagen.'}
+    finally{retry.disabled=false}
+   }
+   image.onerror=()=>{
+    if(!source||!button.isConnected||failed)return
+    failed=true;status.textContent='La imagen no está disponible. Pulsa Actualizar o elige otro enunciado.'
+    image.src='hoja.svg'
+    if(hosted)recover(false)
+   }
+   refreshSource(true)
+   if(hosted&&!source)recover(false)
+   retry.onclick=()=>recover(true)
+   button.onclick=()=>questionPicker(k,ref,input)
+   input.onchange=()=>{const f=input.files[0];input.value='';attachImage(f)}
+   attachImage=async f=>{
     if(!f)return
     try{
      if(!/\.(png|jpe?g)$/i.test(f.name)||f.size>15000000)throw Error('Selecciona un PNG o JPG de hasta 15 MB.')
@@ -51,10 +93,9 @@ function mountPaper(i){
        if(!hash)throw Error('Recorta la pregunta y vuelve a intentarlo.')
       }else hash=(await storeFile(f,'EDa',status)).hash
      }finally{pic.close()}
-     state.attachments={...state.attachments,[k]:{hash,path:f.name}}
-     save()
-     if(button.isConnected)page(j)
-    }catch(error){button.disabled=false;button.textContent='Volver a intentar';status.textContent=error.message}
+     setQuestion(k,{hash,path:f.name})
+    }catch(error){button.textContent='Volver a intentar';status.textContent=error.message}
+    finally{button.disabled=false}
    }
   }
   const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
@@ -144,6 +185,7 @@ function mountPaper(i){
   $('redo').onclick=()=>{commitInk(key,strokes().concat(future.pop()));redraw()}
   $('clearInk').onclick=()=>{if(confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?')){future=strokes().slice().reverse();commitInk(key,[]);redraw()}}
   async function snapshot(send){
+   if(failed)throw Error('Actualiza el enunciado antes de guardar la hoja.')
    if(send&&!source&&!strokes().length)return ''
    try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
    const t=document.createElement('canvas')
@@ -180,6 +222,12 @@ function mountPaper(i){
     const allowed=i!==14||done(14)
     panel(imported?'Tu PNG':'Vista previa de la hoja','<p>'+h(ref)+'</p><div class="pngActions"><button class="secondary" id="exportIt">Guardar PNG</button>'+(navigator.canShare?'<button class="secondary" id="shareIt">Compartir o guardar</button>':'')+(allowed?'<button class="primary" id="analyzeIt">Analizar PNG con IA</button>':'')+'</div><small id="imageHint" role="status">'+(allowed?'El tutor recibirá esta imagen y la referencia de la pregunta.':'Entrega el simulacro antes de pedir la corrección.')+'</small><img id="proofPNG" alt="Vista previa del PNG que puedes guardar o enviar al tutor">')
     const pic=$('proofPNG');pic.src=data
+    if(imported&&attachImage){
+     const use=document.createElement('button')
+     use.className='secondary';use.textContent='Usar como enunciado'
+     use.onclick=()=>{toolsBox.close();attachImage(imported)}
+     $('exportIt').after(use)
+    }
     const handle=$('analyzeIt')
     if(handle)handle.disabled=true
     $('exportIt').onclick=()=>{download(data);$('imageHint').textContent=$('pngNote').textContent}
@@ -210,7 +258,9 @@ function mountPaper(i){
   $('pngView').onclick=()=>preview()
   $('attachPng').onclick=()=>$('pngFile').click()
   $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
-  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},caption:'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.',snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
+  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
+  currentPaper.refreshSource=refreshSource
+  Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
   toolsState();redraw();rememberPage(i,j);paintStatus()
  }
  page(state.place?.task===i&&list[state.place.sheet]?state.place.sheet:0)

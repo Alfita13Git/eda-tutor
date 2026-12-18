@@ -2,6 +2,16 @@
 
 ## PC e iPad
 
+### Enunciados y música
+
+En el PC puedes generar el paquete privado con `node preparar-enunciados.mjs`. Se crea `EDa-enunciados.json` en la carpeta superior al repositorio. Abre [Importar enunciados](https://eda-cuaderno.eda-independiente.workers.dev/?enunciados=1), selecciona el archivo y comprueba el correo antes de confirmar. La copia de progreso por sí sola puede contener referencias sin los archivos. Este paquete repone los recortes ausentes y conserva las imágenes accesibles.
+
+En cada hoja, **Actualizar** vuelve a consultar la cuenta. **Buscar enunciado** permite elegir una foto, buscar entre las imágenes de la biblioteca y abrir un PDF en la página de referencia. Elige **Usar en esta hoja** tras comprobar la vista previa. El selector de PDF abre el documento para consultarlo. Las imágenes guardadas en Drive requieren conservar el vínculo a ese Drive.
+
+En **Ambiente**, la fogata ligera usa el bucle integrado `dist/brasa.mp4`. La chimenea de YouTube sigue en el selector. El vídeo integrado se puede regenerar con `node crear-fogata.mjs` y FFmpeg. **Solo audio** acepta archivos propios y enlaces HTTPS de audio. Los enlaces se guardan en la cola de la cuenta, por lo que conviene utilizar direcciones públicas sin credenciales. YouTube y Spotify mantienen sus reproductores oficiales.
+
+### Acceso y sincronización
+
 Abre [EDa en la web](https://eda-cuaderno.eda-independiente.workers.dev/) y elige **Continuar con Google**. La primera vez se crea el cuaderno con tu perfil de Google. También puedes elegir **Registrarse** para usar correo y contraseña. El registro con contraseña aún carece de recuperación por correo.
 
 Si ya tenías una cuenta web de EDa con contraseña, entra con ella y abre **Ajustes → Cuenta de Google → Vincular cuenta de Google**. Elige la dirección que usas en EDa. Desde entonces podrás entrar con cualquiera de los dos métodos. El acceso a los archivos de Drive se autoriza por separado en **Biblioteca y archivos**.
