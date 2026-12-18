@@ -2,15 +2,34 @@
 async function refreshPlanTutor(){
  const info=await api('session')
  planTutor=info.tutor||null
+ if(hosted)connected=!!info.pcTutor?.online
  paintStatus()
+ return info.pcTutor
 }
 async function webTutor(){
  panel('Cuenta del tutor','<div id="planInfo" role="status">Comprobando acceso…</div>')
  const box=$('planInfo')
  try{
-  await refreshPlanTutor()
+  const pc=await refreshPlanTutor()
   if(!box.isConnected)return
   const manual='<p>En el ejercicio, pulsa «Preparar para ChatGPT». Comparte tu hoja y la consulta, y pega la respuesta en EDa para guardarla.</p>'
+  if(pc&&!planTutor?.available){
+   box.innerHTML='<h3>Tutor del PC · '+(pc.paused?'En pausa':pc.online?'Conectado':'Sin conexión')+'</h3>'+
+    '<p>'+(pc.paused?'Reanúdalo para recibir consultas desde este cuaderno.':pc.online?'Abre un ejercicio y pulsa «Corregir intento», «Una pista» o «Explícame». La respuesta aparecerá aquí, en tu cuaderno.':'Abre «Iniciar tutor EDa» en el PC. Déjalo conectado y sin suspender. La conexión puede tardar unos segundos.')+'</p>'+
+    '<div class="pngActions"><button class="secondary" id="togglePC">'+(pc.paused?'Reanudar tutor':'Pausar tutor')+'</button><button class="link" id="refreshPC">Actualizar</button></div><p role="status" id="pcNotice"></p>'+
+    '<details><summary>Privacidad y consumo</summary><p>Al pedir ayuda, tu PC recibe la consulta, el contexto reciente y la hoja visible con tus trazos. Codex utiliza la cuenta de ChatGPT vinculada en ese PC. Al pausar se cancelan las consultas pendientes.</p></details><details><summary>Usar ChatGPT manualmente</summary>'+manual+'</details>'
+   $('refreshPC').onclick=webTutor
+   $('togglePC').onclick=async e=>{
+    const btn=e.currentTarget,notice=$('pcNotice')
+    btn.disabled=true
+    try{
+     const r=await api('tutor-pc',{paused:!pc.paused})
+     connected=r.online;paintStatus()
+     if(box.isConnected)await webTutor()
+    }catch(err){btn.disabled=false;notice.textContent=err.message}
+   }
+   return
+  }
   if(!planTutor?.available){
    box.innerHTML='<h3>ChatGPT · modo manual</h3>'+manual+'<details><summary>¿Por qué no puedo vincular Plus?</summary><p>OpenAI debe habilitar el uso del plan para esta web. No necesitas una clave de API para el modo manual.</p><a href="https://developers.openai.com/siwc/token-sharing-open-source" target="_blank" rel="noopener noreferrer">Requisitos de OpenAI</a></details>'
    return

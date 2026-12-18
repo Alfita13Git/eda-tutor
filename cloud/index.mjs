@@ -1,5 +1,6 @@
 import {DurableObject} from 'cloudflare:workers'
 import {chatgpt,tutorStatus} from './chatgpt.mjs'
+import {fromPC,machine,pcOwner,pcStatus,studentPC,expirePC} from './tutor-pc.mjs'
 import {pages,schema,study,hashes} from './generated.mjs'
 import {driveRequest} from './drive.mjs'
 import {googleAvailable, googleStart, googleCallback} from './google.mjs'
@@ -20,6 +21,7 @@ const methods=['GET','POST','HEAD']
 async function route(req,env){
  const url=new URL(req.url),p=url.pathname,post=req.method==='POST',session=p==='/api/session'
  if(!methods.includes(req.method))return fail('Método no permitido.',405)
+ if(p==='/api/pc-relay')return fromPC(req,env)
  if(post&&(req.headers.get('Origin')!==url.origin||req.headers.get('X-EDA')!=='1'))return fail('Origen incorrecto.',403)
  if(post){
   const chunk=/^\/api\/drive\/[a-f0-9-]{36}$/.test(p)
@@ -93,6 +95,8 @@ export class Notebook extends DurableObject {
    }
   },batch:items=>ctx.storage.transactionSync(()=>items.map(item=>item.run()))}
  }
+ relay(body){return machine(this.ctx.storage,this.env,body)}
+ async alarm(){await expirePC(this.ctx.storage)}
  async fetch(req){
   const url=new URL(req.url),p=url.pathname,post=req.method==='POST'
   const auth=cookieParts(req),kv=this.kv,scope=req.headers.get('X-EDA-Account')
@@ -118,7 +122,9 @@ export class Notebook extends DurableObject {
   if(p==='/'||p==='/index.html')return signed?asset('/index.html',account.id):loginPage()
   if(p==='/api/session'&&!scope&&!signed)return json(anonymous(this.env))
   if(!signed||scope&&scope!==account.id||post&&!scope)return fail('Vuelve a iniciar sesión.',401)
-  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash,tutor:tutorStatus(this.env,kv)})
+  const withPC=pcOwner(account,this.env)
+  if(p==='/api/session')return json({local:false,registered:true,signedIn:true,email:account.email,drive:!!kv.get('google'),driveLink:kv.get('google')?.link,configured:googleAvailable(this.env),googleAvailable:googleAvailable(this.env),googleLinked:!!account.googleSub,hasPassword:!!account.hash,tutor:tutorStatus(this.env,kv),pcTutor:withPC?pcStatus(this.ctx.storage):undefined})
+  if(withPC&&['/api/tutor-pc','/api/submit','/api/result','/api/cancel'].includes(p))return studentPC(req,this.ctx.storage)
   if(p==='/api/chatgpt'||p==='/oauth/chatgpt')return chatgpt(req,this.env,kv,sid,this.tutorRequest)
   if(p==='/api/original'&&!post){
    const name=url.searchParams.get('name')
@@ -160,7 +166,7 @@ export class Notebook extends DurableObject {
   if(!['/api/sync','/api/log','/api/packet','/api/feedback','/api/lastpacket'].includes(p))return fail('Ruta no disponible.',404)
   // El PNG de la consulta manual ya está en el navegador. Solo persistimos
   // el intento y la respuesta. Los trazos originales viajan por /api/sync.
-  return study(req,{DB:this.DB,BUCKET:{put:async()=>{}}})
+  return study(req,{DB:this.DB,BUCKET:{put:async()=>{}},pcOnline:withPC&&pcStatus(this.ctx.storage).online})
  }
  async credentials(b,old,sid){
   const kv=this.kv,account=kv.get('account'),now=Date.now()

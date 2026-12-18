@@ -10,7 +10,7 @@ const googleLinkFeedback={
  conflict:'Esta cuenta de Google ya está vinculada a otro cuaderno.'
 }
 if(hosted){
- sessionInfo.then(info=>{planTutor=info.tutor||null;paintStatus()})
+ sessionInfo.then(info=>{planTutor=info.tutor||null;if(info.pcTutor)connected=info.pcTutor.online;paintStatus()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlanTutor().catch(()=>{})})
  const currentUrl=new URL(location.href)
  const tutorResult=currentUrl.searchParams.get('tutor')

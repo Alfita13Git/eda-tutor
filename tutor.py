@@ -16,13 +16,13 @@ def authenv():
     return args,cli
 def tutor(req):
     i=req.get('id')
-    if type(i)!=int or not 0<=i<=25:raise ValueError('Ejercicio desconocido.')
+    if type(i)!=int or not (0<=i<=25 or 32<=i<=52):raise ValueError('Ejercicio desconocido.')
     prompt=str(req.get('query','')).strip()
     if not prompt or len(prompt)>16000:raise ValueError('Revisa la longitud del intento.')
     args,cli=authenv()
     extra=''
     cmd=cli+['exec','--ignore-user-config','--ephemeral','--skip-git-repo-check','--sandbox','read-only','--color','never','--disable','shell_tool','--disable','apps','--disable','plugins','-c','web_search="disabled"','-c','model_reasoning_effort="low"','-c','approval_policy="never"']
-    pics=json.loads((BASE/'indices.json').read_text())[i] if os.environ.get('EDA_PRIVATE_MATERIALS')=='1' else []
+    pics=json.loads((BASE/'indices.json').read_text())[i] if i<26 and os.environ.get('EDA_PRIVATE_MATERIALS')=='1' else []
     for pic in pics:
         cmd+=['-i',str(WWW/'material'/pic)]
     drawing=req.get('_drawing')
@@ -32,7 +32,7 @@ def tutor(req):
     rules+=' Recibes primero '+str(len(pics))+' recortes literales del examen, en orden. '+('La última imagen adicional es el trabajo manuscrito del alumno, con su enunciado arriba y papel adicional debajo. Lee las anotaciones, comprueba los trazos y el texto. No inventes lo ilegible.' if drawing else 'No hay manuscrito adicional.')+' Usa la petición más reciente. Al corregir, termina con [AVANZAR] si todo lo solicitado está bien o [REINTENTAR] si falta algo.'
     rules+="""
 Enfoque académico y práctico. Distingue la regla formal, su aplicación y la comprobación en papel. Si se pide explicación, usa un ejemplo mínimo diferente del examen y una representación visual breve. Los bloques visuales compatibles son líneas independientes [[cola|a|b|c]], [[pila|a|b|c]] (cima al final), [[lista|a|b|c]], [[camino|A|B|C]] o una tabla Markdown de hasta 5 columnas. Para árboles usa un dibujo de texto entre tres acentos graves. Si hay manuscrito, di primero qué parte concreta has leído. Si es ambiguo pregunta, no inventes. En conversación responde a la pregunta más reciente, aprovecha el historial sin repetir el enunciado y deja una sola pregunta corta para continuar. Cuando haya código respeta la plantilla de la asignatura. En la primera traza, si se aporta un paso parcial revisa ese paso sin revelar las demás vueltas ni la opción correcta. No uses los ejercicios conocidos de los días 2 y 3. No muestres etiquetas de avance en las explicaciones."""
-    if not pics:rules+=' Usa únicamente el enunciado facilitado por el alumno. Si falta, pídeselo antes de resolver.'
+    if not pics:rules+=' Usa únicamente el enunciado de la imagen o el texto facilitado por el alumno. Si falta, pídeselo antes de resolver.'
     res=subprocess.run(cmd,input=rules+'\n\n'+prompt+'\nMaterial de referencia para ti, no lo reproduzcas completo:\n'+extra,timeout=155,**args)
     if res.returncode or not res.stdout.strip():
         if 'limit' in res.stderr.lower() or 'quota' in res.stderr.lower():raise ValueError('Codex indica un límite de uso. Conserva el intento para retomarlo.')

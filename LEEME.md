@@ -2,9 +2,17 @@
 
 ## PC e iPad
 
+### Tutor privado del PC para la web
+
+En Windows abre **Iniciar tutor EDa.pyw** y deja el PC conectado y sin suspender. No hace falta abrir el cuaderno local ni dejar Chrome abierto en el PC. En el iPad o el PC usa [EDa en Cloudflare](https://eda-cuaderno.eda-independiente.workers.dev/) con la cuenta de Google vinculada al cuaderno autorizado. En **Ajustes → Cuenta del tutor · ChatGPT** comprueba que aparezca «Conectado». Abre la hoja y pulsa **Corregir intento**, **Una pista** o **Explícame**. Puedes seguir preguntando, pedir la solución o cancelar. Con el PC apagado puedes usar el envío manual a ChatGPT.
+
+**Pausar tutor** cancela la cola y bloquea consultas desde todos los dispositivos del cuaderno. **Reanudar tutor** requiere que el proceso siga abierto. **Detener tutor EDa.pyw** termina el proceso en Windows. Después de reiniciar Windows hay que abrir el iniciador otra vez. El tutor usa una sesión de Codex separada de la de desarrollo. Requiere una suscripción válida y cuota disponible. Cancelar no devuelve cuota ya utilizada.
+
+Solo el cuaderno verificado que coincide con la configuración privada del Worker puede usar este PC. La web entrega por HTTPS la petición, el contexto reciente y la hoja visible, o el audio solicitado. El proceso de Windows no abre puertos de entrada. La cola borra el contenido de entrada al recogerlo y los resultados temporales caducan a los cinco minutos. El historial de estudio se guarda aparte. La credencial del enlace está protegida con DPAPI para el usuario de Windows. La sesión de Codex permanece en el PC y se valida sin transferirla a Cloudflare. No se debe compartir la carpeta local del tutor.
+
 ### Cuenta del tutor y pizarra
 
-Entra con tu cuenta de EDa y abre **Ajustes → Cuenta del tutor · ChatGPT**. La sesión de Google, Drive y la cuenta del tutor son independientes. Mientras la web esté pendiente de autorización, usa **Preparar para ChatGPT → Compartir hoja y consulta** en dispositivos compatibles. Si ChatGPT no aparece en el menú o no recibe el texto, guarda el PNG y copia la consulta. Pega la respuesta en la ficha para sincronizarla. Este modo funciona con el PC apagado.
+Entra con tu cuenta de EDa y abre **Ajustes → Cuenta del tutor · ChatGPT**. La sesión de Google, Drive y la cuenta del tutor son independientes. Si no está disponible el tutor del PC, usa **Preparar para ChatGPT → Compartir hoja y consulta** en dispositivos compatibles. Si ChatGPT no aparece en el menú o no recibe el texto, guarda el PNG y copia la consulta. Pega la respuesta en la ficha para sincronizarla. Este modo funciona con el PC apagado.
 
 Con la mano activada, desplaza la hoja con los dedos y escribe con el Apple Pencil. Desactiva la mano para dibujar o borrar también con el dedo. La flecha junto al lápiz permite elegir **Solo Apple Pencil** o **Apple Pencil y dedo**. La selección se mantiene al cambiar de ejercicio en la pestaña. Al recargar se vuelve al desplazamiento con los dedos. El ratón sigue la herramienta seleccionada.
 

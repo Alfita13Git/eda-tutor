@@ -533,6 +533,29 @@ if(target==='local'){
  cloud.$('toolsBox').close()
  cloud.w.fetch=previousFetch
  console.log('Tutor web simulado · compartir, vincular, cambiar, corregir, cancelar y desvincular sin perder el historial OK')
+ let pcPaused=false,pcTask,pcDone=false
+ cloud.w.fetch=async (url,opt)=>{
+  if(url==='/api/session')return Response.json({pcTutor:{online:!pcPaused,paused:pcPaused}})
+  if(url==='/api/tutor-pc'){pcPaused=JSON.parse(opt.body).paused;return Response.json({online:!pcPaused,paused:pcPaused})}
+  if(url==='/api/submit'){pcTask=JSON.parse(opt.body);return Response.json({accepted:true})}
+  if(url.startsWith('/api/result?id='))return Response.json(pcDone?{status:'done',answer:'El primero en entrar sale primero. [AVANZAR]'}:{status:'running'})
+  return previousFetch(url,opt)
+ }
+ await cloud.run('webTutor()')
+ assert.match(cloud.$('planInfo').textContent,/Tutor del PC · Conectado/)
+ cloud.$('togglePC').click();await now()
+ assert(pcPaused);assert.match(cloud.$('planInfo').textContent,/En pausa/)
+ cloud.$('togglePC').click();await now()
+ assert(!pcPaused)
+ cloud.$('toolsBox').close()
+ await cloud.run("ask(0,'Corrige el PNG',"+JSON.stringify(png)+")")
+ assert.equal(pcTask.image,png)
+ await now();pcDone=true;await cloud.run('pollTutor()')
+ assert(cloud.run('state.history[0].at(-1).advance'))
+ assert.match(cloud.$('feedback').textContent,/primero en entrar/)
+ assert.equal(cloud.run('state.pending[0]'),undefined)
+ cloud.w.fetch=previousFetch
+ console.log('Tutor del PC en interfaz web · activar, pausar, procesar PNG y mostrar respuesta en el mismo ejercicio OK')
  const originalProgress=$('count').textContent
  run('modal.close();tab=4;render()')
  assert.equal(d.querySelectorAll('.practiceRow').length,21)

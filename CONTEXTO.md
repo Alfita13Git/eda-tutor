@@ -1,5 +1,13 @@
 # Contexto de desarrollo EDa
 
+## Tutor de la web a través del PC · 19 de diciembre de 2026
+
+Publicada la versión `eeb06dfb-d8c1-4a54-933f-98c2f84bd437`. Con autorización del usuario se recuperaron los botones de tutor en el sitio independiente desde el iPad o el PC. El cuaderno verificado que ya recibía los recortes dispone de una cola privada para su PC. Se verificó la identidad y el plan Plus mediante account/read en una sesión independiente del Codex de desarrollo. Se usó el acceso oficial en el PC sin copiar la sesión de ChatGPT a la web. El registro del cliente alojado de OpenAI sigue desactivado. La solución privada usa el ordenador encendido y conectado. No se modificó DuoStudy.
+
+El proceso de Windows se inició y confirmó conexión real al Worker. Ver instrucciones de inicio, pausa y parada en LEEME.md. Tras reiniciar Windows se abre manualmente Iniciar tutor EDa.pyw. Los datos del enlace están en el directorio privado tutor-web de EDaIndependiente bajo LOCALAPPDATA, fuera de Git. La configuración EDA_PC del Worker contiene identificador de cuaderno y huella de la clave. El proceso comprueba la identidad de Codex al arrancar y cada cinco minutos. Debe mantenerse el User-Agent propio del cliente por la regla de Cloudflare que denegó el cliente Python genérico con error 1010. No iniciar un segundo proceso con otra cuenta, ni sustituir la configuración de Google.
+
+Pasaron npm run test:ui, npm run test:cloud y npm test. Se verificó una corrección real de una cola FIFO con PNG sintético en el PC y se comprobó la comunicación del proceso con Cloudflare. Las pruebas simuladas cubrieron las tres acciones, aislamiento, pausa, cancelación, dos sesiones, entrega única, respuesta e historial. En producción se cotejaron 22 recursos y se verificó la denegación del tutor y los recortes a otra cuenta. No se envió un ejercicio usando la sesión personal de la web. Falta la comprobación física en el iPad.
+
 ## Mano para desplazar y lápiz para dibujar · 18 de diciembre de 2026
 
 Cloudflare sirve `4ba6c7fc-6d6b-4778-a42d-43f51fe33f3d`. La mano abierta seleccionada indica que los dedos desplazan la hoja y permiten ampliar. El Apple Pencil sigue escribiendo o borrando. Con la mano desactivada, el dedo también usa la herramienta elegida. El selector junto al lápiz permite elegir el mismo ajuste. Se mantiene entre ejercicios de una pestaña hasta recargar y no se sincroniza entre dispositivos para evitar cambiar el modo táctil desde otro equipo. Sustituye la interpretación anterior de la mano.

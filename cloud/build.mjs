@@ -14,8 +14,8 @@ const schema=fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort().map(
 const coach=read('worker/coach.mjs')
 const shared=coach.slice(coach.indexOf('async function packet('),coach.indexOf('async function coach('))+coach.slice(coach.indexOf('function taskName('))
 const core=read('worker/index.mjs')
-const routes=core.slice(core.indexOf(' try{\n let b={}'),core.indexOf(" if(p==='/api/submit'"))
-if(!routes.includes('/api/sync'))throw Error('Revisar el adaptador de sincronización')
+const routes=core.slice(core.indexOf(' try{\n let b={}'),core.indexOf(" if(p==='/api/submit'")).replace('online:now-await health()<65000','online:env.pcOnline')
+if(!routes.includes('/api/sync')||!routes.includes('online:env.pcOnline'))throw Error('Revisar el adaptador de sincronización')
 const hashes=Object.fromEntries(fs.readdirSync('dist/material').filter(name=>name.endsWith('.png')).map(name=>[name,createHash('sha256').update(fs.readFileSync('dist/material/'+name)).digest('hex')]))
 for(const [name,hash] of Object.entries(JSON.parse(read('cloud/banco-hashes.json')))){
  if(hashes[name]&&hashes[name]!==hash)throw Error('Revisa la fuente de '+name)

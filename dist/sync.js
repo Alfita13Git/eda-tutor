@@ -200,14 +200,20 @@ async function ask(i,mode,png=null,chat=''){
    }else notify('ChatGPT ha respondido en '+tasks[i][4])
    return
   }
+  if(hosted&&!connected&&(await sessionInfo).pcTutor){
+   const pc=await api('tutor-pc')
+   connected=pc.online;paintStatus()
+   if(info.cancelled)return
+  }
   if(!connected){await chatBridge(i,mode,chat,png||'');return}
+  if(hosted&&!image)throw Error('Actualiza el enunciado o adjunta una hoja antes de pedir ayuda.')
   await api('submit',{key:info.key,id:i,action,query:request,image})
-  if(info.cancelled)return
+  if(info.cancelled){await api('cancel',{id:info.key});return}
   state.pending[i]=info;if(chat)delete state.draft[i];save();if(chat&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
  }catch(e){
   if(info.cancelled)return
   if(info.controller&&[403,409].includes(e.status))refreshPlanTutor().catch(()=>{})
-  if(!info.controller&&e.status===503&&active===i){await chatBridge(i,mode,chat,png||'');return}
+  if(!info.controller&&e.status===503&&active===i){connected=false;paintStatus();await chatBridge(i,mode,chat,png||'');return}
   state.feedback[i]=e.message||'No se pudo enviar la consulta.'
   if(active===i&&chat)speechStatus(state.feedback[i])
  }

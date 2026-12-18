@@ -50,7 +50,8 @@ const app = new Miniflare(convertV4MiniflareOptions({
   modules: await workerModules(config.main),
   compatibilityDate: config.compatibility_date,
   kvNamespaces: ['PRIVATE_SHEETS'],
-  bindings: {GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret},
+  bindings: {GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret,
+    EDA_PC:createHash('sha256').update('eda-v1:alice@example.invalid').digest('hex')+':'+createHash('sha256').update('c'.repeat(64)).digest('hex')},
   durableObjects: Object.fromEntries(config.durable_objects.bindings.map(binding => [
     binding.name,
     {className: binding.class_name, useSQLite: true}
@@ -191,6 +192,52 @@ try {
   const password = crypto.randomUUID()
   await bob.request('/api/session', {body: {action: 'register', name: 'Bob', email: bobEmail, password}})
   const bobScope = await bob.identity()
+  async function relay(body,status=200,headers={}){
+    const text=JSON.stringify(body)
+    const r=await app.dispatchFetch(base+'/api/pc-relay',{method:'POST',headers:{Authorization:'Bearer '+'c'.repeat(64),'Content-Type':'application/json','Content-Length':String(Buffer.byteLength(text)),...headers},body:text})
+    assert.equal(r.status,status)
+    return r.json()
+  }
+  const paper='data:image/png;base64,'+readFileSync('dist/material/alternar.png').toString('base64')
+  const job={key:crypto.randomUUID(),id:32,query:'Revisa mi traza.',image:paper,action:'Corregir',extra:'ignore'}
+  await relay({action:'next'},403,{Authorization:'Bearer '+'b'.repeat(64)})
+  await relay({action:'next'},403,{Origin:base})
+  await alice.request('/api/submit',{body:job,status:503})
+  await alice.request('/api/claim',{body:{},status:404})
+  assert.equal((await relay({action:'next'})).status,'idle')
+  assert.equal((await returning.request('/api/sync')).data.online,true)
+  assert.equal((await bob.request('/api/sync')).data.online,false)
+  await bob.request('/api/submit',{body:job,status:404})
+  await alice.request('/api/submit',{body:{...job,image:'file://secret'},status:400})
+  await alice.request('/api/submit',{body:{...job,id:31},status:400})
+  await alice.request('/api/submit',{body:job})
+  await alice.request('/api/submit',{body:job})
+  const claimed=await relay({action:'next'})
+  assert.equal(claimed.id,job.key)
+  assert.equal(claimed.request.image,paper)
+  assert.equal(claimed.request.extra,undefined)
+  assert.equal((await relay({action:'next'})).status,'idle')
+  const result='/api/result?id='+job.key
+  await bob.request(result,{status:404})
+  assert.equal((await returning.request(result)).data.status,'running')
+  assert.equal((await relay({action:'answer',id:job.key,answer:'Mira la cabeza de la cola.'})).status,'saved')
+  assert.equal((await returning.request(result)).data.answer,'Mira la cabeza de la cola.')
+  assert.equal((await relay({action:'answer',id:job.key,answer:'Otra vez'})).status,'discarded')
+  for(const action of ['Pista','Explicar']){
+    const key=crypto.randomUUID()
+    await returning.request('/api/submit',{body:{...job,key,action}})
+    assert.equal((await relay({action:'next'})).request.action,action)
+    await alice.request('/api/cancel',{body:{id:key}})
+    assert.equal((await relay({action:'busy',id:key})).status,'cancelled')
+    assert.equal((await relay({action:'answer',id:key,answer:'Tarde'})).status,'discarded')
+  }
+  await alice.request('/api/tutor-pc',{body:{paused:true}})
+  assert.equal((await relay({action:'next'})).status,'paused')
+  assert.equal((await returning.request('/api/sync')).data.online,false)
+  await returning.request('/api/tutor-pc',{body:{paused:false}})
+  assert.equal((await relay({action:'next'})).status,'idle')
+  assert.equal((await relay({action:'stop'})).status,'stopped')
+  console.log('Tutor PC · solo cuenta verificada, dos dispositivos, entrega única, PNG, pistas, cancelación, pausa y aislamiento OK')
   const sheetsKV=await app.getKVNamespace('PRIVATE_SHEETS')
   const crop=readFileSync('dist/material/alternar.png')
   const cropHash=createHash('sha256').update(crop).digest('hex')
