@@ -1,0 +1,23 @@
+[
+["xprior","Prio23",1,"C1 · A",113,540,1,13,"Coste de una cola con prioridad","Analiza el coste del algoritmo con la lista ordenada. Después compara los costes que pide el apartado b.","Prioridad,RAM,Árboles"],
+["xstack","Ext19",1,"C2",375,797,0,6,"Compara dos pilas","Anota el contenido de cada pila tras cada bucle y escribe los cinco valores impresos.","Pilas"],
+["xqueue","Ext19",2,"C3",45,353,0,7,"Rota una cola de letras","Traza las dos llamadas y las ocho rotaciones. Escribe la cola desde la cabeza.","Colas"],
+["xlist","Ext19",3,"C6",411,793,0,7,"Lista e iterador en Java","Distingue el valor que entrega el iterador del índice que recibe get. Escribe la salida.","Listas"],
+["xcompare","Ext19",3,"C5",45,409,0,8,"Compara una pila con una lista","Empareja cada extracción con su posición de la lista y calcula el resultado del método.","Pilas,Listas"],
+["xbin","Ord25",2,"C2",29,168,0,14,"Convierte a binario con una pila","Programa el método y pruébalo con los ejemplos del examen, incluido el cero.","Pilas,Java"],
+["xthree","Ord25",3,"C3",320,785,0,8,"Traza tres colas","Registra las tres colas al final de cada vuelta y comprueba cuándo termina el bucle.","Colas"],
+["xmy","Ord24",1,"C1 · B",143,796,0,15,"Implementa una pila usando una cola","Completa la clase y comprueba el orden tras dos inserciones y una extracción.","Pilas,Colas,Java"],
+["xloop","Ext19",1,"C1",206,375,2,5,"Reconoce un bucle lineal","Cuenta las ejecuciones del cuerpo en cada alternativa y justifica tu elección.","RAM"],
+["xram","Ord21",1,"C1 · A",140,382,2,12,"Cuenta operaciones en una matriz","Anota las operaciones por línea y distingue los casos que pide el enunciado.","RAM"],
+["xg23","Ord23",2,"C3 · B",47,300,3,7,"Dos recorridos desde A","Resuelve BFS y DFS por separado y respeta el criterio de desempate del dibujo.","Grafos"],
+["xg19","Ext19",4,"C7 y C8",44,402,3,10,"Completa el grafo y recórrelo","Construye un grafo que cumpla C7. Después resuelve la traza de C8 sin reutilizar el dibujo anterior.","Grafos"],
+["xprop","Ord21",1,"C2 · A",382,501,4,8,"Propiedades de un árbol propio","Justifica cada relación entre hojas, nodos internos y altura. Dibuja un caso mínimo para comprobarla.","Árboles"],
+["xavl","Ord21",1,"C3 · A",501,801,4,12,"Borra el 42 en un AVL","Anota los factores de equilibrio, elimina el nodo y dibuja cada corrección necesaria.","Árboles"],
+["xpost","Prio23",1,"C2 · A",540,650,4,12,"Reconstruye un AVL desde postorden","Dibuja el árbol de partida y resuelve las operaciones en el orden indicado. Comprueba el postorden final.","Árboles"],
+["xheight","Ord24",2,"C2 · B",31,114,4,4,"Altura y número de nodos","Razona qué se deduce de la altura y de la definición de árbol propio. Justifica tu elección.","Árboles"],
+["xbst","BST22",1,"P2",128,445,6,20,"Valida un BST en Java","Escribe el método solicitado y prueba un árbol con una infracción varios niveles por debajo de la raíz.","Árboles,Java"],
+["xdesc","Desc22",1,"P2",127,794,6,23,"Anota los descendientes","Traza el ejemplo y programa la actualización de los nodos respetando los tipos suministrados.","Árboles,Java"],
+["xvalid","AVL21",1,"P2",167,797,6,20,"Comprueba si un árbol es AVL","Completa el método con la interfaz y el auxiliar que proporciona el examen. Comprueba también un fallo interno.","Árboles,Java"],
+["xpin","Pin23",1,"P1",133,801,5,30,"Programa un recorrido de pinball","Consulta las dos hojas. Encuentra un recorrido válido y muestra el camino y la puntuación que pide el examen.","Grafos,Java",[2,35,643]],
+["xcontact","Red24",1,"P1",125,801,5,30,"Cadena de contactos en un grafo","Lee las dos hojas. Programa el método y comprueba las condiciones de paso y el caso sin conexión.","Grafos,Java",[2,33,388]]
+]

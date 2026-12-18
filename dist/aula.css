@@ -6,6 +6,20 @@ button:disabled{opacity:.52;cursor:default}
 button:not(:disabled){transition:background-color .15s,color .15s,box-shadow .15s}
 .wrap.head{gap:30px}
 #nav button{white-space:nowrap;min-height:44px}
+#nav{min-width:0;overflow-x:auto}
+.practice{margin-top:22px}
+.practice .practiceTags{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
+.practice .practiceTags button{min-height:40px}
+.practiceOptions{margin:18px 0 12px;gap:12px;flex-wrap:wrap}
+.practiceOptions select{color:inherit;background:var(--paper);font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px}
+.practiceRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;padding:16px;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin:8px 0;white-space:normal}
+.practiceRow:is(:hover,:focus-visible){border-color:var(--action);background:var(--soft)}
+.practiceRow small{display:block;color:var(--muted);font-weight:400;margin-top:5px;line-height:1.35}
+.practiceTime{text-align:right;font-size:.88rem;white-space:nowrap}
+#anotherExercise{white-space:nowrap}
+@media(max-width:600px){.practiceRow{gap:9px;padding:12px;grid-template-columns:minmax(0,1fr) auto}.practiceRow .tile{display:none}.practice .boxTitle{flex-wrap:wrap}.practiceOptions select{font-size:16px}}
+body[data-tab="4"] :is(.meterLabel,.banner .track){display:none}
+body[data-tab="4"] .banner{padding-block:20px}
 .controls .personal{padding:4px 5px 4px 12px;gap:12px;border:1px solid var(--line);border-radius:24px;color:inherit;background:var(--paper)}
 #avatar{display:grid;place-items:center;background:var(--soft);color:var(--action);border-radius:50%;width:34px;height:34px;font-size:.81rem}
 .banner{margin:22px 0 16px;padding:24px 32px}

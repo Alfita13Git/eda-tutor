@@ -7,7 +7,7 @@ function setQuestion(key,item){
 }
 async function importQuestions(images,status){
  if(!hosted)throw Error('Abre tu cuenta de la web para importar los enunciados.')
- const keys=[...new Set(sheets.flat())]
+ const keys=[...new Set(sheets.slice(0,26).flat())]
  if(!images||typeof images!=='object'||!keys.every(key=>typeof images[key]==='string'&&images[key].length<=550000&&images[key].startsWith('iVBORw0KGgo')))throw Error('Elige el paquete completo EDa-enunciados.json.')
  await syncNow()
  let added=0,kept=0
@@ -66,6 +66,7 @@ function questionPicker(key,ref,input){
  const o=originals[key]
  panel('Buscar enunciado','<p>'+h(ref)+'</p><div class="pngActions"><button class="primary" id="pickPhoto">Elegir imagen</button>'+(hosted?'<button class="secondary" id="pickPack">Importar 31 enunciados</button><input id="packFile" type="file" accept=".json,application/json" hidden>':'')+'</div><p id="packNote" role="status"></p><div class="boxTitle"><h3>Mi biblioteca</h3><button class="link" id="queryAgain">Actualizar</button></div><input type="search" id="findPhoto" aria-label="Buscar imagen o PDF" placeholder="Nombre, asignatura o examen"><p class="muted" role="status" id="foundPhotos"></p><div id="photoList"></div>')
  const note=$('packNote'),pick=$('pickPhoto'),pack=$('pickPack'),search=$('findPhoto'),list=$('photoList'),again=$('queryAgain'),found=$('foundPhotos')
+ if(pack&&!sheets.slice(0,26).flat().includes(key))pack.hidden=true
  pick.onclick=()=>{toolsBox.close();input.click()}
  if(pack)bindQuestionPack(pack,$('packFile'),note,[pick,list])
  let files=[]
@@ -145,7 +146,7 @@ function offerTransfer(status){
     const archive=await accountBackup(),images={}
     delete archive.data.attachments
     delete archive.log
-    const keys=[...new Set(sheets.flat())]
+    const keys=[...new Set(sheets.slice(0,26).flat())]
     for(const key of keys){
      const name=originals[key].img
      const r=await fetch('/material/'+name,{headers:{'X-EDA-Account':accountScope}})

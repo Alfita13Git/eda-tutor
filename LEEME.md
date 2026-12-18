@@ -4,6 +4,12 @@
 
 ### Enunciados y música
 
+En [Practicar](https://eda-cuaderno.eda-independiente.workers.dev/?practica=1) puedes elegir tema, estado y ejercicio. Las 21 actividades adicionales tienen su propio progreso. **Otro similar** selecciona ejercicios del banco relacionados con la hoja abierta. Se conservan el intento y los trazos al cambiar, y si el reloj estaba en marcha se pausa. El simulacro mantiene ocultas las ayudas hasta la entrega.
+
+Al abrir una hoja se comprueba si hay una imagen guardada. Si falta, la web busca automáticamente el recorte asignado a la cuenta verificada con Google. Los recortes privados se sirven desde el espacio de esa cuenta, nunca desde una ruta pública. Si utilizas contraseña, vincula Google en Ajustes con el mismo correo. El paquete del plan sigue siendo opcional.
+
+Para regenerar localmente los recortes adicionales ejecuta `python preparar-banco.py` desde el proyecto con PyMuPDF y Pillow y las fuentes de la carpeta de exámenes. Se utilizan las coordenadas y etiquetas de `banco.json`. Los PNG adicionales quedan fuera de Git, y la compilación web utiliza sus huellas verificables en `cloud/banco-hashes.json`. Las claves de las actividades son permanentes. Añade filas al final para conservar el histórico.
+
 En el PC puedes generar el paquete privado con `node preparar-enunciados.mjs`. Se crea `EDa-enunciados.json` en la carpeta superior al repositorio. Abre [Importar enunciados](https://eda-cuaderno.eda-independiente.workers.dev/?enunciados=1), selecciona el archivo y comprueba el correo antes de confirmar. La copia de progreso por sí sola puede contener referencias sin los archivos. Este paquete repone los recortes ausentes y conserva las imágenes accesibles.
 
 En cada hoja, **Actualizar** vuelve a consultar la cuenta. **Buscar enunciado** permite elegir una foto, buscar entre las imágenes de la biblioteca y abrir un PDF en la página de referencia. Elige **Usar en esta hoja** tras comprobar la vista previa. El selector de PDF abre el documento para consultarlo. Las imágenes guardadas en Drive requieren conservar el vínculo a ese Drive.

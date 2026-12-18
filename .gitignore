@@ -1,4 +1,5 @@
 dist/server/
+dist/material/x*.png
 .wrangler/
 .dev.vars*
 cloud/generated.mjs

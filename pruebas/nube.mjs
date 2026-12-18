@@ -67,7 +67,14 @@ try{
  assert.deepEqual(await b.call('/api/lastpacket'),{})
  assert.equal((await other.call('/api/feedback',{id,answer:'Respuesta de prueba'})).saved,true)
  assert.equal((await a.call('/api/sync?since=4')).rows[0].name,'history.31')
- if(!live)await (await import('./traslado.mjs')).testTransfer(a,other,b)
+ if(!live){
+  await (await import('./traslado.mjs')).testTransfer(a,other,b)
+  const extra={task:32,id:crypto.randomUUID(),label:'Prioridad',prompt:'Ensayo',image:'data:image/png;base64,'+fs.readFileSync('pruebas/hoja.png','base64')}
+  await a.call('/api/packet',extra)
+  await other.call('/api/feedback',{id:extra.id,answer:'Respuesta de práctica'})
+  await a.call('/api/packet',{...extra,task:30,id:crypto.randomUUID()},400)
+  assert.ok((await a.call('/api/log')).rows.some(row=>row.task==='Coste de una cola con prioridad'))
+ }
  await a.call('/api/session',{action:'password',password:a.password,nextPassword:crypto.randomUUID()})
  await other.call('/api/sync',null,401)
  assert.equal((await a.call('/api/session')).signedIn,true)

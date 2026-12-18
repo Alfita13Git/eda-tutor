@@ -122,7 +122,9 @@ export class Notebook extends DurableObject {
    if(!Object.hasOwn(hashes,name))return fail('Hoja desconocida.',404)
    const custom=this.ctx.storage.sql.exec('SELECT hash FROM questions WHERE name=?',name).toArray()[0]
    const hash=hashes[name]
-   return json({custom:custom?.hash,original:kv.get('original:'+hash)?hash:null})
+   const local=kv.get('original:'+hash)
+   const supplied=!local&&await this.privateSheet(account,hash,true)
+   return json({custom:custom?.hash,original:local||supplied?hash:null})
   }
   if(p==='/api/original'&&post){
    const {name,data,custom}=await req.json()
@@ -145,7 +147,7 @@ export class Notebook extends DurableObject {
    const custom=this.ctx.storage.sql.exec('SELECT image FROM questions WHERE hash=? LIMIT 1',hash).toArray()[0]
    if(custom)return new Response(custom.image,{headers:{'Content-Type':'image/jpeg'}})
    if(Object.values(hashes).includes(hash)){
-    const bytes=kv.get('original:'+hash)
+    const bytes=kv.get('original:'+hash)||await this.privateSheet(account,hash,false)
     if(!bytes)return fail('No se ha importado esta hoja.',404)
     return new Response(bytes,{headers:{'Content-Type':'image/png'}})
    }
@@ -194,6 +196,18 @@ export class Notebook extends DurableObject {
    this.kv.delete('errors')
    if(newProfile)this.ctx.storage.sql.exec("INSERT INTO study_records VALUES('profile',?,1,'registro')",JSON.stringify({name:newProfile,created:now}))
   })
+ }
+
+ async privateSheet(account,hash,checkOnly){
+  if(!account.googleSub||!this.env.PRIVATE_SHEETS||await accountId(account.email)!==account.id)return null
+  const prefix='v1/'+account.id+'/'
+  if(checkOnly){
+   const index=await this.env.PRIVATE_SHEETS.get(prefix+'index',{type:'json',cacheTtl:300})
+   return Array.isArray(index)&&index.includes(hash)
+  }
+  const bytes=await this.env.PRIVATE_SHEETS.get(prefix+hash,'arrayBuffer')
+  if(!bytes||hex(await crypto.subtle.digest('SHA-256',bytes))!==hash)return null
+  return bytes
  }
 
  hasSession(sid){

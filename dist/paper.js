@@ -27,7 +27,7 @@ function mountPaper(i){
    const status=document.createElement('div')
    status.className='questionStatus';status.setAttribute('role','status')
    box.querySelector('.ref').after(status)
-   const missing='Falta el enunciado. Busca una imagen en tu biblioteca o importa el paquete de exámenes.'
+   const missing=i>=32?'Sin imagen en esta cuenta. Busca el recorte en tu biblioteca.':'Falta el enunciado. Busca una imagen en tu biblioteca o importa el paquete de exámenes.'
    refreshSource=(force=false)=>{
     if(!image.isConnected)return
     const next=state.attachments?.[k]
@@ -42,6 +42,7 @@ function mountPaper(i){
    async function recover(manual){
     if(!button.isConnected||retry.disabled)return
     retry.disabled=true
+    if(!source)status.textContent='Buscando el enunciado en tu cuenta…'
     try{
      if(manual)await syncNow()
      if(!button.isConnected)return
@@ -52,6 +53,7 @@ function mountPaper(i){
       const hash=saved.custom||saved.original
       if(hash&&hash!==prev?.hash)setQuestion(k,{hash,path:saved.custom?k+'.jpg':o.img})
      }
+     if(button.isConnected&&!source)status.textContent=missing
      if(manual&&button.isConnected){
       refreshSource(true)
       if(!source)questionPicker(k,ref,input)
@@ -97,6 +99,10 @@ function mountPaper(i){
     }catch(error){button.textContent='Volver a intentar';status.textContent=error.message}
     finally{button.disabled=false}
    }
+  }
+  if(!personal&&o.onlyCrop){
+   const link=box.querySelector('.ref a')
+   link.href='material/'+o.img;link.textContent='Ver recorte original ↗'
   }
   const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
   const strokes=()=>inkBank[key]||[]

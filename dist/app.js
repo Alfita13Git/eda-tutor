@@ -24,8 +24,8 @@ state.done??={};state.level??={};state.answers??={};state.trace??={};state.notes
 function save(){try{localStorage.setItem(storageScope+'eda-final-26',JSON.stringify(state))}catch{$('save').textContent='Almacenamiento no disponible. Copia el resumen antes de salir.'}}
 function notify(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toastId);toastId=setTimeout(()=>$('toast').style.display='none',3500)}
 const levels=['Sin comprobar','Con ayuda','Autónomo','A tiempo']
-const all=tasks.map((_,i)=>i),ids=d=>all.filter(i=>tasks[i][0]===d),done=i=>!!state.done[i],total=l=>l.filter(done).length
-const names=['Mi plan de estudio','Mi progreso','Materiales','Clases en vídeo'],tabs=['Plan','Progreso','Materiales','Clases']
+const all=tasks.slice(0,26).map((_,i)=>i),ids=d=>all.filter(i=>tasks[i][0]===d),done=i=>!!state.done[i],total=l=>l.filter(done).length
+const names=['Mi plan de estudio','Mi progreso','Materiales','Clases en vídeo','Práctica por temas'],tabs=['Plan','Progreso','Materiales','Clases','Practicar']
 const tile=n=>'<span class="tile c'+n+'">'+ic(colors[n])+'</span>'
 const duration=m=>m>=60&&m%60===0?m/60+' h':m+' min'
 const files=k=>k==='both'?['Enero-Cuestiones.pdf','Junio-Cuestiones.pdf']:k==='sim'?['Simulacro-Cuestiones.pdf','Simulacro-Grafos.pdf','Simulacro-Arboles.pdf']:k?[k]:[]
@@ -33,12 +33,13 @@ const fileLink=(f,t)=>'<a class="file" target="_blank" rel="noopener" href="mate
 function render(){
  if(window.refreshStudy)refreshStudy()
  document.body.dataset.tab=tab
- $('nav').innerHTML=tabs.map((t,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'" aria-pressed="'+(i===tab)+'">'+ic(['calendar','chart','book','film'][i])+t+'</button>').join('')
+ $('nav').innerHTML=[0,4,1,2,3].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'" aria-pressed="'+(i===tab)+'">'+ic(['calendar','chart','book','film','layers'][i])+tabs[i]+'</button>').join('')
  $('heading').textContent=names[tab]
- $('subtitle').textContent=['18–22 de diciembre · 13 h de preparación','Objetivo del simulacro · 5,5 sobre 10','Enunciados y referencia de Java','Vídeos y apuntes'][tab]
- let n=total(all),p=Math.round(100*n/tasks.length)
- $('count').textContent=n+' de '+tasks.length+' tareas';$('percent').textContent=p+'% completado';$('bar').style.width=p+'%'
+ $('subtitle').textContent=['18–22 de diciembre · 13 h de preparación','Objetivo del simulacro · 5,5 sobre 10','Enunciados y referencia de Java','Vídeos y apuntes','Preguntas de examen fuera del calendario'][tab]
+ let n=total(all),p=Math.round(100*n/all.length)
+ $('count').textContent=n+' de '+all.length+' tareas';$('percent').textContent=p+'% completado';$('bar').style.width=p+'%'
  if(tab===3){renderClasses();return}
+ if(tab===4){renderPractice();return}
  if(tab===1){$('page').innerHTML='<div class="boxTitle"><h2>Dominio por tema</h2><button class="secondary" data-log>Ver registro</button></div><p class="intro">Actualiza cada tema tras corregirlo. Marca «A tiempo» después de dos aciertos sin pistas en problemas distintos dentro del plazo.</p>'+topics.map((t,i)=>'<section class="box topic"><div class="headInfo">'+tile(i)+'<h3>'+t+'</h3></div><div class="filters">'+levels.map((a,j)=>'<button data-level="'+i+','+j+'" aria-pressed="'+((state.level[i]||0)===j)+'" class="'+((state.level[i]||0)===j?'on':'')+'">'+a+'</button>').join('')+'</div></section>').join('');return}
  if(tab===2&&accountScope!=='principal'){
   $('page').innerHTML='<div class="box"><h2>Mis documentos</h2><p>Sube tus apuntes, imágenes y enunciados para consultarlos desde tu cuenta.</p><button class="primary" data-library>Abrir mi biblioteca</button></div>'
@@ -57,7 +58,7 @@ const modal=$('modal')
 function openBox(title,body){if(typeof moveDock==="function")moveDock(document.body);modal.innerHTML='<div class="boxTitle"><h2 id="modalTitle"></h2><button class="plain" aria-label="Cerrar" data-close="1">'+ic('close')+'</button></div>'+body;$('modalTitle').textContent=title;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function task(i){
  let [d,t,m,c,title,desc,src,k]=tasks[i]
- openBox(title,'<div class="source">'+days[d][0]+' '+(18+d)+' · '+t+' · '+duration(m)+'</div><p>'+desc+'</p><div class="actions"><button class="secondary" data-run="'+i+'">'+ic('timer')+'<span id="runLabel">Iniciar '+duration(m)+'</span></button><strong id="mini"></strong></div>'+(i===0?'<h3>Traza con teclado · opcional</h3><table><thead><tr><th>Fila</th><th>Sale de q</th><th>Sale de s</th><th>Salida acumulada</th></tr></thead><tbody>'+[1,2,3,4,5].map(r=>'<tr><td>'+r+'</td>'+['q','s','salida'].map(a=>'<td><input aria-label="Fila '+r+' '+a+'" data-trace="'+r+(a==="salida"?"l":a)+'"></td>').join('')+'</tr>').join('')+'</tbody></table>':'')+'<textarea id="attempt" aria-label="Mi intento" placeholder="'+(i===0?'¿Qué imprime el programa?':'Escribe tu respuesta o dibuja en la hoja…')+'"></textarea><div class="modalEnd"><button class="secondary" data-share="'+i+'">Copiar intento</button><button class="primary" data-done="'+i+'">'+(done(i)?'Marcar pendiente':'Marcar hecha')+'</button></div>')
+ openBox(title,'<div class="source">'+(d<0?'Práctica libre':days[d][0]+' '+(18+d)+' · '+t)+' · '+duration(m)+'</div><p>'+desc+'</p><div class="actions"><button class="secondary" data-run="'+i+'">'+ic('timer')+'<span id="runLabel">Iniciar '+duration(m)+'</span></button><strong id="mini"></strong></div>'+(i===0?'<h3>Traza con teclado · opcional</h3><table><thead><tr><th>Fila</th><th>Sale de q</th><th>Sale de s</th><th>Salida acumulada</th></tr></thead><tbody>'+[1,2,3,4,5].map(r=>'<tr><td>'+r+'</td>'+['q','s','salida'].map(a=>'<td><input aria-label="Fila '+r+' '+a+'" data-trace="'+r+(a==="salida"?"l":a)+'"></td>').join('')+'</tr>').join('')+'</tbody></table>':'')+'<textarea id="attempt" aria-label="Mi intento" placeholder="'+(i===0?'¿Qué imprime el programa?':'Escribe tu respuesta o dibuja en la hoja…')+'"></textarea><div class="modalEnd"><button class="secondary" data-share="'+i+'">Copiar intento</button><button class="primary" data-done="'+i+'">'+(done(i)?'Marcar pendiente':'Marcar hecha')+'</button></div>')
  if(i===0){modal.querySelectorAll('input[data-trace]').forEach(x=>{x.value=state.trace[x.dataset.trace]||'';x.oninput=()=>{state.trace[x.dataset.trace]=x.value;save()}})}
  $('attempt').value=state.answers[i]||'';$('attempt').oninput=e=>{state.answers[i]=e.target.value;save()};tick()
 }

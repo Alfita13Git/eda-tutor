@@ -39,8 +39,8 @@ function feedback(i){
  if($('retry'))$('retry').onclick=()=>{const el=i===0?modal.querySelector('input[data-trace]'):$('attempt');el.focus();el.scrollIntoView({block:'center'})}
  if($('keepGoing'))$('keepGoing').onclick=()=>{
  state.done[i]=true;recordDay(i);state.fixed[i]=true;save();render()
- let n=ids(tasks[i][0]).find(j=>!done(j))
- if(n===undefined){modal.close();notify('Has terminado el día. Descansa.');return}
+ let n=tasks[i][0]<0?similarIds(i).find(j=>!done(j)):ids(tasks[i][0]).find(j=>!done(j))
+ if(n===undefined){modal.close();notify(tasks[i][0]<0?'Práctica completada.':'Has terminado el día. Descansa.');return}
  window.recordExercise?.(i)
  stopVoice();recognition?.abort();moveDock(document.body);if($('campfire'))document.body.appendChild($('campfire'));launchTask(n,focusMode);dockIn()
  }
@@ -59,7 +59,7 @@ function makeExercise(i,f){
  $('read').onclick=e=>voice(explanation(i),e.currentTarget)
  const label=modal.querySelector('.source')
  label.insertAdjacentHTML('afterend','<div class="focusShade"></div>')
- if(i>=24){rememberPage(i,0);$('attempt').placeholder='Notas personales';return}
+ if(!sheets[i]?.length){rememberPage(i,0);$('attempt').placeholder='Notas personales';return}
  mountPaper(i)
  if(i===14&&!done(i)){
  $('read').onclick=e=>voice(tasks[i][5],e.currentTarget)
@@ -90,11 +90,11 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return
  const x=b.dataset
  if('theme'in x){state.dark=!state.dark;save();theme()}
- if('focus'in x){if(ids(day).every(done))panel('Sesión completada','<p>Has terminado las tareas de este día. Puedes descansar o revisar tus dudas.</p><button class="secondary" data-qs>Mis dudas</button>');else launchTask(nextId(),true)}
+ if('focus'in x){if(tab===4){const id=filteredPractice()[0];if(id!==undefined)launchTask(id,true);else notify('Elige otro tema o cambia el filtro.');return}if(ids(day).every(done))panel('Sesión completada','<p>Has terminado las tareas de este día. Puedes descansar o revisar tus dudas.</p><button class="secondary" data-qs>Mis dudas</button>');else launchTask(nextId(),true)}
  if('dismiss'in x)toolsBox.close()
  if('pc'in x)pcPanel()
  if('qs'in x)showQs()
- if('q'in x){toolsBox.close();day=tasks[+x.q][0];tab=0;filter=0;render();launchTask(+x.q)}
+ if('q'in x){toolsBox.close();tab=tasks[+x.q][0]<0?4:0;if(!tab)day=tasks[+x.q][0];filter=0;render();launchTask(+x.q)}
  if('ask'in x)ask(active,['Corrige mi intento. Si hay un error, identifica el primero, explícame por qué y pídeme corregirlo. Si acierto, propón el siguiente paso.','Dame una sola pista. Adapta la pregunta al bloqueo, sin mostrar la solución.','Explícame el ejercicio o mi duda con un ejemplo distinto y una única pregunta de comprobación.'][+x.ask])
  if('listen'in x)voice(state.history[active][+x.listen].a,b)
 })

@@ -8,7 +8,7 @@ function displayReturn(){
 }
 function rememberPage(i,j){
  state.place={task:i,sheet:j,focus:!!focusMode}
- state.view={day:tasks[i][0]}
+ if(tasks[i][0]>=0)state.view={day:tasks[i][0]}
  save();displayReturn()
 }
 function transport(k,v){
@@ -29,7 +29,9 @@ function transport(k,v){
 }
 function resumeLast(){
  const x=state.place;if(!x||!tasks[x.task])return
- day=tasks[x.task][0];tab=filter=0;render();launchTask(x.task,!!x.focus)
+ if(tasks[x.task][0]<0)tab=4
+ else{day=tasks[x.task][0];tab=filter=0}
+ render();launchTask(x.task,!!x.focus)
 }
 function privateHelp(){
  if(hosted)return panel('Dispositivos','<p>Abre esta dirección con la misma cuenta del cuaderno en tu PC y en tu iPad. Espera a ver «Guardado en tu cuenta» antes de cambiar de dispositivo.</p><p>El progreso y las notas se guardan en Cloudflare. Tus vídeos y documentos van a tu Drive. El acceso a la versión local es independiente. En Perfil y copias puedes importar su progreso.</p>')
@@ -92,7 +94,7 @@ async function cloudLibrary(){
  group.onchange=search.oninput=filterFiles;filterFiles()
 }
 async function chatBridge(i,action,question='',givenImage=''){
- if(!currentPaper||i!==active||i>=24||i===14&&!done(i))return
+ if(!currentPaper||i!==active||!sheets[i]?.length||i===14&&!done(i))return
  const target=currentPaper,ref=target.caption.split('para corregir: ')[1].split(' (')[0]
  const prompt=(query(i,action)+(question?'\nPregunta adicional: '+question:'')).slice(-16000)
  panel('Estudiar con ChatGPT','<p>'+h(ref)+'</p><p id="outcome" role="status">Preparando el ejercicio y tus anotaciones…</p><div id="handoff"></div>')

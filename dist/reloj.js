@@ -97,7 +97,7 @@ function finishExercise(i,mark=false){
  const previous=state.timings.slice(0,-1).reverse().find(x=>x.id===i)
  panel('Tiempo del ejercicio','<p>'+h(tasks[i][4])+'</p><div class="timeResult"><strong>'+timeText(result.seconds)+'</strong><span>Objetivo '+timeText(result.target)+'</span><span>'+(delta===0?'En el tiempo previsto':timeText(Math.abs(delta))+(delta>0?' por encima':' por debajo'))+'</span></div>'+
  (previous?'<p>Intento anterior · '+timeText(previous.seconds)+'</p>':'')+
- '<details class="advice"><summary>Cómo ganar tiempo</summary><p>'+h(speedTip(i))+'</p>'+(i<24&&$('feedback')?'<button class="secondary" id="coachSpeed">Analizar mi intento con el tutor</button>':'')+'</details><div class="pngActions"><button class="secondary" data-dismiss>Revisar</button><button id="leaveTask" class="primary">'+(mark||done(i)?'Volver al plan':'Marcar hecha y salir')+'</button></div>')
+ '<details class="advice"><summary>Cómo ganar tiempo</summary><p>'+h(speedTip(i))+'</p>'+(sheets[i]?.length&&$('feedback')?'<button class="secondary" id="coachSpeed">Analizar mi intento con el tutor</button>':'')+'</details><div class="pngActions"><button class="secondary" data-dismiss>Revisar</button><button id="leaveTask" class="primary">'+(mark||done(i)?(tab===4?'Volver a practicar':'Volver al plan'):'Marcar hecha y salir')+'</button></div>')
  $('leaveTask').onclick=()=>{
   if(!done(i)){state.done[i]=true;recordDay(i);save();render()}
   toolsBox.close();modal.close()

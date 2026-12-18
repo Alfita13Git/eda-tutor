@@ -442,6 +442,47 @@ if(target==='local'){
  assert(png.startsWith('data:image/png;base64,'))
  assert.equal(cloud.run('storageScope'),'eda-'+'b'.repeat(64)+'-')
  console.log('Interfaz web · sin material del titular, imagen propia y PNG OK')
+ const originalProgress=$('count').textContent
+ run('modal.close();tab=4;render()')
+ assert.equal(d.querySelectorAll('.practiceRow').length,21)
+ for(const tag of run('practiceTags')){
+  d.querySelector('[data-topic="'+tag+'"]').click()
+  assert(d.querySelectorAll('.practiceRow').length>0,tag)
+  for(const button of d.querySelectorAll('.practiceRow'))assert(run('tasks['+button.dataset.task+'][7]').includes(tag))
+ }
+ for(const i of run('practiceIds')){
+  run('launchTask('+i+')')
+  assert($('anotherExercise')&&$('getSolution')&&$('finishTask'))
+  for(const key of run('sheets['+i+']')){
+   const j=run('sheets['+i+'].indexOf("'+key+'")')
+   if(j)d.querySelector('[data-sheet="'+j+'"]').click()
+   assert(pics[d.querySelector('.pageInk img').getAttribute('src')],key)
+  }
+  assert(run('similarIds('+i+').every(id=>id!=='+i+'&&id>=32)'))
+ }
+ run('launchTask(0);startExercise(0)')
+ $('anotherExercise').click()
+ assert(d.querySelector('#toolsBox [data-switch]'))
+ d.querySelector('#toolsBox [data-switch]').click()
+ assert.equal(run('state.sessionTime.since'),0)
+ assert(run('active>=32'))
+ run('recordExercise(0);launchTask(32)')
+ $('attempt').value='Mi intento de práctica'
+ $('attempt').dispatchEvent(new w.Event('input'))
+ d.querySelector('#modal [data-done]').click()
+ assert.equal($('count').textContent,originalProgress)
+ assert(run("validEntry('answers.32',state.answers[32])"))
+ await run('syncNow()');await b.run('syncNow()')
+ assert.equal(b.run('state.answers[32]'),'Mi intento de práctica')
+ assert(b.run('state.done[32]'))
+ const realFetch=cloud.w.fetch
+ cloud.w.fetch=async (url,opt)=>url==='/api/original?name=xprior.png'?Response.json({original:'a'.repeat(64)}):realFetch(url,opt)
+ cloud.run('launchTask(32)')
+ await now()
+ assert.equal(cloud.d.querySelector('.pageInk img').getAttribute('src'),'/api/file/'+'a'.repeat(64)+'/xprior.png')
+ assert.equal(cloud.run('state.attachments.xprior.path'),'xprior.png')
+ cloud.w.fetch=realFetch
+ console.log('Banco · 21 ejercicios, 8 filtros, similares, temporizador, imagen automática y progreso independiente en dos dispositivos OK')
 }
 console.log('24 actividades y todas las hojas, enlaces y esquemas OK')
 }finally{for(const t of all)t.dom.window.close()}

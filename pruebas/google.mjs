@@ -49,6 +49,7 @@ const app = new Miniflare(convertV4MiniflareOptions({
   modules: [config.main, 'cloud/generated.mjs', 'cloud/google.mjs', 'cloud/identidad.mjs', 'cloud/drive.mjs']
     .map(path => ({type: 'ESModule', path})),
   compatibilityDate: config.compatibility_date,
+  kvNamespaces: ['PRIVATE_SHEETS'],
   bindings: {GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret},
   durableObjects: Object.fromEntries(config.durable_objects.bindings.map(binding => [
     binding.name,
@@ -190,6 +191,18 @@ try {
   const password = crypto.randomUUID()
   await bob.request('/api/session', {body: {action: 'register', name: 'Bob', email: bobEmail, password}})
   const bobScope = await bob.identity()
+  const sheetsKV=await app.getKVNamespace('PRIVATE_SHEETS')
+  const crop=readFileSync('dist/material/alternar.png')
+  const cropHash=createHash('sha256').update(crop).digest('hex')
+  const cropPath='/api/file/'+cropHash+'/alternar.png'
+  const privateIndex='/api/original?name=alternar.png'
+  await sheetsKV.put('v1/'+bobScope+'/index',JSON.stringify([cropHash]))
+  await sheetsKV.put('v1/'+bobScope+'/'+cropHash,crop)
+  assert.equal((await bob.request(privateIndex)).data.original,null)
+  await bob.request(cropPath,{status:404})
+  assert.equal((await alice.request(privateIndex)).data.original,null)
+  await alice.request(cropPath,{status:404})
+  await browser().request(cropPath,{status:401})
   const {data: bobSession} = await bob.request('/api/session')
   assert.equal(bobSession.hasPassword, true)
   assert.equal(bobSession.googleLinked, false)
@@ -226,6 +239,10 @@ try {
   assert.equal(linked.drive, false)
   await finish(guestBob, await start(guestBob), bobClaims)
   assert.equal(await guestBob.identity(), bobScope)
+  assert.equal((await guestBob.request(privateIndex)).data.original,cropHash)
+  assert.ok((await guestBob.request(cropPath)).data===crop.toString('utf8'))
+  await alice.request(cropPath,{status:404})
+  console.log('Banco privado · solo el cuaderno autorizado con Google verificado ve el recorte')
   const {data: progress} = await guestBob.request('/api/sync')
   assert.ok(progress.rows.some(row => row.name === 'notes' && row.value === '"Mi progreso"'))
   const {data: drive} = await guestBob.request('/api/drive', {body: {action: 'connect'}})

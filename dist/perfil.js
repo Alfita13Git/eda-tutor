@@ -14,7 +14,7 @@ function validEntry(k,v){
  if(v==null||k.startsWith('pending.')||k.startsWith('backups.'))return false
  if(['notes','dark','autotalk','vol'].includes(k))return k==='notes'?typeof v==='string':k==='vol'?Number.isFinite(v)&&v>=0&&v<=100:typeof v==='boolean'
  if(k==='profile')return typeof v.name==='string'&&v.name.length<=44&&safeDate(v.created)
- if(k==='clock')return [v.len,v.left,v.end,v.id].every(Number.isFinite)&&v.len>0&&v.len<=10800&&typeof v.kind==='string'&&v.id>=-1&&v.id<26
+ if(k==='clock')return [v.len,v.left,v.end,v.id].every(Number.isFinite)&&v.len>0&&v.len<=10800&&typeof v.kind==='string'&&Number.isInteger(v.id)&&(v.id===-1||!!tasks[v.id])
  if(k==='place')return Number.isInteger(v.task)&&tasks[v.task]&&Number.isInteger(v.sheet)&&v.sheet>=0&&v.sheet<6
  if(k==='view')return Number.isInteger(v.day)&&!!days[v.day]
  if(k==='pen')return /^#[0-9a-f]{6}$/i.test(v.color)&&[3,4,7].includes(v.wide)
@@ -25,7 +25,7 @@ function validEntry(k,v){
  if(/^ink\.\d{1,2}-[a-z0-9]{1,10}$/.test(k))return Array.isArray(v)&&v.every(s=>(!s.c||/^#[a-f0-9]{6}$/i.test(s.c))&&Number.isFinite(s.w)&&s.w>0&&s.w<=50&&Array.isArray(s.p)&&s.p.length%3===0&&s.p.every(Number.isFinite))
  if(!/^[a-zA-Z]+\.\d{1,2}$/.test(k))return false
  const [f,id]=k.split('.')
- if(!fields.includes(f)||f==='trace'||(+id>25&&![30,31].includes(+id)))return false
+ if(!fields.includes(f)||f==='trace'||(!tasks[+id]&&![30,31].includes(+id)))return false
  if(f==='level')return Number.isInteger(v)&&v>=0&&v<=3
  if(f==='daysDone')return Number.isInteger(v)&&v>=20261218&&v<=20261222
  if(f==='done'||f==='fixed')return typeof v==='boolean'

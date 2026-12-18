@@ -9,7 +9,7 @@ function to64(bytes){
  return btoa(s)
 }
 async function packet(r,env,b){
- if(!jobId.test(b.id)||!Number.isInteger(b.task)||b.task<0||b.task>23||typeof b.prompt!=='string'||b.prompt.length>16500||typeof b.label!=='string'||b.label.length>260)return bad('Datos incompletos')
+ if(!jobId.test(b.id)||!Number.isInteger(b.task)||b.task<0||(b.task>=24&&(b.task<32||!studyTitles[b.task]))||typeof b.prompt!=='string'||b.prompt.length>16500||typeof b.label!=='string'||b.label.length>260)return bad('Datos incompletos')
  const content=b.image?.split(',')[1]
  if(!content||!content.startsWith('iVBORw0KGgo')||content.length>1200000)return bad('Revisa el tamaño del PNG')
  const data=Uint8Array.from(atob(content),x=>x.charCodeAt(0))
@@ -49,7 +49,7 @@ async function coach(r,env){
  const {name,arguments:a={}}=msg.params||{}
  if(name==='eda_ver_progreso'){
   const log=(await env.DB.prepare('SELECT time,field,device,detail FROM eda_log ORDER BY rev DESC LIMIT 25').all()).results
-  const done=(await env.DB.prepare("SELECT name FROM study_records WHERE name LIKE 'done.%' AND name NOT IN ('done.0','done.1') AND value='true'").all()).results
+  const done=(await env.DB.prepare("SELECT name FROM study_records WHERE name LIKE 'done.%' AND name NOT IN ('done.0','done.1') AND CAST(substr(name,6) AS INTEGER)<32 AND value='true'").all()).results
   return content(JSON.stringify({hechas:done.length,total:26,actividad:log.map(row=>({...row,fecha:new Date(row.time).toISOString(),tarea:taskName(row.field)}))}))
  }
  if(name==='eda_leer_intento'){
