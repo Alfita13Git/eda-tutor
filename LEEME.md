@@ -4,9 +4,13 @@
 
 ### Tutor privado del PC para la web
 
+Abre **Tutor EDa** en el escritorio de Windows. El panel indica si el tutor está conectado, corrigiendo, en pausa o detenido. Su botón principal inicia o detiene el proceso del PC. La casilla **Iniciar el tutor al entrar en Windows** controla el siguiente inicio de sesión del usuario. Activarla o desactivarla no cambia el proceso actual. Cerrar el panel tampoco detiene el tutor. **Abrir cuaderno web** abre la web compartida con el iPad.
+
+Para reinstalar el acceso al escritorio desde este proyecto, ejecuta `python panel_tutor.py --instalar` en Windows con Python, Tk y Pillow. La casilla crea o quita el acceso directo propio del usuario en la carpeta Inicio. No requiere permisos de administrador. Para comprobar el panel sin modificar el inicio real ni el proceso de estudio, ejecuta `python -X utf8 pruebas/panel_tutor.py`.
+
 En Windows abre **Iniciar tutor EDa.pyw** y deja el PC conectado y sin suspender. No hace falta abrir el cuaderno local ni dejar Chrome abierto en el PC. En el iPad o el PC usa [EDa en Cloudflare](https://eda-cuaderno.eda-independiente.workers.dev/) con la cuenta de Google vinculada al cuaderno autorizado. En **Ajustes → Cuenta del tutor · ChatGPT** comprueba que aparezca «Conectado». Abre la hoja y pulsa **Corregir intento**, **Una pista** o **Explícame**. Puedes seguir preguntando, pedir la solución o cancelar. Con el PC apagado puedes usar el envío manual a ChatGPT.
 
-**Pausar tutor** cancela la cola y bloquea consultas desde todos los dispositivos del cuaderno. **Reanudar tutor** requiere que el proceso siga abierto. **Detener tutor EDa.pyw** termina el proceso en Windows. Después de reiniciar Windows hay que abrir el iniciador otra vez. El tutor usa una sesión de Codex separada de la de desarrollo. Requiere una suscripción válida y cuota disponible. Cancelar no devuelve cuota ya utilizada.
+**Pausar tutor** cancela la cola y bloquea consultas desde todos los dispositivos del cuaderno. **Reanudar tutor** requiere que el proceso siga abierto. **Detener tutor EDa.pyw** termina el proceso en Windows. Con el inicio automático desmarcado, usa el panel para iniciarlo después de reiniciar Windows. El tutor usa una sesión de Codex separada de la de desarrollo. Requiere una suscripción válida y cuota disponible. Cancelar no devuelve cuota ya utilizada.
 
 Solo el cuaderno verificado que coincide con la configuración privada del Worker puede usar este PC. La web entrega por HTTPS la petición, el contexto reciente y la hoja visible, o el audio solicitado. El proceso de Windows no abre puertos de entrada. La cola borra el contenido de entrada al recogerlo y los resultados temporales caducan a los cinco minutos. El historial de estudio se guarda aparte. La credencial del enlace está protegida con DPAPI para el usuario de Windows. La sesión de Codex permanece en el PC y se valida sin transferirla a Cloudflare. No se debe compartir la carpeta local del tutor.
 

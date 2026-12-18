@@ -1,5 +1,9 @@
 # Contexto de desarrollo EDa
 
+## Panel de inicio del tutor · 19 de diciembre de 2026
+
+Se instaló el acceso **Tutor EDa** en el escritorio. El panel de Windows permite iniciar y detener el proceso, ver la conexión, abrir la web y elegir si arrancará al iniciar sesión. Se conservó el inicio manual por defecto y el tutor ya conectado. La casilla solo gestiona el acceso del usuario en la carpeta Inicio. El panel identifica el proceso por el bloqueo existente. Las pruebas aisladas comprobaron los botones con un proceso de prueba, el alta y la retirada del acceso de inicio y la conservación de un acceso de otro destino. Se verificaron también el enlace real del escritorio, el icono y el estado del tutor al cerrar el panel, sin reiniciar Windows. Sin cambios en Cloudflare.
+
 ## Tutor de la web a través del PC · 19 de diciembre de 2026
 
 Publicada la versión `eeb06dfb-d8c1-4a54-933f-98c2f84bd437`. Con autorización del usuario se recuperaron los botones de tutor en el sitio independiente desde el iPad o el PC. El cuaderno verificado que ya recibía los recortes dispone de una cola privada para su PC. Se verificó la identidad y el plan Plus mediante account/read en una sesión independiente del Codex de desarrollo. Se usó el acceso oficial en el PC sin copiar la sesión de ChatGPT a la web. El registro del cliente alojado de OpenAI sigue desactivado. La solución privada usa el ordenador encendido y conectado. No se modificó DuoStudy.
