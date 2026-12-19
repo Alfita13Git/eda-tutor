@@ -36,6 +36,8 @@ El aviso sonoro del Pomodoro se activa en **Ajustes de Pomodoro**. El vídeo de 
 
 La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la separación para dar más espacio a una zona o pulsa la chincheta de nuevo para ocultar el enunciado. En pantalla completa, la flecha hacia abajo también abre esta vista.
 
+En vertical, pulsa Intento o Tutor para repartir el espacio con la hoja. En horizontal el panel aparece a la derecha. Arrastra la barra de separación con el dedo o usa las flechas del teclado al enfocarla. Un doble clic recupera el reparto inicial. La cruz del panel devuelve el espacio a la hoja y conserva el borrador. En pantalla completa, pulsa el bocadillo de conversación para consultar al tutor. El menú de tres puntos del ejercicio reúne las indicaciones, los controles de refuerzo, música, enunciado y PNG.
+
 Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre el 70 % y el 400 %. Con la mano activada, un dedo desplaza y el Pencil escribe. Si prefieres dibujar también con el dedo, mueve la hoja con dos dedos. La lupa vuelve a centrar la respuesta después de ampliarla o desplazarla.
 
 Pulsa las cuatro esquinas de la barra para llenar la pantalla con la zona de escritura. Se mantiene la escala de los trazos y el zoom que hayas elegido. Si estás leyendo la pregunta, la vista empieza justo debajo del enunciado. Si ya escribías más abajo, conserva esa altura. La flecha vertical alterna entre el enunciado y la zona blanca. El mismo botón de las esquinas te devuelve al ejercicio. Si el navegador no permite ocultar sus barras, se aprovecha la ventana disponible. El reloj sigue visible si lo has iniciado.
@@ -100,6 +102,7 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
+- `python pruebas/espacio_visual.py` verifica las seis vistas, el cambio de tamaño, el tutor al dibujar, el giro y la música en Chromium y WebKit. Requiere Playwright para Python y ambos navegadores. Se complementa con `pruebas/chat_visual.py`, `pruebas/dibujo_visual.py` y `pruebas/gestos_visual.py`.
 - `npm run test:ia` envía la hoja de ensayo de `pruebas/hoja.png` a la sesión de Codex del PC. Consume uso de la cuenta y comprueba la síntesis de voz. `python voz.py` verifica la transcripción local con audio sintético.
 
 La carpeta contiene exámenes y otros materiales de estudio privados. Mantén el código y los archivos en privado.

@@ -63,7 +63,11 @@ def run_browser(engine, sizes):
         page.locator("#chatInput").focus()
         for h in (430, height):
             page.set_viewport_size(dict(width=width, height=h))
-            page.wait_for_function("short=>$('studySide').dataset.short===String(short)", arg=h==430, timeout=2500)
+            page.wait_for_function("""keyboard=>{
+                const side=$('studySide')
+                return side.dataset.short===String(side.clientHeight<480) &&
+                       (!keyboard||side.dataset.short==='true')
+            }""", arg=h==430, timeout=2500)
             check_panel(page)
             page.locator("#moreTutor").click()
             assert page.locator("#doubt").is_visible() and page.locator(".mentorActions").is_visible()
@@ -83,7 +87,11 @@ def run_browser(engine, sizes):
         assert page.evaluate('readings.length') == 1
         for vh in (height,430):
             page.set_viewport_size(dict(width=width,height=vh))
-            page.wait_for_function("short=>$('studySide').dataset.short===String(short)", arg=vh==430, timeout=2500)
+            page.wait_for_function("""keyboard=>{
+                const side=$('studySide')
+                return side.dataset.short===String(side.clientHeight<480) &&
+                       (!keyboard||side.dataset.short==='true')
+            }""", arg=vh==430, timeout=2500)
             page.evaluate("()=>{$('tutorLog').scrollTop=0}")
             assert page.evaluate("""()=>{
                 const player=$('voicePlayer'),stop=$('voiceStop').getBoundingClientRect()

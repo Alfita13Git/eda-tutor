@@ -1,5 +1,13 @@
 # Contexto de desarrollo EDa
 
+## Hoja y tutor en el mismo espacio · 19 de diciembre de 2026
+
+Publicada la versión `96b19383-9489-4ea1-954a-8f95c1854afa` en Cloudflare. La vista del ejercicio con tutor se ajusta al alto visible y reparte la hoja y el panel con una barra arrastrable o las flechas. En vertical abre la hoja sola, en horizontal el intento al lado. El botón de chat también funciona a pantalla completa con el enunciado fijado. El menú de tres puntos contiene fuente, PNG y opciones. La página personal permite iniciar una búsqueda en la biblioteca y la local filtra los recursos. Se compactaron las cabeceras internas, el banco y el progreso. Los apuntes de clase ocupan el ancho de la columna y se ocultan si no hay vídeo. El reproductor reserva solo su altura.
+
+Pasaron `npm run test:ui`, `npm run test:cloud`, `npm test` y los scripts visuales de chat, dibujo, gestos y espacio. En Chromium a 1180 × 820 se midieron 706 px de alto para la hoja con panel y a 820 × 1180 se midieron 1068 px con el panel cerrado. En producción se cotejaron 30 recursos, se abrió la biblioteca con búsqueda y se verificaron los 153 ejercicios, el borrador del tutor en pantalla completa, la chincheta, el arrastre y los trazos de las cuatro esquinas tras sincronizar y recargar. Falta prueba física de Safari con Pencil y teclado.
+
+La consulta sobre conversación de voz se limitó a viabilidad. El usuario quiere usar solo su cuota Plus sin facturación por uso. Se mantiene Hablar, Preguntar y Escuchar bajo demanda. Una conversación por turnos podría automatizar esos pasos tras activación expresa usando la conexión existente al PC. No se contrató ni se conectó Realtime.
+
 ## Audio bajo demanda y chat · 19 de diciembre de 2026
 
 Desplegada en Cloudflare la versión `ddb16339-598e-43e5-825f-f3a6fdfa7e81`. Se retiró la lectura automática en los dos caminos de respuesta del tutor. Las cuentas antiguas pueden conservar el campo autotalk, pero ya no inicia audio. Escuchar aparece junto a cada pregunta y en Solución. El reproductor permite pausa, continuación, cambio de velocidad entre 0,8× y 1,5× y parada incluida la preparación en el PC. Las respuestas se leen por fragmentos para evitar el corte en 1700 caracteres. Al cambiar la velocidad de la voz nativa se reinicia el fragmento actual. El Pomodoro requiere activar expresamente el sonido en sus ajustes porque las versiones previas guardaban el valor activo por defecto. Se detiene el medio anterior al cambiar de pista o cerrar el reproductor.

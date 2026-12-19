@@ -59,7 +59,7 @@ async function logBox(){
  more.onclick=fetchMore;await syncNow();await fetchMore()
 }
 const filePath=x=>'/api/file/'+x.hash+'/'+encodeURIComponent(x.path.split('/').pop())
-async function cloudLibrary(){
+async function cloudLibrary(query=''){
  panel('Mi biblioteca','<p class="muted">Materiales de este PC y originales del plan. La lista se actualiza al volver a abrirla tras un minuto.</p><div class="pngActions"><button id="uploadHere" class="primary">Subir archivos</button><button id="refreshFiles" class="secondary">Actualizar</button><button class="link" id="localPicker">Ver carpeta local</button></div><div id="lastFile"></div><div class="searchFiles"><input id="cloudSearch" type="search" placeholder="Buscar apuntes, exámenes o clases…" aria-label="Buscar en la biblioteca"><select id="group" aria-label="Carpeta"><option value="">Todas las carpetas</option></select></div><div id="fileStatus" role="status">Abriendo la biblioteca…</div><div id="fileList"></div>')
  if(hosted){
   $('localPicker').hidden=true
@@ -69,6 +69,7 @@ async function cloudLibrary(){
  $('uploadHere').onclick=()=>uploadFiles(false)
  $('localPicker').onclick=libraryBox;$('refreshFiles').onclick=cloudLibrary
  const holder=$('fileList'),status=$('fileStatus'),group=$('group'),search=$('cloudSearch')
+ if(typeof query==='string')search.value=query
  let files
  try{files=(await api('files')).files}catch{status.textContent='No se pudo cargar la biblioteca. Comprueba tu conexión.';return}
  if(!holder.isConnected)return

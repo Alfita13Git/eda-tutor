@@ -107,6 +107,7 @@ function selectSide(name){
  const previous=$('studySide').dataset.side
  if(previous!==name&&reading&&$('studySide').contains(reading))stopVoice()
  $('studySide').dataset.side=name
+ $('studySide').parentElement.desk?.open()
  for(const button of modal.querySelectorAll('[data-side-tab]')){
   button.setAttribute('aria-pressed',String(button.dataset.sideTab===name))
  }
@@ -143,6 +144,12 @@ for(const name of ['pointerdown','focusin','wheel'])modal.addEventListener(name,
 function sizeTutor(opening=false){
  const side=$('studySide')
  if(side?.dataset.side!=='tutor'||!modal.open)return
+ if(side.parentElement.desk){
+  if(side.hidden)return
+  side.dataset.short=String(side.clientHeight<480)
+  updateJump()
+  return
+ }
  const viewport=window.visualViewport
  const height=viewport?.height||window.innerHeight
  const header=modal.querySelector('.studyHeader').getBoundingClientRect().height
@@ -335,8 +342,142 @@ function layoutExercise(i){
  }
  close.title=tab===4?'Volver a practicar':'Volver al plan'
  selectSide(state.pending[i]?.kind||'attempt')
+ if(paper&&tutor){
+  setupDesk(work,header,tools,desc,paper,side,tabs)
+  paper.querySelector('.sheetScroll').scrollLeft=2*paper.querySelector('.pageInk').getBoundingClientRect().width
+ }
  updateTutor(i);paintClocks();showFireplace();dockIn()
 }
+// El escritorio comparte la misma hoja y conversación en ambas orientaciones.
+function setupDesk(work,header,tools,desc,paper,side,tabs){
+ work.classList.add('bookDesk')
+ tools.id='deskOptions'
+ tools.hidden=true
+ header.insertAdjacentHTML('beforeend','<div id="deskTabs"><button id="openAttempt">Intento</button><button id="openTutor">'+ic('talk')+'Tutor</button></div><button id="deskMenu" aria-label="Más opciones del ejercicio" aria-expanded="false" aria-controls="deskOptions">•••</button>')
+ const menu=$('deskMenu')
+ const title=header.querySelector('h2')
+ const source=document.createElement('small')
+ title.after(source)
+ const heading=document.createElement('div')
+ title.before(heading)
+ heading.append(title,source)
+ const files=document.createElement('div')
+ files.id='deskFiles'
+ if(desc)tools.append(desc)
+ tools.append(files)
+ function options(show){
+  tools.hidden=!show
+  menu.setAttribute('aria-expanded',String(show))
+ }
+ menu.onclick=()=>options(tools.hidden)
+ header.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))options(false)})
+ work.addEventListener('pointerdown',()=>{if(!tools.hidden)options(false)})
+ tools.addEventListener('click',e=>{
+  if(e.target.closest('.actions button')&&!e.target.closest('#read,.difficultyFlag'))options(false)
+ })
+ const grip=document.createElement('div')
+ grip.id='deskGrip'
+ grip.tabIndex=0
+ grip.setAttribute('role','separator')
+ grip.setAttribute('aria-label','Tamaño del panel de estudio')
+ grip.setAttribute('aria-controls','studySide')
+ side.before(grip)
+ tabs.insertAdjacentHTML('beforeend','<button id="hidePanel" aria-label="Ocultar panel" title="Ocultar panel">'+ic('close')+'</button>')
+ let restore=false
+ function visible(open){
+  if(!open&&!side.hidden){
+   if(reading&&side.contains(reading))stopVoice()
+   recognition?.stop()
+   if(tape?.state==='recording')tape.stop()
+  }
+  work.classList.toggle('solo',!open)
+  side.hidden=grip.hidden=!open
+  $('deskTabs').hidden=open
+  $('inkTutor')?.setAttribute('aria-pressed',String(open&&side.dataset.side==='tutor'))
+  if(open)sizeTutor()
+ }
+ const desk=work.desk={
+  open(){visible(true)},
+  full(on){
+   options(false)
+   if(on){restore=!side.hidden;visible(false)}
+   else visible(restore)
+  }
+ }
+ $('hidePanel').onclick=()=>{
+  visible(false)
+  const target=currentPaper.view.expanded()?$('inkTutor'):$('openTutor')
+  target.focus({preventScroll:true})
+ }
+ $('openTutor').onclick=()=>selectSide('tutor')
+ $('openAttempt').onclick=()=>selectSide('attempt')
+ function adjust(value){
+  const stacked=window.innerWidth<920
+  const extent=stacked?work.clientHeight:work.clientWidth
+  const min=stacked?320:330,max=Math.max(min,Math.floor(extent*(stacked ? .65 : .52)))
+  const size=Math.round(Math.max(min,Math.min(max,value??(stacked?side.clientHeight:side.clientWidth))))
+  if(value!==undefined)work.style.setProperty(stacked?'--panelH':'--panelW',size+'px')
+  grip.setAttribute('aria-orientation',stacked?'horizontal':'vertical')
+  grip.setAttribute('aria-valuemin',min)
+  grip.setAttribute('aria-valuemax',max)
+  grip.setAttribute('aria-valuenow',size)
+ }
+ grip.onpointerdown=e=>{if(e.isPrimary&&e.button===0)grip.setPointerCapture(e.pointerId)}
+ grip.onpointermove=e=>{
+  if(!grip.hasPointerCapture(e.pointerId))return
+  const bounds=work.getBoundingClientRect()
+  adjust(window.innerWidth<920?bounds.bottom-e.clientY-10:bounds.right-e.clientX-10)
+ }
+ grip.onkeydown=e=>{
+  const stacked=window.innerWidth<920
+  const delta=stacked?{ArrowUp:32,ArrowDown:-32}:{ArrowLeft:32,ArrowRight:-32}
+  if(!delta[e.key])return
+  e.preventDefault()
+  adjust((stacked?side.clientHeight:side.clientWidth)+delta[e.key])
+ }
+ grip.ondblclick=()=>{work.style.removeProperty('--panelW');work.style.removeProperty('--panelH');adjust()}
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(()=>{if(!side.hidden)adjust()})
+  observer.observe(side)
+  modal.addEventListener('close',()=>observer.disconnect(),{once:true})
+ }else adjust()
+ paper.refreshDesk=()=>{
+  source.textContent=paper.querySelector('.ref strong').textContent.split(' · ').slice(0,3).join(' · ')
+  files.replaceChildren(...paper.querySelectorAll(':scope > .ref,:scope > .pngActions'))
+  $('inkScreen').insertAdjacentHTML('beforebegin','<button id="inkTutor" title="Tutor" aria-label="Tutor">'+ic('talk')+'</button>')
+  $('inkTutor').onclick=()=>!side.hidden&&side.dataset.side==='tutor'?visible(false):selectSide('tutor')
+  $('inkTutor').setAttribute('aria-pressed',String(!side.hidden&&side.dataset.side==='tutor'))
+  const status=paper.querySelector('.questionStatus')
+  if(status){
+   const locate=document.createElement('button')
+   locate.className='link locateSource'
+   locate.textContent='Buscar enunciado'
+   locate.onclick=()=>$('addQuestion').click()
+   status.after(locate)
+  }
+ }
+ paper.refreshDesk()
+ fitDesk()
+ visible(window.innerWidth>=920||side.dataset.side!=='attempt')
+}
+function fitDesk(){
+ const view=window.visualViewport
+ if(!modal.querySelector('.bookDesk')||view&&view.scale!==1)return
+ const height=view?.height||window.innerHeight||document.documentElement.clientHeight
+ modal.style.setProperty('--deskHeight',height+'px')
+ modal.style.setProperty('--deskTop',(view?.offsetTop||0)+'px')
+ modal.classList.toggle('lowDesk',height<570)
+}
+window.addEventListener('resize',fitDesk)
+window.visualViewport?.addEventListener('resize',fitDesk)
+window.visualViewport?.addEventListener('scroll',fitDesk)
+modal.addEventListener('cancel',e=>{
+ if($('deskOptions')&&!$('deskOptions').hidden){
+  e.preventDefault()
+  $('deskMenu').click()
+  $('deskMenu').focus()
+ }
+})
 let firePlayer,fireGeneration=0,fireReady=false,firePaused=false,fireClip
 function lightFire(generation){
  const video=document.createElement('video')
@@ -464,7 +605,10 @@ async function renderClasses(){
   }
   select.onchange=showClasses
   if(videos.length)showClasses()
-  else area.disabled=$('timestamp').disabled=true
+  else{
+   video.hidden=area.closest('.classNotes').hidden=true
+   area.disabled=$('timestamp').disabled=true
+  }
  }).catch(()=>{status.textContent='No se pudo abrir la lista de clases.'})
 }
 function refreshClassNotes(){

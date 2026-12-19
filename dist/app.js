@@ -46,11 +46,34 @@ function render(){
  if(tab===1){$('page').innerHTML='<div class="boxTitle"><h2>Dominio por tema</h2><button class="secondary" data-log>Ver registro</button></div><p class="intro">Actualiza cada tema tras corregirlo. Marca «A tiempo» después de dos aciertos sin pistas en problemas distintos dentro del plazo.</p>'+topics.map((t,i)=>'<section class="box topic"><div class="headInfo">'+tile(i)+'<h3>'+t+'</h3></div><div class="filters">'+levels.map((a,j)=>'<button data-level="'+i+','+j+'" aria-pressed="'+((state.level[i]||0)===j)+'" class="'+((state.level[i]||0)===j?'on':'')+'">'+a+'</button>').join('')+'</div></section>').join('');return}
  if(tab===2&&accountScope!=='principal'){
   $('page').innerHTML='<div class="box"><h2>Mis documentos</h2><p>Sube tus apuntes, imágenes y enunciados para consultarlos desde tu cuenta.</p><button class="primary" data-library>Abrir mi biblioteca</button></div>'
+  if(hosted){
+   const open=$('page').querySelector('[data-library]')
+   open.insertAdjacentHTML('beforebegin','<form class="materialSearch"><input type="search" aria-label="Buscar en mis documentos" placeholder="Busca un archivo o asignatura…" id="materialQuery"><button class="secondary">Buscar</button></form>')
+   $('materialQuery').form.onsubmit=e=>{e.preventDefault();cloudLibrary($('materialQuery').value)}
+  }
   return
  }
  if(tab===2){
  let group=(name,arr)=>'<h2>'+name+'</h2>'+arr.map(([k,t,d,c])=>'<div class="resource">'+tile(c)+'<div><strong>'+t+'</strong><small>'+d+'</small></div>'+fileLink(k,'Abrir')+'</div>').join('')
- $('page').innerHTML='<div class="actions libraryLine"><button class="secondary" data-library>Mi carpeta</button><button class="secondary" data-media>Vídeo y sonido</button></div>'+group('Material de clase',[['TAD.pdf','Implementación de TAD en Java','Pilas · colas · listas · grafos · árboles',5],['Clase-Pasadizos.pdf','Pasadizos de Hogwarts','Grafos · curso 2026/27',3],['Clase-Incendio.pdf','Incendio en árboles binarios','Recursividad · curso 2026/27',4]])+'<div class="space"></div>'+group('Finales de 2025/26',['Enero','Junio'].flatMap(m=>['Cuestiones','Grafos','Arboles'].map((t,j)=>[m+'-'+t+'.pdf',m+' · '+['Cuestiones','Grafos','Árboles'][j],m==='Enero'?'Ordinaria · 21 de enero':'Extraordinaria · 15 de junio',[0,3,4][j]])))+'<details class="box"><summary>Simulacro reservado para el domingo</summary><div class="files">'+files('sim').map((f,i)=>fileLink(f,['Cuestiones','Grafos','Árboles'][i])).join('')+'</div></details>';return}
+ $('page').innerHTML='<div class="actions libraryLine"><button class="secondary" data-library>Mi carpeta</button><button class="secondary" data-media>Vídeo y sonido</button></div>'+group('Material de clase',[['TAD.pdf','Implementación de TAD en Java','Pilas · colas · listas · grafos · árboles',5],['Clase-Pasadizos.pdf','Pasadizos de Hogwarts','Grafos · curso 2026/27',3],['Clase-Incendio.pdf','Incendio en árboles binarios','Recursividad · curso 2026/27',4]])+'<div class="space"></div>'+group('Finales de 2025/26',['Enero','Junio'].flatMap(m=>['Cuestiones','Grafos','Arboles'].map((t,j)=>[m+'-'+t+'.pdf',m+' · '+['Cuestiones','Grafos','Árboles'][j],m==='Enero'?'Ordinaria · 21 de enero':'Extraordinaria · 15 de junio',[0,3,4][j]])))+'<details class="box"><summary>Simulacro reservado para el domingo</summary><div class="files">'+files('sim').map((f,i)=>fileLink(f,['Cuestiones','Grafos','Árboles'][i])).join('')+'</div></details>'
+ const line=$('page').querySelector('.libraryLine')
+ line.insertAdjacentHTML('beforebegin','<div class="materialSearch"><input id="materialQuery" type="search" aria-label="Buscar materiales" placeholder="Busca por tema o convocatoria…"><span role="status" id="materialCount"></span></div>')
+ const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+ $('materialQuery').oninput=e=>{
+  const q=clean(e.target.value.trim())
+  let count=0
+  for(const entry of $('page').querySelectorAll('.resource')){
+   entry.hidden=!clean(entry.textContent).includes(q)
+   if(!entry.hidden)count++
+  }
+  for(const heading of $('page').querySelectorAll(':scope>h2')){
+   let row=heading.nextElementSibling
+   while(row?.classList.contains('resource')&&row.hidden)row=row.nextElementSibling
+   heading.hidden=!row?.classList.contains('resource')
+  }
+  $('materialCount').textContent=q?count+' resultados':''
+ }
+ return}
  let list=ids(day),next=list.find(i=>!done(i))
  let rows=list.filter(i=>!filter||done(i)===(filter===2)).map(i=>{
  let [,t,m,c,title]=tasks[i]

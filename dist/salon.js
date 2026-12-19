@@ -190,7 +190,7 @@ async function dictation(field,b){
  try{
   stream=await navigator.mediaDevices.getUserMedia({audio:true})
   const close=()=>stream.getTracks().forEach(x=>x.stop())
-  if(!field.isConnected){close();return}
+  if(!field.isConnected||field.closest('[hidden]')){close();b.innerHTML=prev;return}
   const mimeType=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x))
   const rec=tape=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),audioBitsPerSecond:64000})
   const chunks=[];let cancelled=false

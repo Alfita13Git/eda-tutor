@@ -162,7 +162,7 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper .instruments #inkScreen[aria-pressed=true]{color:white;background:#5943d0}
 #paper:not(.drawingOnly) :is(#drawingTime,#drawingPage,#jumpInk){display:none}
 #modal.study:has(#paper.drawingOnly){overflow:hidden;padding:0}
-#modal.study:has(#paper.drawingOnly) :is(.studyHeader,.workTools,#studySide,.sheetArea>p,#ambience){display:none}
+#modal.study:has(#paper.drawingOnly) :is(.studyHeader,.workTools,.sheetArea>p,#ambience){display:none}
 #modal.study #paper.drawingOnly{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#fff;margin:0;width:100%;height:100%;box-sizing:border-box;overflow:hidden;padding:0}
 #paper.drawingOnly>:not(.instruments,.sheetScroll,#pinnedQuestion){display:none}
 #paper.drawingOnly .instruments{position:static;flex:none;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--paper);padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));box-shadow:0 2px 8px #11142a0d;z-index:1}
@@ -265,7 +265,7 @@ video#fireVideo{object-fit:cover}
 #ambience #foldMedia{color:white;min-width:32px;justify-content:center}
 #ambience strong{flex:1;min-width:0}
 #modal.study:has(#ambience:not([hidden])) .workArea{padding-bottom:325px}
-@media(min-width:1051px){#modal.study:has(#ambience:not([hidden])) #studySide{max-height:calc(100dvh - 420px)}#modal.study:has(#ambience.compact) #studySide{max-height:calc(100dvh - 205px)}}
+@media(min-width:1051px){#modal.study:not(:has(.bookDesk)):has(#ambience:not([hidden])) #studySide{max-height:calc(100dvh - 420px)}#modal.study:not(:has(.bookDesk)):has(#ambience.compact) #studySide{max-height:calc(100dvh - 205px)}}
 @media(max-width:1050px){
  .studyHeader{display:grid;gap:8px;padding:9px 3%}
  .studyHeader .boxTitle{justify-content:space-between;flex-direction:row}
@@ -421,7 +421,7 @@ body[data-tab="5"] #returnTo{display:none}
 #modal.study:has(#ambience.compact:not([hidden])){padding-bottom:0}
 @media(min-width:861px){
  #modal.study #ambience.compact{left:3%;right:auto}
- #modal.study:has(#ambience.compact:not([hidden])) #studySide{max-height:calc(100dvh - 136px)}
+ #modal.study:not(:has(.bookDesk)):has(#ambience.compact:not([hidden])) #studySide{max-height:calc(100dvh - 136px)}
 }
 @media(max-width:860px){
  #strip .runCard{width:100%}
@@ -460,4 +460,152 @@ body[data-tab="5"] #returnTo{display:none}
 @media(prefers-reduced-motion:no-preference){
  .runCard .flame.earned .ico{animation:litBadge .45s ease-out}
  @keyframes litBadge{from{transform:scale(.75) rotate(-12deg)}60%{transform:scale(1.15)}to{transform:scale(1)}}
+}
+/* El área de trabajo se reparte entre hoja y panel. Solo se desplaza su contenido. */
+#modal.study[open]:has(.bookDesk){
+ display:flex;flex-direction:column;overflow:hidden;padding:0;
+ top:var(--deskTop,0px);bottom:auto;height:min(100dvh,var(--deskHeight,100dvh))
+}
+#modal:has(.bookDesk) .studyHeader{display:flex;position:relative;flex:none;padding:6px 12px;gap:10px}
+#modal:has(.bookDesk) .studyHeader .boxTitle{flex:1;flex-direction:row-reverse;justify-content:flex-end;gap:9px}
+.studyHeader .boxTitle>div{min-width:0}
+#modal:has(.bookDesk) .studyHeader :is(h2,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal:has(.bookDesk) .studyHeader small{margin-top:3px;color:var(--muted);font-size:.77rem}
+#modal:has(.bookDesk) .studyHeader .plain,#deskMenu{min-width:44px;min-height:44px;justify-content:center}
+#deskMenu,#deskTabs button{background:var(--surface);border-radius:11px;color:inherit;padding:0 10px;font-weight:600;min-height:44px}
+#deskTabs:not([hidden]){display:flex;gap:5px}
+#deskTabs #openTutor,#deskMenu[aria-expanded=true]{background:var(--soft);color:var(--action)}
+#deskMenu{letter-spacing:2px}
+#modal #deskOptions{position:absolute;z-index:30;right:10px;top:60px;max-height:calc(100% - 72px);overflow:auto;width:min(470px,96%);padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 10px 38px #19184c35}
+#modal #deskOptions:not([hidden]){display:block}
+#modal #deskOptions[hidden],#deskTabs[hidden],#modal .bookDesk [hidden]#studySide{display:none}
+#deskOptions>.infoBtn{float:right;margin-left:6px}
+#deskOptions :is(.ref,.pngActions){display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#deskFiles .ref strong{overflow-wrap:anywhere;flex:1;min-width:140px;font-size:.88rem}
+#deskFiles .ref{margin:0;padding:8px 0}
+#deskFiles{border-top:1px solid var(--line)}
+#deskFiles button{min-height:42px}
+#modal.study .workArea.bookDesk{
+ display:grid;flex:1 1 0;min-height:0;align-items:stretch;gap:0;max-width:none;width:100%;
+ padding:0;grid-template-columns:minmax(0,1fr) 20px clamp(330px,var(--panelW,32vw),52%);
+ grid-template-rows:minmax(0,1fr);background:var(--surface)
+}
+#modal.study .bookDesk:has(#paper.drawingOnly){position:fixed;inset:0;z-index:20;height:var(--deskHeight,100dvh);width:100%;padding:0}
+#modal.study .bookDesk .sheetArea,#modal.study .bookDesk #studySide{
+ border:0;border-radius:0;box-shadow:none;min-height:0;height:100%;max-height:none;position:relative;top:auto;margin:0
+}
+#modal.study .bookDesk .sheetArea{overflow:hidden;padding:0}
+#modal.study .bookDesk #studySide{padding:9px 10px max(9px,env(safe-area-inset-bottom))}
+#modal.study .bookDesk #studySide:not([hidden]){display:block}
+#modal.study .bookDesk #studySide[data-side=tutor]:not([hidden]){display:flex}
+#modal.study .bookDesk #studySide .sideTabs{position:sticky;top:0;z-index:1;gap:2px;margin-bottom:6px}
+#studySide .sideTabs #hidePanel{flex:none;min-width:40px;padding:4px}
+#studySide #attempt,#classText{display:block;font-size:16px;width:100%;min-width:0}
+#modal.study .bookDesk #paper{
+ position:relative;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;
+ margin:0;padding:0;inset:auto;overflow:hidden;z-index:auto
+}
+#modal.study .bookDesk #paper .sheetScroll{
+ flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;
+ border:0;border-radius:0;margin:0;padding-bottom:env(safe-area-inset-bottom)
+}
+.bookDesk #paper .instruments{position:static;flex:none;border-radius:0;border:0;border-bottom:1px solid var(--line);padding:5px 7px}
+.bookDesk #paper:not(.drawingOnly) :is(.folios,#inkTutor),.bookDesk .questionStatus:empty+.locateSource{display:none}
+.bookDesk #paper:not(.drawingOnly) #drawingPage{display:block;width:75px;min-height:42px;font-size:16px;padding:4px}
+.bookDesk .questionStatus:not(:empty){padding:5px 12px;margin:0;font-size:.87rem}
+.bookDesk #paper:not(.drawingOnly) .questionStatus:not(:empty)+.locateSource{align-self:start;padding:5px 12px}
+#deskGrip{display:grid;place-items:center;cursor:col-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+#deskGrip::before{content:"";width:5px;height:68px;border-radius:8px;background:var(--muted);opacity:.5}
+#deskGrip:is(:hover,:active,:focus-visible)::before{background:var(--action);opacity:1}
+#modal.study:has(.bookDesk):has(#ambience:not([hidden])) .bookDesk{padding-bottom:0}
+#modal.study:has(.bookDesk) #ambience:not([hidden]){flex:none;position:relative;inset:auto;margin:4px auto;max-height:35%;overflow:auto}
+#modal.study:has(.bookDesk) #ambience.compact:not([hidden]){margin:1px auto}
+#modal.study:has(.bookDesk #paper.drawingOnly) :is(.studyHeader,#ambience){display:none}
+@media(max-width:919px){
+ #modal.study .workArea.bookDesk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 20px clamp(320px,var(--panelH,44%),65%)}
+ #deskGrip{cursor:row-resize}
+ #deskGrip::before{height:5px;width:68px}
+ #modal:has(.bookDesk) .studyHeader{padding:5px 7px;gap:6px}
+ .bookDesk~#ambience{max-height:25%}
+ #modal:has(.bookDesk) .clockPair,#modal:has(.bookDesk) .taskClock{gap:4px}
+ #modal:has(.bookDesk) .taskClock button{padding-inline:9px}
+ #modal:has(.bookDesk) .pomQuick{display:grid;gap:0;border:none}
+ #modal:has(.bookDesk) .pomQuick button{min-height:23px;font-size:12px;padding:2px 6px;justify-content:center}
+ #modal.study.lowDesk .workArea.bookDesk{grid-template-rows:minmax(0,1fr)}
+ #modal.study.lowDesk .bookDesk:not(.solo) :is(.sheetArea,#deskGrip){display:none}
+}
+#modal.study .workArea.bookDesk.solo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+@media(max-width:710px){
+ #modal:has(.bookDesk) .studyHeader{flex-wrap:wrap}
+ #modal:has(.bookDesk) .clockPair{width:100%;order:3}
+ #modal:has(.bookDesk) .studyHeader .boxTitle{gap:4px}
+ #modal #deskOptions{top:52px}
+ #deskTabs button{padding:0 7px;font-size:.85rem}
+ #deskTabs .ico{display:none}
+ #modal.lowDesk:has(.bookDesk:not(.solo)) .clockPair{display:none}
+}
+@container inkbar (min-width:735px) and (max-width:885px){
+ .bookDesk #paper.drawingOnly .instruments button,.bookDesk #paper.drawingOnly .strokeSize{min-width:38px}
+ .bookDesk #paper.drawingOnly .instruments .swatch{min-width:34px}
+ .bookDesk #paper.drawingOnly .instruments .penInput{width:25px}
+ .bookDesk #paper.drawingOnly .instruments #drawingTime{padding-inline:2px}
+}
+/* Vistas de consulta. La portada conserva la ilustración y el resumen completo. */
+@media(min-width:700px) and (max-width:1240px){
+ body .wrap{width:95%;max-width:none}
+ .wrap.head{gap:9px}
+}
+body:not([data-tab="5"]) .banner{padding:14px 20px;margin:12px 0;border-radius:16px}
+body:not([data-tab="5"]) .banner :is(.kicker,.meterLabel,.track){display:none}
+body:not([data-tab="5"]) .banner h1{font-size:clamp(1.25rem,2.1vw,1.65rem);margin:0 0 4px}
+body:not([data-tab="5"]) .banner p{font-size:.91rem;margin:0}
+body:not([data-tab="5"]):not([data-tab="1"]) #strip .runCard{display:none}
+body:not([data-tab="5"]) #strip{margin-bottom:8px}
+body[data-tab="1"] .banner :is(.meterLabel,.track){display:flex;margin-top:8px}
+body[data-tab="4"] .practice{margin-top:8px}
+body[data-tab="4"] #page{container:bank / inline-size}
+.practice .practiceTags{margin:8px 0;gap:4px}
+.practice .practiceTags button,.filters button,#strip .stripTools button{min-height:42px}
+#practiceSearch,.materialSearch input,.classLayout select{font-size:16px}
+@container bank (min-width:700px){
+ #bankResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #bankResults .practiceRow{gap:10px;padding:13px 12px;margin:0}
+ #bankResults .empty{grid-column:1/-1}
+}
+.materialSearch{display:flex;align-items:center;gap:10px;margin:12px 0}
+.materialSearch input{min-width:0;flex:1;background:var(--paper);color:inherit;padding:12px 15px;border-radius:12px;border:1px solid var(--line);min-height:46px}
+.materialSearch span{font-size:.88rem;color:var(--muted)}
+#page .resource[hidden]{display:none}
+body:is([data-tab="1"],[data-tab="2"]) #layout{container:summary / inline-size}
+@container summary (min-width:750px){
+ body[data-tab="1"] #page,body[data-tab="2"] #page:has(.resource){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+ #page>:not(.topic,.resource){grid-column:1/-1}
+ #page :is(.topic,.resource){margin:0;padding:14px;min-width:0}
+ #page .topic .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #page .topic .filters button{justify-content:center}
+ #page .resource .tile{flex-shrink:0}
+}
+.classLayout:has(#classScreen[hidden]){grid-template-columns:1fr}
+.classLayout:has(#classScreen[hidden])>section:first-child{padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
+#classText{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface);color:inherit;resize:vertical}
+#classList{max-height:144px;overflow:auto}
+#classList button,#marks button{min-height:42px}
+@media(min-width:900px){
+ .classLayout{grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:16px;margin-top:16px}
+ .classLayout .classNotes{margin:0;padding:16px}
+}
+@media(max-width:600px){
+ body:not([data-tab="5"]) .banner{padding:12px}
+ body:not([data-tab="5"]) .banner p{font-size:.82rem;max-width:84%}
+ .topic .filters{flex-wrap:wrap}
+}
+.warm #modal.study .workArea.bookDesk:not(:has(.drawingOnly)){
+ width:94%;margin-block:10px;border-radius:16px;overflow:hidden
+}
+#modal:has(.bookDesk) #finishTask:disabled{display:none}
+#modal.study.lowDesk:has(.bookDesk:not(.solo)) #ambience:not([hidden]){max-height:54px}
+#modal.study .bookDesk #studySide:has(#chatInput:focus) .sideTabs{top:0}
+@media(min-width:920px){
+ #modal.study .bookDesk #studySide[data-side=attempt] #attempt{min-height:clamp(170px,30dvh,350px)}
+ #modal.study .bookDesk #studySide:has(table) #attempt{min-height:140px}
 }

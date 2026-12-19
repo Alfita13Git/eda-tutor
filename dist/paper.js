@@ -31,6 +31,7 @@ function leaveNativePaper(box){
  try{exit?.call(document)?.catch?.(()=>{})}catch{}
 }
 function drawingView(box){
+ const container=()=>box.closest('.bookDesk')||box
  let native=false,oldScroll=0,oldSheet=-1,baseWidth=0
  const expanded=()=>box.classList.contains('drawingOnly')
  function caption(){
@@ -45,9 +46,9 @@ function drawingView(box){
   if(open===expanded())return
   // El navegador mantiene el elemento fuera del diálogo hasta fullscreenchange.
   // Espera al cambio para calcular la posición con el ancho real del ejercicio.
-  if(!open&&paperFullscreen()===box){
+  if(!open&&paperFullscreen()===container()){
    native=true
-   leaveNativePaper(box)
+   leaveNativePaper(container())
    return
   }
   const scroller=box.querySelector('.sheetScroll')
@@ -62,6 +63,7 @@ function drawingView(box){
   }
   currentPaper.gestures.freeze(open?baseWidth:0)
   box.classList.toggle('drawingOnly',open)
+  container().desk?.full(open)
   caption()
   if(!open){
    native=false
@@ -86,21 +88,22 @@ function drawingView(box){
   if(currentPaper?.drawing)return
   if(expanded()){set(false);return}
   set(true)
-  const request=box.requestFullscreen||box.webkitRequestFullscreen
+  const root=container()
+  root.addEventListener('fullscreenchange',changed)
+  root.addEventListener('webkitfullscreenchange',changed)
+  const request=root.requestFullscreen||root.webkitRequestFullscreen
   if(!request||paperFullscreen())return
   try{
-   Promise.resolve(request.call(box)).then(()=>{
-    if(!expanded())leaveNativePaper(box)
-    else native=paperFullscreen()===box
+   Promise.resolve(request.call(root)).then(()=>{
+    if(!expanded())leaveNativePaper(container())
+    else native=paperFullscreen()===container()
    }).catch(()=>{})
   }catch{}
  }
  function changed(){
-  if(paperFullscreen()===box)native=true
+  if(paperFullscreen()===container())native=true
   else if(native&&box.isConnected)set(false)
  }
- box.addEventListener('fullscreenchange',changed)
- box.addEventListener('webkitfullscreenchange',changed)
  box.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&expanded()&&!e.defaultPrevented&&box.querySelector('#selectionActions')?.hidden){
    e.preventDefault();set(false)
@@ -116,7 +119,7 @@ modal.addEventListener('cancel',e=>{
 })
 modal.addEventListener('close',()=>{
  const box=modal.querySelector('#paper.drawingOnly')
- if(box){box.classList.remove('drawingOnly');leaveNativePaper(box)}
+ if(box){box.classList.remove('drawingOnly');leaveNativePaper(box.closest('.bookDesk')||box)}
 })
 function mountPaper(i){
  const list=sheets[i],box=document.createElement('section')
@@ -127,6 +130,7 @@ function mountPaper(i){
  const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
  let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',eraser='stroke'
  function page(j){
+  $('deskFiles')?.replaceChildren()
   const keepPin=view.expanded()&&box.querySelector('#pinQuestion')?.getAttribute('aria-pressed')==='true'
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
   const area={left:-2*o.w,right:3*o.w,width:o.w,height:o.h+4*block}
@@ -554,6 +558,7 @@ function mountPaper(i){
   }
   if(keepPin)reference.show(true,true)
   Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
+  box.refreshDesk?.()
   toolsState();redraw();rememberPage(i,j);paintStatus();window.paintClocks?.()
  }
  page(state.place?.task===i&&list[state.place.sheet]?state.place.sheet:0)

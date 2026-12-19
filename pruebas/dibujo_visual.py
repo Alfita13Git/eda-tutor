@@ -31,7 +31,7 @@ with sync_playwright() as pw:
         original = page.locator('.pageInk').bounding_box()['width']
         page.click('#inkScreen')
         if native:
-            page.wait_for_function("document.fullscreenElement===$('paper')")
+            page.wait_for_function("document.fullscreenElement===document.querySelector('.bookDesk')")
         page.wait_for_function("currentPaper.view.expanded()")
         assert page.is_visible('#drawingTime') and ':' in page.inner_text('#drawingTime')
         assert page.evaluate("""()=>{
