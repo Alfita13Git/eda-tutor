@@ -136,8 +136,7 @@ async function pollTutor(){
    if(r.status==='failed')state.feedback[i]=r.answer
    else recordReply(i,p,r.answer)
    delete state.pending[i];save();feedback(i)
-   if(p.talk&&i===active)speechStatus(r.status==='done'?'Puedes continuar preguntando sobre esta respuesta.':r.answer)
-   if(p.talk&&i===active&&r.status==='done'&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
+   if(p.talk&&i===active)speechStatus('')
    if(i!==active||!modal.open)notify('El tutor ha respondido en '+tasks[i][4])
   }catch(e){
    if([404,408].includes(e.status)&&state.pending[i]?.key===p.key){delete state.pending[i];state.feedback[i]=e.message;save();feedback(i)}
@@ -193,10 +192,8 @@ async function ask(i,mode,png=null,chat=''){
    recordReply(i,info,r.answer)
    if(chat&&state.draft[i]===chat){delete state.draft[i];if(i===active&&$('chatInput'))$('chatInput').value=''}
    save();feedback(i)
-   if(i===active&&modal.open){
-    if(chat)speechStatus('Puedes continuar preguntando sobre esta respuesta.')
-    if(chat&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
-   }else notify('ChatGPT ha respondido en '+tasks[i][4])
+   if(i!==active||!modal.open)notify('ChatGPT ha respondido en '+tasks[i][4])
+   else if(chat)speechStatus('')
    return
   }
   if(hosted&&!connected&&(await sessionInfo).pcTutor){

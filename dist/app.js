@@ -76,7 +76,7 @@ function setClockText(id,text){
  if(node&&node.textContent!==text)node.textContent=text
 }
 function tick(){
- if(timer.end){timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.left){timer.end=0;persist();window.onPomodoroEnd?.();try{if(state.pomodoro?.sound===false)throw Error();let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);g.gain.value=.08;o.start();o.stop(ctx.currentTime+.4);o.onended=()=>ctx.close()}catch{}}}
+ if(timer.end){timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.left){timer.end=0;persist();window.onPomodoroEnd?.();if(state.pomodoro?.soundOptIn===true&&state.pomodoro.sound===true)try{let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);g.gain.value=.08;o.start();o.stop(ctx.currentTime+.4);o.onended=()=>ctx.close()}catch{}}}
  let time=[Math.floor(timer.left/60),timer.left%60].map(s=>String(s).padStart(2,'0')).join(':'),run=!!timer.end
  setClockText('time',time)
  const offset=String(100*(1-timer.left/timer.len))

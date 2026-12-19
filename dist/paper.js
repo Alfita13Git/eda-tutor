@@ -56,6 +56,7 @@ function drawingView(box){
   const y=scroller.scrollTop/rect.width
   const x=(scroller.scrollLeft+scroller.clientWidth/2)/rect.width
   if(open){
+   if(reading)stopVoice()
    oldScroll=modal.scrollTop;oldSheet=currentPaper.sheet
    baseWidth=rect.width/currentPaper.gestures.scale
   }

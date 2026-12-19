@@ -418,7 +418,12 @@ d.querySelector('[data-song="0"]').click();await now();w.playerOptions.events.on
 await now();assert(w.currentFrame.src.includes('start=8'))
 $('endMedia').click()
 console.log('Enlace de fogata y avance de cola simulado OK')
-$('autotalk').checked=false
+// Incluso una cuenta antigua que sincroniza la lectura automática debe permanecer en silencio.
+run("transport('autotalk',true)")
+const spokenTurns=[]
+w.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+w.speechSynthesis={getVoices:()=>[{lang:'es-ES',localService:true}],speak(m){spokenTurns.push(m);m.onstart()},pause(){this.paused=true},resume(){this.paused=false},cancel(){}}
+assert(!$('autotalk'))
 const testTurn=async(text,reply)=>{
  $('chatInput').value=text;$('talkSend').click();await now()
  const item=submitted
@@ -436,6 +441,48 @@ const testTurn=async(text,reply)=>{
 await testTurn('¿Cómo se representa una cola?','Ejemplo visual\n[[cola|a|b]]')
 assert($('feedback').querySelector('.draw.cola'))
 const turn=await testTurn('¿Y el segundo elemento?','Revisa la posición de b.')
+assert.equal(spokenTurns.length,0)
+assert(!submitted.audio)
+const listen=$('feedback').querySelector('[data-listen="1"]')
+listen.click()
+assert.equal(spokenTurns.length,1)
+assert.equal(spokenTurns[0].text,'Revisa la posición de b.')
+assert.equal($('voicePlayer').nextElementSibling,$('tutorLog'))
+$('voicePause').click();assert(w.speechSynthesis.paused)
+$('voicePause').click();assert(!w.speechSynthesis.paused)
+$('voiceSpeed').value='1.25';$('voiceSpeed').dispatchEvent(new w.Event('change'))
+assert.equal(spokenTurns.at(-1).rate,1.25)
+$('voiceStop').click();assert(!$('voicePlayer'))
+const oldVoice=spokenTurns.at(-1)
+oldVoice.onend()
+assert.equal(spokenTurns.length,2)
+const longText='Estudia primero la raíz y después sus hijos. '.repeat(64)+'Fin de la explicación.'
+w.longText=longText
+run("voice(longText,$('read'))")
+for(let n=0;n<20&&$('voicePlayer');n++)spokenTurns.at(-1).onend()
+assert(!$('voicePlayer'))
+assert.equal(spokenTurns.slice(2).map(m=>m.text).join(' '),longText)
+assert.equal(run('prefs().sound'),false)
+w.savedPom=run('state.pomodoro')
+run('state.pomodoro={sound:true};')
+assert.equal(run('prefs().sound'),false)
+run('state.pomodoro=savedPom')
+const localSynth=w.speechSynthesis,localFetch=w.fetch
+let readKey,cancelledRead
+w.speechSynthesis=undefined
+w.fetch=async (url,opt)=>{
+ if(url==='/api/submit'){readKey=JSON.parse(opt.body).key;return Response.json({ok:true})}
+ if(url==='/api/cancel'){cancelledRead=JSON.parse(opt.body).id;return Response.json({ok:true})}
+ return localFetch(url,opt)
+}
+listen.click()
+assert(readKey)
+assert($('voicePause').disabled)
+$('voiceStop').click()
+assert.equal(cancelledRead,readKey)
+assert(!run('pendingVoice||reading'))
+w.speechSynthesis=localSynth;w.fetch=localFetch
+console.log('Tutor en silencio por defecto, lectura manual completa, pausa, velocidad y parada OK')
 assert(turn.query.includes('Ejemplo visual')&&turn.query.includes('se representa una cola'))
 await run('syncNow()');await b.run('syncNow()')
 assert.equal(b.run('state.history[1].length'),2)
@@ -449,7 +496,7 @@ assert.equal(b.run('state.dark'),true);assert.equal(b.run('state.vol'),33)
 b.run('resumeLast()')
 assert.equal(b.run('currentPaper.sheet'),1)
 assert.equal(b.$('chatInput').value,'Borrador')
-assert.equal(b.$('autotalk').checked,false)
+assert(!b.$('autotalk'))
 assert(b.run('focusMode'))
 await b.run('syncNow()');await run('syncNow()')
 assert((await (await fetch('/api/log')).json()).rows.some(x=>x.field==='clock'))
@@ -554,6 +601,7 @@ if(target==='local'){
  $('toolsBox').close()
  $('custom').click()
  const form=$('pomForm')
+ assert.equal(form.elements.sound.checked,false)
  assert.equal(form.querySelectorAll('input').length,7)
  form.elements.phase1.value=7
  form.dispatchEvent(new w.Event('submit',{cancelable:true}))
@@ -681,6 +729,14 @@ if(target==='local'){
  assert.equal(posted.image,png);assert.equal(posted.link,'opaque')
  assert(cloud.run('state.history[0].at(-1).retry'))
  assert.equal(cloud.run('state.history[0].at(-1).a'),'Revisa el frente.')
+ cloud.run("transport('autotalk',true)")
+ cloud.w.SpeechSynthesisUtterance=w.SpeechSynthesisUtterance
+ cloud.w.speechSynthesis=w.speechSynthesis
+ const silentBefore=spokenTurns.length
+ await cloud.run("ask(0,'Explícame el frente',null,'¿Qué hago con el primero?')")
+ assert.equal(spokenTurns.length,silentBefore)
+ assert.equal(cloud.run('reading'),null)
+ assert.equal(cloud.run('state.history[0].at(-1).q'),'¿Qué hago con el primero?')
  const count=cloud.run('state.history[0].length')
  wait=true
  const inFlight=cloud.run("ask(0,'Dame una pista')")

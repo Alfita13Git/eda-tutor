@@ -47,8 +47,9 @@ function feedback(i){
  const follow=log&&(!log.dataset.ready||log.scrollHeight-log.scrollTop-log.clientHeight<30||log.followNext)
  const position=log?.scrollTop
  if(changed){
+  if(reading&&list.contains(reading))stopVoice()
   list.chatContent=signature
-  list.innerHTML=turns.map((a,j)=>'<article><small>'+h(a.q)+'</small><div>'+visualizeReply(a.a)+'</div><button class="link" data-listen="'+j+'">'+ic('sound')+'Escuchar</button></article>').join('')
+  list.innerHTML=turns.map((a,j)=>'<article><header class="replyTop"><small>'+h(a.q)+'</small><button class="link" data-listen="'+j+'" aria-label="Escuchar respuesta '+(j+1)+'">'+ic('sound')+'Escuchar</button></header><div>'+visualizeReply(a.a)+'</div></article>').join('')
  }
  const last=state.history[i]?.at(-1)
  $('tutorTail').innerHTML=last?'<div class="footline">'+(last.advance?'<button class="primary" id="keepGoing">Completar y seguir</button>':last.retry?'<button class="secondary" id="retry">Rehacer mi paso</button>':'')+'<button class="link" id="clearChat">Borrar conversación</button></div>':''
@@ -74,6 +75,7 @@ function launchTask(i,f=false){
  try{makeExercise(i,f)}finally{window.layoutExercise?.(i)}
 }
 function makeExercise(i,f){
+ if(reading)stopVoice()
  currentPaper=null;active=i;task(i);modal.classList.add('study');switchFocus(f)
  const actions=modal.querySelector('.actions')
  actions.insertAdjacentHTML('beforeend','<button class="subBtn" id="focusToggle"></button><button class="subBtn" id="read" title="Escuchar el planteamiento">'+ic('sound')+'Escuchar</button><button class="subBtn" data-media>'+ic('music')+'Música</button>')

@@ -30,6 +30,10 @@ Tras la habilitación, **Continuar con ChatGPT** abre el consentimiento. **Cambi
 
 ### Enunciados y música
 
+Las respuestas del tutor se abren en silencio. Pulsa **Escuchar** en la respuesta o **Escuchar solución** en la pestaña Solución. Puedes pausar, continuar, cambiar la velocidad o detener la lectura, incluso mientras se prepara. El contador indica el fragmento actual en respuestas largas. La voz del dispositivo tiene prioridad. Si no está disponible, se puede usar el tutor del PC conectado. Al cambiar de ejercicio se detiene la lectura.
+
+El aviso sonoro del Pomodoro se activa en **Ajustes de Pomodoro**. El vídeo de la fogata está silenciado y el crepitar tiene un control independiente. Añadir música a la cola conserva la selección en silencio hasta que inicies la reproducción.
+
 La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la separación para dar más espacio a una zona o pulsa la chincheta de nuevo para ocultar el enunciado. En pantalla completa, la flecha hacia abajo también abre esta vista.
 
 Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre el 70 % y el 400 %. Con la mano activada, un dedo desplaza y el Pencil escribe. Si prefieres dibujar también con el dedo, mueve la hoja con dos dedos. La lupa vuelve a centrar la respuesta después de ampliarla o desplazarla.

@@ -1,14 +1,21 @@
 let speakingID=0,spoken=null,tape=null,abortTape=null,voiceCache=new Map()
+let pendingVoice=null,voiceRate=1
 async function audioRequest(body){
  const key=crypto.randomUUID()
- await api('submit',{key,...body})
- for(let i=0;i<130;i++){
-  await new Promise(resolve=>setTimeout(resolve,1300))
-  const r=await api('result?id='+key)
-  if(r.status==='failed')throw Error(r.answer)
-  if(r.answer)return r.answer
- }
- throw Error('Se agotó el tiempo de espera del audio.')
+ const job=body.audio==='read'?{key,controller:new AbortController()}:null
+ if(job)pendingVoice=job
+ const signal=job?.controller.signal
+ try{
+  await api('submit',{key,...body},signal)
+  for(let i=0;i<130;i++){
+   await new Promise(resolve=>setTimeout(resolve,1300))
+   if(signal?.aborted)throw Error('Lectura cancelada.')
+   const r=await api('result?id='+key,undefined,signal)
+   if(r.status==='failed'||r.status==='cancelled')throw Error(r.answer||'Audio cancelado.')
+   if(r.answer)return r.answer
+  }
+  throw Error('Se agotó el tiempo de espera del audio.')
+ }finally{if(job===pendingVoice)pendingVoice=null}
 }
 function speechStatus(msg){
  const out=$('audioHint')||$('speechInfo')
@@ -16,46 +23,147 @@ function speechStatus(msg){
 }
 function stopVoice(){
  speakingID++
- if(spoken){spoken.pause();spoken.remove();spoken=null}
- window.speechSynthesis?.cancel()
- if(reading?.dataset.before)reading.innerHTML=reading.dataset.before
+ if(pendingVoice){
+  const job=pendingVoice
+  pendingVoice=null
+  job.controller.abort()
+  api('cancel',{id:job.key}).catch(()=>{})
+ }
+ if(spoken){
+  spoken.onended=spoken.onerror=spoken.onpause=spoken.onplay=null
+  spoken.pause();spoken.remove();spoken=null
+ }
+ if(reading){
+  window.speechSynthesis?.cancel()
+  reading.removeAttribute('aria-pressed')
+ }
+ $('voicePlayer')?.remove()
  reading=null
 }
 function spokenText(s){
- return tutorMath.parse(s,true).text.replace(/\[\[(.*?)\]\]/g,'$1').replace(/[|]/g,', ').replace(/[*#`~]/g,'').replace(/-{2,}/g,'').replace(/\bBFS\b/g,'recorrido en anchura').replace(/\bDFS\b/g,'recorrido en profundidad').slice(0,1700)
+ return tutorMath.parse(s,true).text.replace(/\[\[(.*?)\]\]/g,'$1').replace(/[|]/g,', ').replace(/[*#`~]/g,'').replace(/-{2,}/g,'').replace(/\bBFS\b/g,'recorrido en anchura').replace(/\bDFS\b/g,'recorrido en profundidad').trim()
 }
-async function voice(text,b){
- if(!b)return
- const same=b===reading;stopVoice();if(same)return
- const id=speakingID,s=spokenText(text)
- reading=b;b.dataset.before=b.innerHTML
- function finish(){if(id===speakingID)stopVoice()}
- async function fallback(){
-  if(id!==speakingID)return
-  b.textContent='Preparando voz…'
-  try{
-   if(!connected)throw Error('Conecta el tutor del PC o activa una voz española en el dispositivo.')
-   let data=voiceCache.get(s)
-   if(!data){data=await audioRequest({audio:'read',text:s});if(voiceCache.size>=6)voiceCache.delete(voiceCache.keys().next().value);voiceCache.set(s,data)}
-   if(id!==speakingID)return
-   if(!data.startsWith('data:audio/mpeg;base64,'))throw Error('Grabación no disponible.')
-   const a=spoken=document.createElement('audio')
-   a.controls=true;a.setAttribute('aria-label','Respuesta del tutor');a.src=data;a.className='spoken';b.after(a);b.textContent='Parar audio';a.onended=finish
-   try{await a.play()}catch{speechStatus('Audio preparado. Pulsa reproducir en el control de audio.');a.scrollIntoView({block:'nearest'})}
-  }catch(e){if(id===speakingID){finish();speechStatus(e.message);b.title=e.message}}
+// La lectura nativa funciona mejor con frases breves. El tutor del PC admite 1750 caracteres.
+function speechParts(text,limit){
+ const parts=[]
+ while(text.length>limit){
+  const chunk=text.slice(0,limit)
+  const stops=Array.from(chunk.matchAll(/[.!?;:]\s|\n/g))
+  const boundary=stops.at(-1)?.index??-1
+  const space=chunk.lastIndexOf(' ')
+  let n=boundary>limit/3?boundary+1:space>0?space:limit
+  if(/[\uD800-\uDBFF]/.test(text[n-1]))n--
+  parts.push(text.slice(0,n).trim())
+  text=text.slice(n).trimStart()
  }
- const synth=window.speechSynthesis
- if(!synth||!window.SpeechSynthesisUtterance)return fallback()
- const voices=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith('es'))
- if(!voices.length&&connected)return fallback()
- const m=new SpeechSynthesisUtterance(s)
- m.lang='es-ES';m.voice=voices.find(v=>v.localService)||voices[0]||null;m.rate=.96
- let started=false,switched=false
- function backup(){if(switched||id!==speakingID)return;switched=true;m.onend=null;m.onerror=null;synth.cancel();fallback()}
- m.onstart=()=>{started=true};m.onend=finish;m.onerror=backup
- b.textContent='Parar audio'
- try{synth.resume();synth.speak(m);setTimeout(()=>{if(!started)backup()},2300)}catch{backup()}
+ if(text)parts.push(text)
+ return parts
 }
+function voice(text,b){
+ if(!b?.isConnected)return
+ const same=b===reading
+ stopVoice()
+ if(same)return
+ modal.querySelector('.voiceError')?.remove()
+ const content=spokenText(text)
+ if(!content){notify('No hay texto para leer.');return}
+ const synth=window.speechSynthesis
+ const available=synth?.getVoices?.()||[]
+ const voices=available.filter(v=>v.lang.toLowerCase().startsWith('es'))
+ // Safari puede devolver una lista vacía mientras carga sus voces.
+ const local=!!(synth&&window.SpeechSynthesisUtterance&&(!available.length||voices.length||!connected))
+ let parts=speechParts(content,local?320:1650),index=0,paused=false,useDevice=local,serial=0,restart=false
+ const id=speakingID
+ reading=b
+ b.setAttribute('aria-pressed','true')
+ const panel=document.createElement('div')
+ panel.id='voicePlayer';panel.setAttribute('role','group');panel.setAttribute('aria-label','Reproductor de voz')
+ panel.innerHTML='<span id="voiceProgress" role="status"></span><button type="button" class="link" id="voicePause">Pausar</button><select id="voiceSpeed" aria-label="Velocidad de lectura"><option value="0.8">0,8×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option></select><button type="button" class="link" id="voiceStop">Detener</button>'
+ if(b.closest('#tutorLog'))$('tutorLog').before(panel)
+ else b.after(panel)
+ const pause=$('voicePause'),progress=$('voiceProgress'),speed=$('voiceSpeed')
+ speed.value=String(voiceRate)
+ $('voiceStop').onclick=stopVoice
+ function status(label){
+  progress.textContent=label||(parts.length>1?(index+1)+' / '+parts.length:'Voz')
+  pause.textContent=paused?'Seguir':'Pausar'
+ }
+ function fail(message){
+  if(id!==speakingID)return
+  stopVoice()
+  const reason=document.createElement('span')
+  reason.className='voiceError';reason.setAttribute('role','status')
+  reason.textContent=message;b.after(reason)
+ }
+ function next(){
+  if(++index===parts.length){stopVoice();return}
+  play()
+ }
+ async function play(){
+  const token=++serial
+  const live=()=>id===speakingID&&serial===token&&panel.isConnected&&b.isConnected
+  pause.disabled=false;paused=false;restart=false;status()
+  if(useDevice){
+   const utterance=new SpeechSynthesisUtterance(parts[index])
+   utterance.lang='es-ES';utterance.voice=voices.find(v=>v.localService)||voices[0]||null
+   utterance.rate=voiceRate
+   let started=false
+   function fallback(){
+    if(!live()||paused)return
+    serial++;synth.cancel()
+    if(!connected){fail('No hay voz disponible. Activa una voz en español en tu dispositivo.');return}
+    parts=parts.slice(0,index).concat(speechParts(parts.slice(index).join(' '),1650))
+    useDevice=false;play()
+   }
+   utterance.onstart=()=>{started=true}
+   utterance.onend=()=>{if(live()){if(paused)restart=true;else next()}}
+   utterance.onerror=fallback
+   try{
+    synth.resume();synth.speak(utterance)
+    setTimeout(()=>{if(!started)fallback()},2500)
+   }catch{fallback()}
+   return
+  }
+  try{
+   if(!connected)throw Error('Conecta el tutor del PC o activa una voz en español.')
+   pause.disabled=true;status('Preparando…')
+   const s=parts[index]
+   let data=voiceCache.get(s)
+   if(!data){
+    data=await audioRequest({audio:'read',text:s})
+    if(!live())return
+    if(!data.startsWith('data:audio/mpeg;base64,'))throw Error('Grabación no disponible.')
+    if(voiceCache.size>=6)voiceCache.delete(voiceCache.keys().next().value)
+    voiceCache.set(s,data)
+   }
+   const a=spoken??=document.createElement('audio')
+   a.src=data;a.playbackRate=voiceRate
+   a.onended=()=>{if(live())next()}
+   a.onerror=()=>{if(live())fail('No se pudo reproducir la voz. Inténtalo de nuevo.')}
+   pause.disabled=false;status()
+   try{await a.play()}catch{if(live()){paused=true;status('Listo')}}
+  }catch(e){if(live())fail(e.message)}
+ }
+ pause.onclick=()=>{
+  if(useDevice){
+   if(paused&&restart){play();return}
+   paused=!paused
+   if(paused)synth.pause();else synth.resume()
+  }else if(spoken){
+   if(paused)spoken.play().catch(()=>fail('No se pudo reanudar la lectura.'))
+   else spoken.pause()
+   paused=!paused
+  }
+  status()
+ }
+ speed.onchange=()=>{
+  voiceRate=Number(speed.value)
+  if(spoken)spoken.playbackRate=voiceRate
+  else if(useDevice){serial++;synth.cancel();if(paused)restart=true;else play()}
+ }
+ play()
+}
+window.addEventListener('pagehide',stopVoice)
 function readLocal(file){
  return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(Error('No se pudo leer el archivo.'));reader.readAsDataURL(file)})
 }
@@ -134,12 +242,10 @@ function visualizeReply(raw){
 }
 function addConversation(i){
  const area=document.createElement('section');area.className='conversation'
- area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Hablar</button><button class="primary" id="talkSend">Preguntar</button></div><label><input id="autotalk" type="checkbox" checked> Escuchar la respuesta</label><small id="audioHint" role="status"></small>'
+ area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Hablar</button><button class="primary" id="talkSend">Preguntar</button></div><small id="audioHint" role="status"></small>'
  $('feedback').before(area)
  $('chatInput').value=state.draft[i]||''
  $('chatInput').oninput=e=>{state.draft[i]=e.target.value;save()}
- $('autotalk').checked=state.autotalk!==false
- $('autotalk').onchange=e=>{state.autotalk=e.target.checked;save()}
  $('talkMic').onclick=()=>dictation($('chatInput'),$('talkMic'))
  $('talkSend').onclick=()=>{
   const text=$('chatInput').value.trim()

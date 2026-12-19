@@ -23,7 +23,6 @@ function transport(k,v){
  if(k==='dark')theme()
  if(k==='clock'&&v){timer={...v};state.timer=timer;tick()}
  if(k==='view'&&Number.isInteger(v?.day)&&days[v.day]&&!modal.open){day=v.day;filter=0}
- if(k==='autotalk'&&$('autotalk'))$('autotalk').checked=v!==false
  if(k==='vol'&&$('vol'))$('vol').value=v
  if(k==='pen')currentPaper?.applyPen?.(v)
 }

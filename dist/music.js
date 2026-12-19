@@ -7,6 +7,12 @@ function moveDock(parent){
 }
 function resetYT(){
  playToken++
+ const media=dock.querySelector('audio,video')
+ if(media){
+  media.onended=media.onplay=media.onpause=media.onerror=null
+  media.pause()
+  media.removeAttribute('src')
+ }
  try{ytPlayer?.destroy()}catch{}
  ytPlayer=null
 }

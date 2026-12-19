@@ -1,4 +1,4 @@
-"""Prueba opcional sin red. Requiere Playwright para Python y Chromium."""
+"""Prueba con recursos locales. Requiere Playwright para Python, Chromium y WebKit."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -32,9 +32,9 @@ def check_panel(page):
     assert page.evaluate("Array.from(document.querySelectorAll('#feedback .mathBlock')).every(n=>n.scrollWidth<=n.clientWidth+1)")
 
 
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(headless=True)
-    page = browser.new_page(offline=True)
+def run_browser(engine, sizes):
+    browser = engine.launch(headless=True)
+    page = browser.new_page(has_touch=True)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("**/*", serve)
@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         state.history[1]=Array.from({length:25},(_,i)=>({kind:'tutor',q:'Pregunta '+i,a:raw}))
         feedback(1)
     }""", REPLY)
-    for width, height in [(1024, 768), (390, 844), (820, 1040), (1366, 768)]:
+    for width, height in sizes:
         page.set_viewport_size(dict(width=width, height=height))
         page.evaluate("""()=>{
             document.documentElement.classList.toggle('dark',innerWidth<900)
@@ -68,6 +68,38 @@ with sync_playwright() as pw:
             page.locator("#moreTutor").click()
             assert page.locator("#doubt").is_visible() and page.locator(".mentorActions").is_visible()
             page.locator("#moreTutor").click()
-        print(f"{width} x {height} · historial, fórmulas, escritura y altura reducida OK")
+        page.evaluate("""()=>{
+            window.readings=[]
+            window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}}
+            Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+                getVoices:()=>[{lang:'es-ES'}],speak(m){readings.push(m);m.onstart()},
+                resume(){this.paused=false},pause(){this.paused=true},cancel(){}
+            }})
+            transport('autotalk',true)
+            showNewestTurn()
+        }""")
+        assert page.evaluate('readings.length') == 0
+        page.locator('[data-listen]').last.click(timeout=2000)
+        assert page.evaluate('readings.length') == 1
+        for vh in (height,430):
+            page.set_viewport_size(dict(width=width,height=vh))
+            page.wait_for_function("short=>$('studySide').dataset.short===String(short)", arg=vh==430, timeout=2500)
+            page.evaluate("()=>{$('tutorLog').scrollTop=0}")
+            assert page.evaluate("""()=>{
+                const player=$('voicePlayer'),stop=$('voiceStop').getBoundingClientRect()
+                return player.scrollWidth<=player.clientWidth+1&&stop.bottom<innerHeight&&stop.top>=0&&
+                       $('talkSend').getBoundingClientRect().bottom<=innerHeight+1
+            }"""), (width,vh)
+            page.locator('#voicePause').click(timeout=1500)
+            page.locator('#voicePause').click(timeout=1500)
+        page.locator('#voiceStop').click(timeout=1500)
+        page.set_viewport_size(dict(width=width,height=height))
+        assert not page.locator('#voicePlayer').count()
+        print(f"{engine.name} {width} x {height} · historial, fórmulas, voz manual y teclado OK")
     browser.close()
     assert not errors, errors
+
+
+with sync_playwright() as pw:
+    run_browser(pw.chromium, [(1024, 768), (390, 844), (820, 1040), (1366, 768)])
+    run_browser(pw.webkit, [(820, 1040), (1024, 768)])

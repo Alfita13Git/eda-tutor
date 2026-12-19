@@ -1,6 +1,11 @@
 const phases=['Estudio','Pausa corta','Pausa larga']
-const defaultPomodoro={minutes:[25,5,15],rounds:4,sound:true,autoRest:false,autoWork:false,count:0}
-function prefs(){return {...defaultPomodoro,...state.pomodoro}}
+const defaultPomodoro={minutes:[25,5,15],rounds:4,sound:false,autoRest:false,autoWork:false,count:0}
+function prefs(){
+ const p={...defaultPomodoro,...state.pomodoro}
+ // Las versiones anteriores guardaban sound=true incluso sin tocar los ajustes.
+ p.sound=p.soundOptIn===true&&p.sound===true
+ return p
+}
 function timeText(seconds){
  const t=Math.max(0,Math.floor(seconds))
  return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
@@ -27,6 +32,7 @@ function clockSettings(){
   event.preventDefault()
   const changed={minutes:phases.map((_,i)=>Number(form.elements['phase'+i].value)),rounds:Number(form.elements.rounds.value),count:config.count}
   for(const key of ['sound','autoRest','autoWork'])changed[key]=form.elements[key].checked
+  changed.soundOptIn=changed.sound
   const index=Math.max(0,phases.indexOf(timer.kind))
   if(changed.minutes[index]!==config.minutes[index]&&!choose(changed.minutes[index],phases[index]))return
   state.pomodoro=changed

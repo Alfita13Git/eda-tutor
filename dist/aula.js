@@ -105,6 +105,7 @@ document.addEventListener('click',event=>{
 function selectSide(name){
  if(!$('studySide'))return
  const previous=$('studySide').dataset.side
+ if(previous!==name&&reading&&$('studySide').contains(reading))stopVoice()
  $('studySide').dataset.side=name
  for(const button of modal.querySelectorAll('[data-side-tab]')){
   button.setAttribute('aria-pressed',String(button.dataset.sideTab===name))
@@ -131,6 +132,14 @@ function selectSide(name){
   if(previous!==name)$('studySide').scrollTop=0
  }
 }
+// WebKit no siempre da el foco a los botones pulsados. Conserva la posición
+// del editor al cerrar el teclado si el último gesto fue dentro del chat.
+let tutorInteraction=null
+modal.addEventListener('close',()=>{tutorInteraction=null})
+function rememberTutorTarget(e){
+ tutorInteraction=e.target.closest?.('#studySide')||null
+}
+for(const name of ['pointerdown','focusin','wheel'])modal.addEventListener(name,rememberTutorTarget,{passive:true,capture:true})
 function sizeTutor(opening=false){
  const side=$('studySide')
  if(side?.dataset.side!=='tutor'||!modal.open)return
@@ -143,7 +152,7 @@ function sizeTutor(opening=false){
  const room=Math.max(240,Math.floor(Math.min(available,window.innerWidth<=860?height*.78:height)))
  side.style.setProperty('--tutor-room',room+'px')
  side.dataset.short=String((side.clientHeight||room)<480)
- if((opening===true||side.contains(document.activeElement))&&(!viewport||viewport.scale===1)){
+ if((opening===true||side.contains(document.activeElement)||opening?.type==='resize'&&tutorInteraction===side)&&(!viewport||viewport.scale===1)){
   const bounds=side.getBoundingClientRect()
   const offset=viewport?.offsetTop||0
   const overflow=bounds.bottom-(offset+height-10-reserve)
@@ -194,7 +203,7 @@ function setupTutor(tutor){
  bar.prepend($('online'))
  head.querySelector('h3')?.remove()
  const doubt=$('doubt'),controls=doubt.nextElementSibling
- menu.append(doubt,controls,$('speechInfo'),composer.querySelector('label'),tutor.querySelector('.chatLink'),$('copyQuery').parentElement,head)
+ menu.append(doubt,controls,$('speechInfo'),tutor.querySelector('.chatLink'),$('copyQuery').parentElement,head)
  composer.querySelector('h3')?.remove()
  $('chatInput').placeholder='Pregunta al tutor…'
  $('chatInput').addEventListener('focus',()=>requestAnimationFrame(sizeTutor))
@@ -229,7 +238,12 @@ function updateTutor(i){
  }
  if($('solutionContent')){
   const last=state.history[i]?.findLast(answer=>answer.kind==='solution')
-  $('solutionContent').innerHTML=last?visualizeReply(last.a):''
+  if($('solutionContent').answer!==last?.a){
+   if(reading&&$('solutionContent').contains(reading))stopVoice()
+   $('solutionContent').answer=last?.a
+   $('solutionContent').innerHTML=last?'<button class="link" id="hearSolution">'+ic('sound')+'Escuchar solución</button>'+visualizeReply(last.a):''
+   if(last)$('hearSolution').onclick=e=>voice(last.a,e.currentTarget)
+  }
   $('getSolution').textContent=last?'Volver a explicar':'Mostrar solución'
  }
 }

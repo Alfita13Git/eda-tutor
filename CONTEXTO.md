@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Audio bajo demanda y chat · 19 de diciembre de 2026
+
+Desplegada en Cloudflare la versión `ddb16339-598e-43e5-825f-f3a6fdfa7e81`. Se retiró la lectura automática en los dos caminos de respuesta del tutor. Las cuentas antiguas pueden conservar el campo autotalk, pero ya no inicia audio. Escuchar aparece junto a cada pregunta y en Solución. El reproductor permite pausa, continuación, cambio de velocidad entre 0,8× y 1,5× y parada incluida la preparación en el PC. Las respuestas se leen por fragmentos para evitar el corte en 1700 caracteres. Al cambiar la velocidad de la voz nativa se reinicia el fragmento actual. El Pomodoro requiere activar expresamente el sonido en sus ajustes porque las versiones previas guardaban el valor activo por defecto. Se detiene el medio anterior al cambiar de pista o cerrar el reproductor.
+
+Corregido en WebKit el desplazamiento del editor al cerrar el teclado tras usar un botón. Pasaron interfaz, nube, servidor, dibujo y gestos. Chat visual con 25 turnos y teclado simulado en Chromium y WebKit. En producción se cotejaron 30 recursos y se probó con voz simulada el silencio con una preferencia antigua, lectura de respuestas y soluciones, pausa, velocidad y parada. Falta escuchar la salida real en un iPad físico.
+
 ## Pantalla completa sin zoom y arrastre en iPad · 19 de diciembre de 2026
 
 Versión de Cloudflare `9d2ef0a7-a79d-4414-95c6-6ce273e28e33`. Al ampliar se mantiene la escala elegida y se usa toda la ventana bajo las herramientas para escribir. Se empieza en la zona blanca o a la altura actual si ya se está escribiendo debajo. La chincheta muestra el enunciado y la flecha permite volver a él. Se amplió a cinco anchos de hoja para cubrir también ventanas apaisadas. Se conserva el formato de la tinta.
