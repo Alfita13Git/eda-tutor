@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Conversación y fórmulas del tutor · 19 de diciembre de 2026
+
+Publicada en Cloudflare la versión `282c2966-1c27-48c5-bb3a-00bd238e80e3`. La pestaña Tutor limita su altura al espacio disponible. El historial se desplaza por separado del campo de pregunta, con acceso al final, aviso de respuesta nueva y conservación del punto de lectura. Opciones reúne dudas, voz y ayuda manual, además de las acciones rápidas cuando hay poca altura. Ctrl o Cmd con Intro envían la pregunta. Los textos guardados se conservan. KaTeX 0.19.1, incluido con licencia MIT, convierte las fórmulas en MathML en el dispositivo para Tutor y Solución. Escuchar verbaliza las operaciones habituales.
+
+Pasaron `npm run test:ui`, `npm run test:cloud`, `npm test` y `python pruebas/chat_visual.py` (Playwright y Chromium sin red). Se probó el ejemplo RAM con 25 turnos, cambios de pestaña, llegada de otra respuesta mientras se lee, cuatro anchos, modo oscuro y reducción de altura para simular el teclado. En la web se cotejaron 24 recursos y se verificó el formato con respuestas sintéticas y una cuenta de prueba aislada. No se usó la conversación personal. Falta probar en iPad físico. El tutor del PC seguía conectado en espera. El servidor local ya abierto conserva su código anterior hasta volver a iniciarlo.
+
 ## Panel de inicio del tutor · 19 de diciembre de 2026
 
 Se instaló el acceso **Tutor EDa** en el escritorio. El panel de Windows permite iniciar y detener el proceso, ver la conexión, abrir la web y elegir si arrancará al iniciar sesión. Se conservó el inicio manual por defecto y el tutor ya conectado. La casilla solo gestiona el acceso del usuario en la carpeta Inicio. El panel identifica el proceso por el bloqueo existente. Las pruebas aisladas comprobaron los botones con un proceso de prueba, el alta y la retirada del acceso de inicio y la conservación de un acceso de otro destino. Se verificaron también el enlace real del escritorio, el icono y el estado del tutor al cerrar el panel, sin reiniciar Windows. Sin cambios en Cloudflare.

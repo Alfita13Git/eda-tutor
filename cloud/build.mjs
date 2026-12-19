@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 const read=file=>fs.readFileSync(file,'utf8').replaceAll('\r\n','\n')
 const types={js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml'}
 const pages={'/brasa.b64':['text/plain',fs.readFileSync('dist/brasa.mp4','base64')]}
-const allow='index.html acceso.html acceso.js acceso.css summit.svg hoja.svg app.js carpetas.js traslado.js archivos.js aula.css aula.js cuenta.js data.js ink.js media.js music.js nube.js originales.js paper.css paper.js practica.js perfil.js reloj.js salon.css salon.js study.css study.js style.css sync.js'
+const allow='index.html acceso.html acceso.js acceso.css summit.svg hoja.svg katex.js formulas.js app.js carpetas.js traslado.js archivos.js aula.css aula.js cuenta.js data.js ink.js media.js music.js nube.js originales.js paper.css paper.js practica.js perfil.js reloj.js salon.css salon.js study.css study.js style.css sync.js'
 for(const file of allow.split(' ')){
  const text=read('dist/'+file).replace(/https:\/\/[\w.-]+\.chatgpt\.site\//g,'/')
  if(/@gmail\.com|C:\\Users\\|\.chatgpt\.site/i.test(text))throw Error('Dato privado en '+file)

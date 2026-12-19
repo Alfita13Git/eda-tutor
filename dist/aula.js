@@ -104,11 +104,115 @@ document.addEventListener('click',event=>{
 })
 function selectSide(name){
  if(!$('studySide'))return
+ const previous=$('studySide').dataset.side
  $('studySide').dataset.side=name
  for(const button of modal.querySelectorAll('[data-side-tab]')){
   button.setAttribute('aria-pressed',String(button.dataset.sideTab===name))
  }
  for(const area of modal.querySelectorAll('[data-pane]'))area.hidden=area.dataset.pane!==name
+ const actions=$('studySide').querySelector('.mentorActions')
+ if(!actions)return
+ const result=$('response')
+ if(name==='tutor'){
+  const composer=$('studySide').querySelector('.conversation')
+  const mentor=modal.querySelector('.mentor')
+  $('tutorOptions').append($('studySide').querySelector('.modalEnd'))
+  if(previous!=='tutor'||working===active)mentor.closeOptions()
+  composer.before(actions,result)
+  if(previous!=='tutor'){
+   $('studySide').scrollTop=0
+   sizeTutor(true)
+   const log=$('tutorLog')
+   if(!log.dataset.ready||log.dataset.unread)showNewestTurn()
+   else updateJump()
+  }
+ }else{
+  $('studySide').append(actions,result,$('studySide').querySelector('.modalEnd'))
+  if(previous!==name)$('studySide').scrollTop=0
+ }
+}
+function sizeTutor(opening=false){
+ const side=$('studySide')
+ if(side?.dataset.side!=='tutor'||!modal.open)return
+ const viewport=window.visualViewport
+ const height=viewport?.height||window.innerHeight
+ const header=modal.querySelector('.studyHeader').getBoundingClientRect().height
+ const top=Math.max(header+8,parseFloat(getComputedStyle(side).top)||0)
+ const available=height-top-10
+ const room=Math.max(240,Math.floor(Math.min(available,window.innerWidth<=860?height*.78:height)))
+ side.style.setProperty('--tutor-room',room+'px')
+ side.dataset.short=String((side.clientHeight||room)<480)
+ if((opening===true||side.contains(document.activeElement))&&(!viewport||viewport.scale===1)){
+  const bounds=side.getBoundingClientRect()
+  const offset=viewport?.offsetTop||0
+  const overflow=bounds.bottom-(offset+height-10)
+  if(overflow>0)modal.scrollTop+=overflow
+  else if(bounds.top<offset+header&&available>=room)modal.scrollTop+=bounds.top-(offset+header+8)
+ }
+ updateJump()
+}
+window.addEventListener('resize',sizeTutor)
+window.visualViewport?.addEventListener('resize',sizeTutor)
+function updateJump(){
+ const log=$('tutorLog'),btn=$('jumpLatest')
+ if(!log||!btn||!log.clientHeight)return
+ const atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<16
+ if(atEnd)delete log.dataset.unread
+ btn.hidden=atEnd||log.hidden
+ btn.textContent=log.dataset.unread?'Nueva ↓':'Última ↓'
+}
+function showNewestTurn(){
+ const log=$('tutorLog')
+ if(!log)return
+ if(!log.clientHeight){log.dataset.unread='1';return}
+ const last=$('feedback').lastElementChild
+ log.scrollTop=last?last.offsetTop:0
+ log.dataset.ready='1'
+ delete log.dataset.unread
+ updateJump()
+}
+function setupTutor(tutor){
+ const log=document.createElement('div'),menu=document.createElement('div')
+ const composer=tutor.querySelector('.conversation'),head=tutor.querySelector('.boxTitle')
+ log.id='tutorLog';log.tabIndex=0;log.setAttribute('role','region');log.setAttribute('aria-label','Historial del ejercicio')
+ log.append($('feedback'),$('tutorTail'))
+ log.onscroll=()=>{
+  if(log.scrollTop<log.lastPosition)log.followNext=false
+  log.lastPosition=log.scrollTop
+  updateJump()
+ }
+ if(window.ResizeObserver){
+  const observer=new ResizeObserver(()=>sizeTutor())
+  observer.observe($('studySide'))
+  modal.addEventListener('close',()=>observer.disconnect(),{once:true})
+ }
+ menu.id='tutorOptions';menu.hidden=true
+ const bar=document.createElement('div')
+ bar.className='tutorBar'
+ bar.innerHTML='<button class="link" id="jumpLatest" aria-label="Ir al final del chat" hidden>Última ↓</button><button class="link" id="moreTutor" aria-expanded="false" aria-controls="tutorOptions">Opciones</button>'
+ bar.prepend($('online'))
+ head.querySelector('h3')?.remove()
+ const doubt=$('doubt'),controls=doubt.nextElementSibling
+ menu.append(doubt,controls,$('speechInfo'),composer.querySelector('label'),tutor.querySelector('.chatLink'),$('copyQuery').parentElement,head)
+ composer.querySelector('h3')?.remove()
+ $('chatInput').placeholder='Pregunta al tutor…'
+ $('chatInput').addEventListener('focus',()=>requestAnimationFrame(sizeTutor))
+ $('chatInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('talkSend').click()}
+ })
+ tutor.prepend(bar,log,menu)
+ function options(open){
+  menu.hidden=!open;log.hidden=open
+  $('moreTutor').textContent=open?'Volver al chat':'Opciones'
+  $('moreTutor').setAttribute('aria-expanded',String(open))
+  if(open)$('jumpLatest').hidden=true
+  else if(log.dataset.unread)showNewestTurn()
+  else updateJump()
+ }
+ $('moreTutor').onclick=()=>options(menu.hidden)
+ $('jumpLatest').onclick=()=>{log.scrollTop=log.scrollHeight;updateJump()}
+ $('talkSend').addEventListener('click',()=>options(false))
+ tutor.closeOptions=()=>options(false)
 }
 function updateTutor(i){
  if(!$('response')||active!==i)return
@@ -196,7 +300,7 @@ function layoutExercise(i){
   tutor.querySelector('.boxTitle').append(infoButton('Cómo trabaja el tutor','Al pedir ayuda, el tutor recibe el enunciado, la hoja, la duda y el contexto reciente. Puedes cancelar mientras responde. El dictado admite 30 segundos y se puede revisar antes de enviarlo.'))
   tutor.querySelector('button[data-pc]')?.remove()
   buttons.querySelectorAll('[data-ask]').forEach(button=>button.addEventListener('click',()=>selectSide('tutor')))
-  tutor.prepend($('feedback'))
+  setupTutor(tutor)
  }
  side.append(end)
  if(context&&paper)context.remove()

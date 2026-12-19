@@ -138,8 +138,7 @@ async function pollTutor(){
    delete state.pending[i];save();feedback(i)
    if(p.talk&&i===active)speechStatus(r.status==='done'?'Puedes continuar preguntando sobre esta respuesta.':r.answer)
    if(p.talk&&i===active&&r.status==='done'&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
-   if(i===active&&modal.open)$('feedback')?.lastElementChild?.scrollIntoView({block:'nearest',behavior:'smooth'})
-   else notify('El tutor ha respondido en '+tasks[i][4])
+   if(i!==active||!modal.open)notify('El tutor ha respondido en '+tasks[i][4])
   }catch(e){
    if([404,408].includes(e.status)&&state.pending[i]?.key===p.key){delete state.pending[i];state.feedback[i]=e.message;save();feedback(i)}
   }finally{polling.delete(p.key)}
@@ -181,6 +180,7 @@ async function ask(i,mode,png=null,chat=''){
  const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
  if(planActive()){info.controller=new AbortController();info.link=planTutor.link}
  preparing=info;working=i;state.feedback[i]='';window.selectSide?.(info.kind);feedback(i)
+ if($('tutorLog'))$('tutorLog').followNext=true
  try{
   const image=png||await paper.snapshot(true)
   if(info.cancelled)return
@@ -194,7 +194,6 @@ async function ask(i,mode,png=null,chat=''){
    if(chat&&state.draft[i]===chat){delete state.draft[i];if(i===active&&$('chatInput'))$('chatInput').value=''}
    save();feedback(i)
    if(i===active&&modal.open){
-    $('feedback')?.lastElementChild?.scrollIntoView({block:'nearest'})
     if(chat)speechStatus('Puedes continuar preguntando sobre esta respuesta.')
     if(chat&&$('autotalk')?.checked)voice(state.history[i].at(-1).a,$('feedback').querySelector('article:last-child [data-listen]'))
    }else notify('ChatGPT ha respondido en '+tasks[i][4])

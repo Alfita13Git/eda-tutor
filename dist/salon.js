@@ -22,7 +22,7 @@ function stopVoice(){
  reading=null
 }
 function spokenText(s){
- return s.replace(/\[\[(.*?)\]\]/g,'$1').replace(/[|]/g,', ').replace(/[*#`~]/g,'').replace(/-{2,}/g,'').replace(/\bBFS\b/g,'recorrido en anchura').replace(/\bDFS\b/g,'recorrido en profundidad').slice(0,1700)
+ return tutorMath.parse(s,true).text.replace(/\[\[(.*?)\]\]/g,'$1').replace(/[|]/g,', ').replace(/[*#`~]/g,'').replace(/-{2,}/g,'').replace(/\bBFS\b/g,'recorrido en anchura').replace(/\bDFS\b/g,'recorrido en profundidad').slice(0,1700)
 }
 async function voice(text,b){
  if(!b)return
@@ -105,7 +105,8 @@ async function dictation(field,b){
  }catch{stream?.getTracks().forEach(x=>x.stop());tape=abortTape=null;b.innerHTML=prev;speechStatus('Permite el micrófono del sitio o usa el dictado del teclado.');field.focus()}
 }
 function visualizeReply(raw){
- const lines=raw.split('\n'),out=[]
+ const {text,restore}=tutorMath.parse(raw)
+ const lines=text.split('\n'),out=[]
  const cells=t=>t.trim().replace(/^\||\|$/g,'').split('|').slice(0,6).map(t=>t.trim())
  for(let i=0;i<lines.length;i++){
   const t=lines[i].trim(),m=t.match(/^\[\[(cola|pila|lista|camino)\|(.+)\]\]$/i)
@@ -119,9 +120,17 @@ function visualizeReply(raw){
   }else if(t.startsWith('```')){
    const code=[];while(i+1<lines.length&&!lines[++i].trim().startsWith('```'))code.push(lines[i])
    out.push('<pre>'+h(code.join('\n'))+'</pre>')
-  }else out.push(fmtText(lines[i]))
+  }else if(/^\0\d+\0$/.test(t)){
+   out.push(t)
+  }else if(t){
+   const heading=t.match(/^(?:#{1,6}\s+(.+)|\*\*([^*]+)\*\*(?:[ \t]{2,}(.+))?)$/)
+   if(heading){
+    out.push('<strong class="replyHeading">'+fmtText(heading[1]||heading[2])+'</strong>')
+    if(heading[3])out.push('<span class="replyLine">'+fmtText(heading[3])+'</span>')
+   }else out.push('<span class="replyLine">'+fmtText(t)+'</span>')
+  }else if(out.length&&lines[i+1]?.trim()&&!lines[i+1].trim().startsWith('\0')&&!out.at(-1).startsWith('\0'))out.push('<span class="replyGap"></span>')
  }
- return out.join('\n')
+ return restore(out.join(''))
 }
 function addConversation(i){
  const area=document.createElement('section');area.className='conversation'

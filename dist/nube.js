@@ -132,7 +132,8 @@ async function chatBridge(i,action,question='',givenImage=''){
   $('saveCoach').onclick=async()=>{try{
    const answer=$('pasteCoach').value.trim();if(!answer){$('pasteCoach').focus();return}
    const r=await api('feedback',{id,answer});if(r.error)throw Error(r.error)
-   await syncNow();toolsBox.close();feedback(i);$('feedback')?.scrollIntoView({block:'center'})
+   await syncNow();toolsBox.close();feedback(i)
+   if(active===i){window.selectSide?.('tutor');modal.querySelector('.mentor')?.closeOptions?.();window.showNewestTurn?.()}
   }catch(e){out.textContent=e.message}}
  }catch(e){out.textContent='No se ha podido preparar la hoja. '+e.message}
 }

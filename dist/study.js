@@ -29,14 +29,24 @@ function query(i,mode){
  const prior=(state.history[i]||[]).slice(-5).map(a=>a.q.slice(-550)+' '+(a.attempt||'').slice(-260)+'\nTutor: '+a.a.slice(-1050)).join('\n')
  return ['Soy estudiante de EDa de la ESI UCLM. Objetivo de práctica 5,5. Dirige mi aprendizaje en español, un paso cada vez. Evita dar la solución hasta que la pida.','Ejercicio: '+tasks[i][4]+' · '+tasks[i][6],tasks[i][5],'Para explicar, usa una regla académica, un ejemplo resuelto distinto y un esquema visual. Si pido pista o corrección céntrate solo en un paso.',currentPaper?.caption||'',(i===15||i===16)?'Mi entrega de texto: '+(state.answers[14]||''):'',prior?'Conversación anterior:\n'+prior:'','Mi intento (en la traza q y s son los valores extraídos. La salida se escribe sin separadores):\n'+answer(i),'Mi duda: '+(state.questions[i]||'—'),'Petición: '+mode+' Si se solicita corrección, termina con una línea aislada [AVANZAR] solo si el ejercicio completo está bien. Si falta algo termina con [REINTENTAR]. No incluyas estas etiquetas en las pistas.'].join('\n').slice(-15500)
 }
-function fmtText(t){return h(t).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>')}
+function fmtText(t){
+ return h(t).replace(/\x60([^\x60]+)\x60|\*\*([^*]+)\*\*/g,(_,code,bold)=>code!==undefined?'<code>'+code+'</code>':'<strong>'+bold+'</strong>')
+}
 function feedback(i){
  if(active!==i||!$('feedback'))return
- $('feedback').innerHTML=(state.history[i]||[]).map((a,j)=>'<article><small>'+h(a.q)+'</small><div>'+visualizeReply(a.a)+'</div><button class="link" data-listen="'+j+'">'+ic('sound')+'Escuchar</button></article>').join('')
+ const list=$('feedback'),log=$('tutorLog'),turns=state.history[i]||[]
+ const signature=JSON.stringify(turns)
+ const changed=list.chatContent!==signature
+ const follow=log&&(!log.dataset.ready||log.scrollHeight-log.scrollTop-log.clientHeight<30||log.followNext)
+ const position=log?.scrollTop
+ if(changed){
+  list.chatContent=signature
+  list.innerHTML=turns.map((a,j)=>'<article><small>'+h(a.q)+'</small><div>'+visualizeReply(a.a)+'</div><button class="link" data-listen="'+j+'">'+ic('sound')+'Escuchar</button></article>').join('')
+ }
  const last=state.history[i]?.at(-1)
  $('tutorTail').innerHTML=last?'<div class="footline">'+(last.advance?'<button class="primary" id="keepGoing">Completar y seguir</button>':last.retry?'<button class="secondary" id="retry">Rehacer mi paso</button>':'')+'<button class="link" id="clearChat">Borrar conversación</button></div>':''
  if($('clearChat'))$('clearChat').onclick=()=>{panel('¿Borrar la conversación?','<p>Tu intento y tu duda se conservarán. Solo se eliminarán las respuestas del tutor en este ejercicio.</p><div class="actions"><button class="secondary" data-dismiss>Cancelar</button><button class="primary" id="confirmClear">Borrar respuestas</button></div>');$('confirmClear').onclick=()=>{delete state.history[i];delete state.feedback[i];save();toolsBox.close();feedback(i)}}
- if($('retry'))$('retry').onclick=()=>{const el=i===0?modal.querySelector('input[data-trace]'):$('attempt');el.focus();el.scrollIntoView({block:'center'})}
+ if($('retry'))$('retry').onclick=()=>{window.selectSide?.('attempt');const el=i===0?modal.querySelector('input[data-trace]'):$('attempt');el.focus();el.scrollIntoView({block:'center'})}
  if($('keepGoing'))$('keepGoing').onclick=()=>{
  state.done[i]=true;recordDay(i);state.fixed[i]=true;save();render()
  let n=tasks[i][0]<0?similarIds(i).find(j=>!done(j)):ids(tasks[i][0]).find(j=>!done(j))
@@ -46,6 +56,11 @@ function feedback(i){
  }
  $('response').textContent=state.pending[i]||working===i?'Preparando respuesta…':state.feedback[i]||''
  window.updateTutor?.(i)
+ if(changed&&log){
+  log.followNext=false
+  if(follow||!turns.length)showNewestTurn()
+  else{log.scrollTop=position;log.dataset.unread='1';updateJump()}
+ }
 }
 function switchFocus(v){focusMode=v;modal.classList.toggle('focused',v);if($('focusToggle'))$('focusToggle').innerHTML=ic('focus')+(v?'Salir de Focus':'Focus')}
 function launchTask(i,f=false){

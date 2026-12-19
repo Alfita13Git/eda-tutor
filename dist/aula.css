@@ -142,6 +142,19 @@ body[data-tab="3"] .banner{padding-block:18px}
 #response{margin:9px 0;padding:10px;border-radius:10px;background:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 #studySide #feedback article{background:var(--surface);overflow-wrap:anywhere}
 #solutionContent{line-height:1.7;overflow-wrap:anywhere;margin-top:14px}
+:is(#feedback,#solutionContent) .replyLine{display:block;white-space:pre-wrap;line-height:1.6}
+:is(#feedback,#solutionContent) .replyGap{display:block;height:.55em}
+:is(#feedback,#solutionContent) .replyHeading{display:block;margin:1em 0 .25em;font-weight:700;color:var(--action);line-height:1.35}
+:is(#feedback,#solutionContent) .replyHeading:first-child{margin-top:0}
+:is(#feedback,#solutionContent) pre{display:block;max-width:100%;overflow:auto;white-space:pre;padding:12px;border-radius:9px;background:var(--soft);font-size:.9em;line-height:1.55}
+.mathInline,.mathBlock{max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overflow-wrap:normal;word-break:normal;scrollbar-width:thin}
+.mathInline{display:inline-block;vertical-align:middle;padding:.1em .08em}
+.mathBlock{display:flex;flex-wrap:wrap;justify-content:safe center;align-items:center;gap:.45em .2em;margin:.55em 0 .8em;padding:.7em .4em;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:1.06em}
+#solutionContent .mathBlock{background:var(--surface)}
+.mathBlock math,.mathInline math{font-family:math,"Cambria Math","STIX Two Math",serif;color:inherit;margin:0;flex:none}
+.mathBlock math{math-style:normal}
+.mathBlock .mathSource,.mathInline .mathSource{white-space:pre-wrap;overflow-wrap:anywhere}
+#studySide .mentor,#studySide #feedback,#studySide [data-pane],#studySide #solutionContent{min-width:0;max-width:100%}
 .timeResult{display:grid;gap:6px;padding:20px;border-radius:15px;background:var(--soft);text-align:center}
 .timeResult strong{font-size:2.5rem;line-height:1.2;letter-spacing:-1.5px}
 .advice{margin:20px 0}.advice summary{font-weight:600;color:var(--action);cursor:pointer}
@@ -221,3 +234,40 @@ video#fireVideo{object-fit:cover}
  .classLayout{margin-top:14px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* La conversación desplaza solo el historial. El editor queda fuera del área desplazable. */
+#studySide[data-side=tutor]{height:var(--tutor-room,calc(100dvh - 160px));min-height:240px;display:flex;flex-direction:column;overflow:hidden;padding:12px}
+#studySide[data-side=tutor] .sideTabs{flex:none;margin-bottom:6px}
+#studySide .mentor[data-pane=tutor]:not([hidden]){display:flex;flex:1;min-height:0;flex-direction:column;gap:7px}
+#studySide .mentor [hidden],#studySide [data-pane][hidden]{display:none!important}
+.tutorBar{display:flex;align-items:center;gap:9px;min-height:32px}
+.tutorBar #online{flex:1;min-width:0;font-size:.81rem;overflow-wrap:anywhere}
+#studySide .tutorBar button{padding:5px 2px;min-height:32px;font-size:.84rem;white-space:nowrap}
+#tutorLog,#tutorOptions{position:relative;min-height:0;flex:1 1 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;overscroll-behavior-y:contain;overflow-anchor:none}
+#tutorLog:focus-visible{outline:2px solid var(--action);outline-offset:-2px;border-radius:10px}
+#tutorLog #feedback article{margin:0 0 12px;padding:13px;font-size:1rem}
+#tutorLog #feedback article>small{font-weight:600;line-height:1.45;color:var(--action);white-space:pre-wrap}
+#tutorLog #feedback:empty:before{content:'Pregunta por el paso que te cuesta o pide una pista.';display:block;padding:18px 12px;font-size:.95rem;line-height:1.5;color:var(--muted)}
+#tutorOptions .footline,#tutorOptions .modalEnd{margin:6px 0 12px}
+#tutorOptions label{display:flex;align-items:center;gap:8px;font-size:.92rem;margin:10px 0}
+#tutorOptions input{accent-color:var(--action);width:18px;height:18px}
+#tutorOptions .boxTitle{margin:8px 0}
+#tutorOptions .boxTitle:before{content:'Cómo trabaja el tutor';font-size:.9rem}
+#studySide[data-side=tutor] .mentorActions{display:flex;gap:5px;flex-wrap:nowrap;flex:none;margin:0}
+#studySide[data-side=tutor] .mentorActions button{min-width:0;flex:1 1 auto;padding:7px 4px;font-size:.84rem;min-height:38px}
+#studySide[data-side=tutor] .conversation{flex:none;margin:0;padding:8px;border-radius:14px}
+#studySide .conversation #chatInput{display:block;width:100%;margin:0 0 6px;padding:8px 10px;line-height:1.35;height:60px;min-height:0;resize:none}
+#studySide .conversation .footline{display:flex;flex-wrap:nowrap;gap:6px}
+#studySide .conversation .footline button{justify-content:center;flex:auto;min-height:40px;padding:7px 8px}
+#studySide .conversation #audioHint:not(:empty){margin:5px 2px 0;max-height:3em;overflow:auto}
+#studySide[data-side=tutor] #response{flex:none;margin:0;font-size:.85rem;padding:5px 7px;max-height:65px;overflow:auto}
+#studySide[data-side=tutor] #response button{padding:7px;font-size:.85rem}
+#studySide[data-side=tutor][data-short=true]{padding:6px}
+#studySide[data-side=tutor][data-short=true] :is(.sideTabs,.conversation){margin:0;padding:3px}
+#studySide[data-side=tutor][data-short=true] .sideTabs button{min-height:32px;padding:4px}
+#studySide[data-side=tutor][data-short=true] .mentor{gap:3px}
+#studySide[data-side=tutor][data-short=true] #chatInput{height:40px;margin-bottom:3px}
+#studySide[data-side=tutor][data-short=true] #tutorOptions[hidden]~.mentorActions{display:none}
+#studySide[data-side=tutor][data-short=true] #audioHint{max-height:1.6em}
+@media(max-width:860px){#studySide[data-side=tutor]{scroll-margin-top:114px}}
+@media(max-height:570px){#studySide[data-side=tutor]{max-height:none}}
