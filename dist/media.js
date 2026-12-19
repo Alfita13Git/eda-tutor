@@ -79,6 +79,7 @@ function player(label){
   const compact=dock.classList.toggle('compact')
   $('foldMedia').textContent=compact?'+':'−'
   $('foldMedia').setAttribute('aria-label',compact?'Ampliar reproductor':'Minimizar reproductor')
+  if(compact&&modal.open)window.sizeTutor?.(true)
  }
  $('endMedia').onclick=()=>{resetYT();playingId='';dock.innerHTML='';dock.hidden=true;if(localUrl)URL.revokeObjectURL(localUrl);localUrl=''}
  toolsBox.close()

@@ -31,3 +31,5 @@ j=lambda item:json.dumps(item,ensure_ascii=False)
 print(len(rows),i,len(sources))
 hashes={v['img']:hashlib.sha256((A/v['img']).read_bytes()).hexdigest() for k,v in sources.items() if k.startswith('x')}
 Path('cloud/banco-hashes.json').write_text(json.dumps(hashes,indent=2,sort_keys=True)+'\n',encoding='utf8')
+import runpy
+runpy.run_path('ampliar-banco.py')

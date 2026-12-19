@@ -69,12 +69,13 @@ async function coach(r,env){
 function taskName(field){
  let [kind,k]=field.split('.')
  if(kind==='trace')return studyTitles[0]
- if(!['answers','questions','fixed','daysDone','draft','history','done','ink','pending'].includes(kind))return ''
+ if(!['answers','questions','fixed','reinforce','daysDone','draft','history','done','ink','pending'].includes(kind))return ''
  const i=parseInt(k,10)
  return studyTitles[i===30?0:i===31?1:i]||''
 }
 function logDetail(k,value){
  const f=k.split('.')[0]
+ if(f==='reinforce')return value==='null'?'Refuerzo retirado':'Ejercicio marcado para reforzar'
  if(f==='done')return value==='true'?'Tarea completada':'Tarea reabierta'
  if(f==='clock'){
   let t=JSON.parse(value)

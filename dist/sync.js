@@ -1,5 +1,5 @@
-const localSave=save,inkBank={},fields=['draft','answers','questions','history','fixed','daysDone','done','level','pending','trace']
-state.pending??={};state.playlist??=[]
+const localSave=save,inkBank={},fields=['reinforce','draft','answers','questions','history','fixed','daysDone','done','level','pending','trace']
+state.pending??={};state.playlist??=[];state.reinforce??={}
 function cloudKey(f,id){
  if(f==='trace')return 'trace.6'+id
  return f+'.'+(f!=='level'&&(+id===0||+id===1)?30+(+id):id)
@@ -112,7 +112,7 @@ async function syncNow(){
    meta.rev[k]=r.rev;meta.cursor=r.rev
   }
   if(changed){
-   baseState=flatten();localSave();render();window.updateFixed?.();feedback(active);pollTutor()
+   baseState=flatten();localSave();render();window.paintDifficulty?.();window.updateFixed?.();feedback(active);pollTutor()
   }
   remember();again=(res.rows.length===24||dirty.size>0)&&!problem
  }catch(e){offline=true;connected=false}

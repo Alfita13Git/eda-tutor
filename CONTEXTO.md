@@ -1,5 +1,15 @@
 # Contexto de desarrollo EDa
 
+## Inicio, refuerzos y banco completo · 19 de diciembre de 2026
+
+Desplegada en Cloudflare la versión `8c3ceb68-94d2-4d88-aea1-0e1938f7c5b0`. EDa abre Inicio. La racha cuenta días distintos en Madrid, del 18 al 21, muestra el mejor tramo y ofrece un ejercicio corto. Música y Fogata tienen pestañas separadas y el audio directo se minimiza. El icono PNG de 180 px se sirve antes y después del acceso. En una instalación anterior de iPad puede hacer falta volver a añadir el acceso.
+
+El banco incluye 153 actividades y 173 imágenes. Se conservan las 21 actividades previas, se incorporan 29 del plan y 103 del resto de documentos, incluidos seis ejercicios de lineales. Los problemas con hojas compartidas pueden agrupar apartados. Las traducciones y copias no se suman como ejercicios. Duración y dificultad son estimaciones. Se mantuvieron los identificadores existentes y las claves de copia, sincronización, trazos y tutor admiten los nuevos identificadores hasta 184. El generador de banco llama a `ampliar-banco.py`. Ver LEEME antes de regenerar. Los nuevos PNG están excluidos de Git.
+
+«Me cuesta» guarda la selección por ejercicio y añade hasta dos similares en días separados al plan hasta el 21. Respeta las tareas ya previstas y evita las hojas del simulacro sin entregar. La prueba de RAM se hizo con datos de prueba, sin cambiar el plan de la persona usuaria. En PRIVATE_SHEETS se añadieron solo las 119 imágenes nuevas al espacio de la única cuenta Google autorizada. Se cotejaron las claves nuevas, una descarga binaria y el índice completo de 173 huellas. No ampliar los destinatarios.
+
+Pasaron las pruebas de interfaz, nube, servidor y chat visual. Se comprobaron los 153 ejercicios, refuerzos y trazos en dos sesiones, filtros, orden, rachas y controles de audio. Se verificó con audio de prueba que Preguntar queda libre en cinco tamaños. En producción se cotejaron 25 recursos, el icono, la escritura de un refuerzo y de un intento con ID 184 y la denegación de imágenes a una cuenta de prueba. El tutor del PC seguía conectado. Queda la comprobación física en iPad y la apertura en la sesión personal. El servidor local ya abierto cargará la nueva versión al reiniciarse.
+
 ## Conversación y fórmulas del tutor · 19 de diciembre de 2026
 
 Publicada en Cloudflare la versión `282c2966-1c27-48c5-bb3a-00bd238e80e3`. La pestaña Tutor limita su altura al espacio disponible. El historial se desplaza por separado del campo de pregunta, con acceso al final, aviso de respuesta nueva y conservación del punto de lectura. Opciones reúne dudas, voz y ayuda manual, además de las acciones rápidas cuando hay poca altura. Ctrl o Cmd con Intro envían la pregunta. Los textos guardados se conservan. KaTeX 0.19.1, incluido con licencia MIT, convierte las fórmulas en MathML en el dispositivo para Tutor y Solución. Escuchar verbaliza las operaciones habituales.

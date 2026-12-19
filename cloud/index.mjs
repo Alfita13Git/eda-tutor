@@ -13,10 +13,11 @@ const fail=(msg,code=400)=>json({error:msg},code)
 const anonymous=env=>({local:false,registered:true,signedIn:false,googleAvailable:googleAvailable(env)})
 const asset=(file,id)=>{
  const [type,body]=pages[file]
+ if(type==='image/png')return new Response(Uint8Array.from(atob(body),c=>c.charCodeAt(0)),{headers:{'Content-Type':type}})
  return new Response(id?body.replace('<html lang="es">','<html lang="es" data-hosted="yes" data-account="'+id+'">'):body,{headers:{'Content-Type':type+'; charset=utf-8'}})
 }
 const loginPage=()=>asset('/acceso.html')
-const publicAssets=['/acceso.js','/acceso.css','/summit.svg']
+const publicAssets=['/apple-touch-icon.png','/acceso.js','/acceso.css','/summit.svg']
 const methods=['GET','POST','HEAD']
 async function route(req,env){
  const url=new URL(req.url),p=url.pathname,post=req.method==='POST',session=p==='/api/session'

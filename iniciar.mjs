@@ -294,6 +294,10 @@ const app=http.createServer(async(req,res)=>{
   if(p!=='/'&&req.headers['sec-fetch-site']==='cross-site')return send({error:'Origen no permitido'},403)
   if(u.pathname.includes('%')&&!p.startsWith('/api/file/')&&!p.startsWith('/material/'))return send({},400)
   if(p==='/mcp'||p==='/api/claim'||p==='/api/answer'||p.startsWith('/api/chunk/')||post&&(p.startsWith('/material/')||p==='/api/files'))return send({},403)
+  if(!post&&p==='/apple-touch-icon.png'){
+   res.writeHead(200,{'Content-Type':'image/png'})
+   return res.end(fs.readFileSync('dist/apple-touch-icon.png'))
+  }
   const account=access.identify(req)
   const scope=req.headers['x-eda-account']
   if(scope&&scope!==account?.id)return send({error:'La sesión ha cambiado.'},401)

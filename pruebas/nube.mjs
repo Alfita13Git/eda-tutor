@@ -27,6 +27,9 @@ async function client(email=crypto.randomUUID()+'@example.invalid',password=cryp
 }
 try{
  assert.match(await (await request('/')).text(),/acceso.js/)
+ const icon=await request('/apple-touch-icon.png')
+ assert.equal(icon.headers.get('content-type'),'image/png')
+ assert.deepEqual(Buffer.from(await icon.arrayBuffer()),fs.readFileSync('dist/apple-touch-icon.png'))
  assert.equal((await request('/api/sync')).status,401)
  const a=await client(),b=await client()
  const other=await client(a.email,a.password,'login')
@@ -79,6 +82,13 @@ try{
   await other.call('/api/feedback',{id:extra.id,answer:'Respuesta de práctica'})
   await a.call('/api/packet',{...extra,task:30,id:crypto.randomUUID()},400)
   assert.ok((await a.call('/api/log')).rows.some(row=>row.task==='Coste de una cola con prioridad'))
+  const updates={'reinforce.53':[{id:146,day:1}],'ink.184-xn184a':[{w:4,p:[12,10,1]}],'answers.184':'Árbol'}
+  const newer=await a.call('/api/sync',{writer,device:'iPad',items:Object.entries(updates).map(([key,v])=>({key,rev:0,value:JSON.stringify(v)}))})
+  assert.deepEqual(newer.conflicts,[])
+  const copy=await other.call('/api/sync?since='+((await a.call('/api/log')).rows[0].rev-3))
+  for(const [key,value] of Object.entries(updates))assert.deepEqual(JSON.parse(copy.rows.find(row=>row.name===key).value),value)
+  await a.call('/api/packet',{...extra,task:184,id:crypto.randomUUID()})
+  assert.deepEqual(await b.call('/api/original?name=xn184a.png'),{original:null})
  }
  await a.call('/api/session',{action:'password',password:a.password,nextPassword:crypto.randomUUID()})
  await other.call('/api/sync',null,401)

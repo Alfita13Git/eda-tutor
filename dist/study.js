@@ -11,17 +11,24 @@ function theme(){
  heroButtons.innerHTML='<button data-settings class="personal" aria-label="Cuenta y ajustes" title="Cuenta y ajustes">'+ic('settings')+'<span id="avatar">'+h((state.profile?.name||'Yo').slice(0,2).toUpperCase())+'</span></button>'
 
 }
-function recordDay(i){if(done(i)&&today()>=20261218&&today()<=20261221)state.daysDone[i]=today();else delete state.daysDone[i]}
+function recordDay(i){
+ const date=today()
+ if(!done(i)){delete state.daysDone[i];return}
+ if(date<20261218||date>20261221)return
+ const first=!Object.values(state.daysDone).includes(date)
+ state.daysDone[i]=date
+ if(first){
+  const n=streakInfo().n
+  notify(n===1?'Primer día de racha. ¡Objetivo cumplido!':'¡'+n+' días seguidos! Objetivo de hoy cumplido.')
+ }
+}
 function openQuestions(){return Object.keys(state.questions).filter(i=>state.questions[i].trim()&&!state.fixed[i])}
 function nextId(){return ids(day).find(i=>!done(i))??ids(day).at(-1)}
 function refreshStudy(){
- const dates=new Set(Object.values(state.daysDone)),last=Math.min(today(),20261221)
- let n=0,j=dates.has(last)?last:last-1
- while(j>=20261218&&dates.has(j--))n++
- let target=Math.max(n,Math.min(4,n+Math.max(0,20261222-Math.max(today(),20261218))-(dates.has(today())?1:0)))
+ if(!window.streakHTML)return
  const q=openQuestions().length
- $('strip').innerHTML='<button class="streak" data-streak>'+ic('fire')+(n?n+' día'+(n>1?'s':'')+' de racha':today()<=20261221?'Empieza tu racha':'Tu racha')+'<span class="beads">'+[18,19,20,21].map(x=>'<b class="'+(dates.has(20261200+x)?'lit':'')+'" title="'+x+' de diciembre"></b>').join('')+'</span></button><div class="stripTools"><button data-qs>'+ic('talk')+'Dudas'+(q?' ('+q+')':'')+'</button><button data-media>'+ic('music')+'Ambiente</button><button class="focusBtn" data-focus>'+ic('focus')+'Focus</button></div>'
- $('strip').querySelector('[data-streak]').onclick=()=>panel('Tu racha hasta el examen','<p>'+n+' de '+target+' días consecutivos posibles en este tramo. Cuenta el día real en Madrid cuando marcas una tarea hecha. El martes no necesitas mantener la racha.</p><div class="daymarks">'+[18,19,20,21].map(x=>'<span class="'+(dates.has(20261200+x)?'lit':'')+'">'+x+' dic '+(dates.has(20261200+x)?'✓':'·')+'</span>').join('')+'</div><p>'+(dates.has(today())?'Objetivo diario cubierto. Haz una pausa si la necesitas.':today()<20261222?'Una tarea de cinco minutos ya cuenta. Si pierdes un día, retoma con una tarea pequeña.':'Hoy prima llegar con calma.')+'</p>')
+ $('strip').innerHTML=streakHTML()+'<div class="stripTools"><button data-qs>'+ic('talk')+'Dudas'+(q?' ('+q+')':'')+'</button><button data-media>'+ic('music')+'Música</button><button class="focusBtn" data-focus>'+ic('focus')+'Focus</button></div>'
+ $('strip').querySelector('[data-streak]').onclick=streakPanel
 }
 function panel(title,body){toolsBox.innerHTML='<div class="boxTitle"><h2>'+h(title)+'</h2><button class="plain" data-dismiss aria-label="Cerrar panel">'+ic('close')+'</button></div>'+body;if(!toolsBox.open)toolsBox.showModal();toolsBox.scrollTop=0}
 function explanation(i){return tasks[i][4]+'. '+tasks[i][5]+' '+(i===0?'Al terminar el primer bucle, representa la pila y la cola por separado. En el segundo, indica qué devuelve cada llamada y qué se imprime.':'')}
@@ -69,7 +76,7 @@ function launchTask(i,f=false){
 function makeExercise(i,f){
  currentPaper=null;active=i;task(i);modal.classList.add('study');switchFocus(f)
  const actions=modal.querySelector('.actions')
- actions.insertAdjacentHTML('beforeend','<button class="subBtn" id="focusToggle"></button><button class="subBtn" id="read" title="Escuchar el planteamiento">'+ic('sound')+'Escuchar</button><button class="subBtn" data-media>'+ic('music')+'Ambiente</button>')
+ actions.insertAdjacentHTML('beforeend','<button class="subBtn" id="focusToggle"></button><button class="subBtn" id="read" title="Escuchar el planteamiento">'+ic('sound')+'Escuchar</button><button class="subBtn" data-media>'+ic('music')+'Música</button>')
  switchFocus(f);$('focusToggle').onclick=()=>{switchFocus(!focusMode);rememberPage(i,currentPaper?.sheet||0)}
  $('read').onclick=e=>voice(explanation(i),e.currentTarget)
  const label=modal.querySelector('.source')

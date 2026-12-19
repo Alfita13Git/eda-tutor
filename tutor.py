@@ -16,7 +16,8 @@ def authenv():
     return args,cli
 def tutor(req):
     i=req.get('id')
-    if type(i)!=int or not (0<=i<=25 or 32<=i<=52):raise ValueError('Ejercicio desconocido.')
+    bank=json.loads((WWW/'data.js').read_text(encoding='utf8').split('const tasks=')[1].split('const colors=')[0])
+    if type(i)!=int or not (0<=i<len(bank) and bank[i]):raise ValueError('Ejercicio desconocido.')
     prompt=str(req.get('query','')).strip()
     if not prompt or len(prompt)>16000:raise ValueError('Revisa la longitud del intento.')
     args,cli=authenv()

@@ -44,7 +44,21 @@ function playSong(item){
  $('mySongs').onclick=mediaBox;$('previousSong').onclick=()=>playNext(-1);$('nextSong').onclick=()=>playNext(1)
  const ended=()=>{if(playToken===id){if(item.id==='hearth')ytPlayer?.playVideo();else playNext()}}
  if(!video||info.audio){
-  let a=screen.querySelector('audio,video');a.onended=ended;a.play().catch(()=>{});return
+  const a=screen.querySelector('audio,video')
+  a.onended=ended
+  if(a.tagName==='AUDIO'){
+   const button=document.createElement('button')
+   button.className='plain';button.id='pauseSong'
+   const draw=()=>{
+    button.setAttribute('aria-label',a.paused?'Reproducir':'Pausar')
+    button.innerHTML=a.paused?ic('play'):'Ⅱ'
+   }
+   button.onclick=()=>a.paused?a.play().catch(draw):a.pause()
+   a.onpause=a.onplay=draw;draw()
+   dock.querySelector('.boxTitle').prepend(button)
+   $('foldMedia').click()
+  }
+  a.play().catch(()=>{});return
  }
  if(info.spotify){
   const frame=document.createElement('iframe')
@@ -92,7 +106,13 @@ function refreshQueue(){
  }
 }
 function mediaBox(){
- panel('Ambiente de estudio','<div class="camp"><div><strong>Fogata</strong><div><select id="fireMode" aria-label="Vídeo de la fogata"><option value="light">Ligera · vídeo integrado</option><option value="youtube">YouTube · Chimenea de Navidad</option></select></div></div><button class="primary" id="fireYT">'+(state.fireplace?'Apagar fogata':'Encender fogata')+'</button></div><div class="camp"><div><strong>Crepitar sin vídeo</strong><small>Puedes combinarlo con tu música.</small></div><button id="fire" class="secondary">'+(fireCtx?'Apagar':'Encender')+'</button></div><label class="volume">Volumen del crepitar <input type="range" min="0" max="100" value="'+(state.vol??25)+'" id="vol"></label><h3>Música y vídeos</h3><label class="audioChoice"><input type="checkbox" id="audioOnly">Solo audio</label><div class="songForm"><input type="url" id="yt" maxlength="1600" aria-label="Enlace de YouTube, Spotify o audio" placeholder="YouTube, Spotify o enlace de audio"><input id="songName" aria-label="Título opcional" placeholder="Título opcional" maxlength="80"></div><div class="pngActions"><button class="primary" id="queueAdd">Añadir a la cola</button><button class="secondary" id="playYT">Reproducir ahora</button></div><small id="ytNote"></small><h3 id="queueTotal"></h3><div id="queueList"></div><div class="pngActions"><button id="importFile" class="secondary">Añadir archivos</button><button class="link" data-library>Mi carpeta</button><input id="localInput" type="file" accept="video/*,audio/*" multiple hidden></div><small>Los archivos locales van al final de la cola y duran esta sesión.</small>')
+ panel('Música y ambiente','<div class="musicTabs"><button id="songsTab" aria-pressed="true">'+ic('music')+'Música</button><button id="fireTab" aria-pressed="false">'+ic('fire')+'Fogata</button></div><section id="firePane" hidden><div class="camp"><div><strong>Fogata</strong><div><select id="fireMode" aria-label="Vídeo de la fogata"><option value="light">Ligera · vídeo integrado</option><option value="youtube">YouTube · Chimenea de Navidad</option></select></div></div><button class="primary" id="fireYT">'+(state.fireplace?'Apagar fogata':'Encender fogata')+'</button></div><div class="camp"><div><strong>Crepitar sin vídeo</strong><small>Puedes combinarlo con tu música.</small></div><button id="fire" class="secondary">'+(fireCtx?'Apagar':'Encender')+'</button></div><label class="volume">Volumen del crepitar <input type="range" min="0" max="100" value="'+(state.vol??25)+'" id="vol"></label></section><section id="songsPane"><label class="audioChoice"><input type="checkbox" id="audioOnly">Solo audio</label><div class="songForm"><input type="url" id="yt" maxlength="1600" aria-label="Enlace de YouTube, Spotify o audio" placeholder="YouTube, Spotify o enlace de audio"><input id="songName" aria-label="Título opcional" placeholder="Título opcional" maxlength="80"></div><div class="pngActions"><button class="primary" id="queueAdd">Añadir a la cola</button><button class="secondary" id="playYT">Reproducir ahora</button></div><small id="ytNote"></small><h3 id="queueTotal"></h3><div id="queueList"></div><div class="pngActions"><button id="importFile" class="secondary">Añadir archivos</button><button class="link" data-library>Mi carpeta</button><input id="localInput" type="file" accept="video/*,audio/*" multiple hidden></div><small>Los archivos locales duran esta sesión.</small></section>')
+ const switchPane=fire=>{
+  $('firePane').hidden=!fire;$('songsPane').hidden=fire
+  $('songsTab').setAttribute('aria-pressed',String(!fire));$('fireTab').setAttribute('aria-pressed',String(fire))
+ }
+ $('songsTab').onclick=()=>switchPane(false)
+ $('fireTab').onclick=()=>switchPane(true)
  $('fireMode').value=state.fireMode==='youtube'?'youtube':'light'
  $('fireMode').onchange=e=>{state.fireMode=e.target.value;save();showFireplace()}
  $('audioOnly').onchange=()=>{$('ytNote').textContent=$('audioOnly').checked?'Archivos propios o enlaces directos a audio. YouTube necesita vídeo.':''}

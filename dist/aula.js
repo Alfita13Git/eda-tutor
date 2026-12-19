@@ -138,14 +138,15 @@ function sizeTutor(opening=false){
  const height=viewport?.height||window.innerHeight
  const header=modal.querySelector('.studyHeader').getBoundingClientRect().height
  const top=Math.max(header+8,parseFloat(getComputedStyle(side).top)||0)
- const available=height-top-10
+ const reserve=window.innerWidth<=860&&!dock.hidden&&dock.classList.contains('compact')?dock.offsetHeight+12:0
+ const available=height-top-10-reserve
  const room=Math.max(240,Math.floor(Math.min(available,window.innerWidth<=860?height*.78:height)))
  side.style.setProperty('--tutor-room',room+'px')
  side.dataset.short=String((side.clientHeight||room)<480)
  if((opening===true||side.contains(document.activeElement))&&(!viewport||viewport.scale===1)){
   const bounds=side.getBoundingClientRect()
   const offset=viewport?.offsetTop||0
-  const overflow=bounds.bottom-(offset+height-10)
+  const overflow=bounds.bottom-(offset+height-10-reserve)
   if(overflow>0)modal.scrollTop+=overflow
   else if(bounds.top<offset+header&&available>=room)modal.scrollTop+=bounds.top-(offset+header+8)
  }
@@ -313,6 +314,7 @@ function layoutExercise(i){
   const similar=document.createElement('button')
   similar.className='subBtn';similar.textContent='Otro similar';similar.id='anotherExercise'
   similar.onclick=()=>chooseSimilar(i)
+  actions.insertAdjacentHTML('beforeend',flagButton(i))
   actions.append(similar)
  }
  close.title=tab===4?'Volver a practicar':'Volver al plan'

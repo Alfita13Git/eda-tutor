@@ -24,10 +24,10 @@ state.done??={};state.level??={};state.answers??={};state.trace??={};state.notes
 function save(){try{localStorage.setItem(storageScope+'eda-final-26',JSON.stringify(state))}catch{$('save').textContent='Almacenamiento no disponible. Copia el resumen antes de salir.'}}
 function notify(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toastId);toastId=setTimeout(()=>$('toast').style.display='none',3500)}
 const levels=['Sin comprobar','Con ayuda','Autónomo','A tiempo']
-const all=tasks.slice(0,26).map((_,i)=>i),ids=d=>all.filter(i=>tasks[i][0]===d),done=i=>!!state.done[i],total=l=>l.filter(done).length
-const names=['Mi plan de estudio','Mi progreso','Materiales','Clases en vídeo','Práctica por temas'],tabs=['Plan','Progreso','Materiales','Clases','Practicar']
+const all=tasks.slice(0,26).map((_,i)=>i),ids=d=>[...(window.extraForDay?.(d)||[]),...all.filter(i=>tasks[i][0]===d)],done=i=>!!state.done[i],total=l=>l.filter(done).length
+const names=['Mi plan de estudio','Mi progreso','Materiales','Clases en vídeo','Banco de exámenes','Inicio'],tabs=['Plan','Progreso','Materiales','Clases','Practicar']
 const tile=n=>'<span class="tile c'+n+'">'+ic(colors[n])+'</span>'
-const duration=m=>m>=60&&m%60===0?m/60+' h':m+' min'
+const duration=m=>m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'
 const files=k=>k==='both'?['Enero-Cuestiones.pdf','Junio-Cuestiones.pdf']:k==='sim'?['Simulacro-Cuestiones.pdf','Simulacro-Grafos.pdf','Simulacro-Arboles.pdf']:k?[k]:[]
 const fileLink=(f,t)=>'<a class="file" target="_blank" rel="noopener" href="material/'+f+'">'+t+'</a>'
 function render(){
@@ -35,9 +35,12 @@ function render(){
  document.body.dataset.tab=tab
  $('nav').innerHTML=[0,4,1,2,3].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'" aria-pressed="'+(i===tab)+'">'+ic(['calendar','chart','book','film','layers'][i])+tabs[i]+'</button>').join('')
  $('heading').textContent=names[tab]
- $('subtitle').textContent=['18–22 de diciembre · 13 h de preparación','Objetivo del simulacro · 5,5 sobre 10','Enunciados y referencia de Java','Vídeos y apuntes','Preguntas de examen fuera del calendario'][tab]
- let n=total(all),p=Math.round(100*n/all.length)
- $('count').textContent=n+' de '+all.length+' tareas';$('percent').textContent=p+'% completado';$('bar').style.width=p+'%'
+ $('subtitle').textContent=['18–22 de diciembre · 13 h de preparación','Objetivo del simulacro · 5,5 sobre 10','Enunciados y referencia de Java','Vídeos y apuntes','Finales de 2017 a 2026 · Duración y dificultad orientativas'][tab]
+ const scheduled=[...all,...(window.reviews?.()||[]).map(x=>x.id)]
+ let n=total(scheduled),p=Math.round(100*n/scheduled.length)
+ if(tab===0&&scheduled.length>all.length)$('subtitle').textContent='18–22 de diciembre · '+(scheduled.length-all.length)+' ejercicios de refuerzo añadidos'
+ $('count').textContent=n+' de '+scheduled.length+' tareas';$('percent').textContent=p+'% completado';$('bar').style.width=p+'%'
+ if(tab===5){renderHome();return}
  if(tab===3){renderClasses();return}
  if(tab===4){renderPractice();return}
  if(tab===1){$('page').innerHTML='<div class="boxTitle"><h2>Dominio por tema</h2><button class="secondary" data-log>Ver registro</button></div><p class="intro">Actualiza cada tema tras corregirlo. Marca «A tiempo» después de dos aciertos sin pistas en problemas distintos dentro del plazo.</p>'+topics.map((t,i)=>'<section class="box topic"><div class="headInfo">'+tile(i)+'<h3>'+t+'</h3></div><div class="filters">'+levels.map((a,j)=>'<button data-level="'+i+','+j+'" aria-pressed="'+((state.level[i]||0)===j)+'" class="'+((state.level[i]||0)===j?'on':'')+'">'+a+'</button>').join('')+'</div></section>').join('');return}
@@ -51,8 +54,8 @@ function render(){
  let list=ids(day),next=list.find(i=>!done(i))
  let rows=list.filter(i=>!filter||done(i)===(filter===2)).map(i=>{
  let [,t,m,c,title]=tasks[i]
- return '<div class="row '+(done(i)?'done':i===next?'next':'')+'"><button role="checkbox" aria-checked="'+done(i)+'" aria-label="Completar '+title+'" class="check" data-check="'+i+'">'+(done(i)?ic('check'):'')+'</button>'+tile(c)+'<button class="taskText" data-task="'+i+'"><strong>'+title+'</strong><small>'+ic('clock')+t+' · '+duration(m)+(i<24?' · '+originals[sheets[i][0]].exam.split(' · ')[1]:'')+'</small></button><button aria-label="Abrir '+title+'" class="'+(i===next?'primary':'plain')+'" data-task="'+i+'">'+(i===next?'Empezar':ic('more'))+'</button></div>'}).join('')
- $('page').innerHTML='<div class="days">'+days.map(([d,_,m],i)=>'<button class="day '+(day===i?'on':'')+'" aria-pressed="'+(day===i)+'" data-day="'+i+'"><span>'+(today()===20261218+i?'Hoy':d.slice(0,3)+'<span class="desk">'+d.slice(3)+'</span>')+'</span><strong>'+(18+i)+' dic</strong><small>'+duration(m)+'</small><div class="track"><div style="width:'+100*total(ids(i))/ids(i).length+'%"></div></div></button>').join('')+'</div><div class="boxTitle"><h2>'+days[day][1]+'</h2><small>'+total(list)+' de '+list.length+' hechas</small></div><div class="filters">'+['Todas','Pendientes','Hechas'].map((t,i)=>'<button data-filter="'+i+'" class="'+(filter===i?'on':'')+'">'+t+'</button>').join('')+'<button class="mobile" data-scroll="1">'+ic('timer')+'Reloj</button></div>'+(rows||'<div class="box empty">'+(filter===2?'Todavía no has marcado ninguna tarea.':'Has terminado las tareas de este día.')+'</div>')+'<p class="muted">'+(day===4?'Examen a las 09:00. Prioriza llegar con tiempo.':'Las franjas son flexibles. Reserva 5 min de descanso entre bloques y 5 min para cerrar cada hora de estudio. El simulacro es continuo.')+'</p>'
+ return '<div class="row '+(done(i)?'done':i===next?'next':'')+'"><button role="checkbox" aria-checked="'+done(i)+'" aria-label="Completar '+title+'" class="check" data-check="'+i+'">'+(done(i)?ic('check'):'')+'</button>'+tile(c)+'<button class="taskText" data-task="'+i+'"><strong>'+title+'</strong><small>'+ic('clock')+(i>=32?'Refuerzo':t)+' · '+duration(m)+(i<24?' · '+originals[sheets[i][0]].exam.split(' · ')[1]:'')+'</small></button><button aria-label="Abrir '+title+'" class="'+(i===next?'primary':'plain')+'" data-task="'+i+'">'+(i===next?'Empezar':ic('more'))+'</button></div>'}).join('')
+ $('page').innerHTML='<div class="days">'+days.map(([d,_,m],i)=>'<button class="day '+(day===i?'on':'')+'" aria-pressed="'+(day===i)+'" data-day="'+i+'"><span>'+(today()===20261218+i?'Hoy':d.slice(0,3)+'<span class="desk">'+d.slice(3)+'</span>')+'</span><strong>'+(18+i)+' dic</strong><small>'+duration(m+(window.extraForDay?.(i)||[]).reduce((sum,id)=>sum+tasks[id][2],0))+'</small><div class="track"><div style="width:'+100*total(ids(i))/ids(i).length+'%"></div></div></button>').join('')+'</div><div class="boxTitle"><h2>'+days[day][1]+'</h2><small>'+total(list)+' de '+list.length+' hechas</small></div><div class="filters">'+['Todas','Pendientes','Hechas'].map((t,i)=>'<button data-filter="'+i+'" class="'+(filter===i?'on':'')+'">'+t+'</button>').join('')+'<button class="mobile" data-scroll="1">'+ic('timer')+'Reloj</button></div>'+(rows||'<div class="box empty">'+(filter===2?'Todavía no has marcado ninguna tarea.':'Has terminado las tareas de este día.')+'</div>')+'<p class="muted">'+(day===4?'Examen a las 09:00. Prioriza llegar con tiempo.':'Las franjas son flexibles. Reserva 5 min de descanso entre bloques y 5 min para cerrar cada hora de estudio. El simulacro es continuo.')+'</p>'
 }
 const modal=$('modal')
 function openBox(title,body){if(typeof moveDock==="function")moveDock(document.body);modal.innerHTML='<div class="boxTitle"><h2 id="modalTitle"></h2><button class="plain" aria-label="Cerrar" data-close="1">'+ic('close')+'</button></div>'+body;$('modalTitle').textContent=title;if(!modal.open)modal.showModal();modal.scrollTop=0}
@@ -91,7 +94,7 @@ function toggle(){tick();if(timer.end)timer.end=0;else{if(!timer.left)timer.left
 $('start').onclick=toggle;$('reset').onclick=()=>{timer.end=0;timer.left=timer.len;persist();tick()}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const x=b.dataset
- if('tab'in x){tab=+x.tab;render()}
+ if('tab'in x){if(tab===5&&+x.tab===0){day=currentDay();filter=0}tab=+x.tab;render()}
  if('day'in x){day=+x.day;filter=0;render()}
  if('filter'in x){filter=+x.filter;render()}
  if('task'in x){launchTask(+x.task);if(b.classList.contains('primary'))startExercise(+x.task)}

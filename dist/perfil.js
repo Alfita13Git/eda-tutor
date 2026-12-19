@@ -22,10 +22,11 @@ function validEntry(k,v){
  if(k==='opened')return typeof v.path==='string'&&typeof v.name==='string'
  if(k==='playlist')return Array.isArray(v)&&v.length<=100&&v.every(x=>typeof x.name==='string'&&typeof x.id==='string'&&typeof x.url==='string'&&ytInfo(x.url))
  if(/^trace\.6[1-5][qsl]$/.test(k))return typeof v==='string'
- if(/^ink\.\d{1,2}-[a-z0-9]{1,10}$/.test(k))return Array.isArray(v)&&v.every(s=>(!s.c||/^#[a-f0-9]{6}$/i.test(s.c))&&Number.isFinite(s.w)&&s.w>0&&s.w<=50&&Array.isArray(s.p)&&s.p.length%3===0&&s.p.every(Number.isFinite))
- if(!/^[a-zA-Z]+\.\d{1,2}$/.test(k))return false
+ if(/^ink\.\d{1,3}-[a-z0-9]{1,10}$/.test(k))return Array.isArray(v)&&v.every(s=>(!s.c||/^#[a-f0-9]{6}$/i.test(s.c))&&Number.isFinite(s.w)&&s.w>0&&s.w<=50&&Array.isArray(s.p)&&s.p.length%3===0&&s.p.every(Number.isFinite))
+ if(!/^[a-zA-Z]+\.\d{1,3}$/.test(k))return false
  const [f,id]=k.split('.')
  if(!fields.includes(f)||f==='trace'||(!tasks[+id]&&![30,31].includes(+id)))return false
+ if(f==='reinforce')return Array.isArray(v)&&v.length<=4&&v.every(x=>Number.isInteger(x.id)&&tasks[x.id]?.[0]===-1&&Number.isInteger(x.day)&&x.day>=0&&x.day<4)
  if(f==='level')return Number.isInteger(v)&&v>=0&&v<=3
  if(f==='daysDone')return Number.isInteger(v)&&v>=20261218&&v<=20261222
  if(f==='done'||f==='fixed')return typeof v==='boolean'
