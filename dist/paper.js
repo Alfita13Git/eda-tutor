@@ -57,7 +57,7 @@ function drawingView(box){
   const y=scroller.scrollTop/rect.width
   const x=(scroller.scrollLeft+scroller.clientWidth/2)/rect.width
   if(open){
-   if(reading)stopVoice()
+   if(reading&&!reading.closest('#voiceDock'))stopVoice()
    oldScroll=modal.scrollTop;oldSheet=currentPaper.sheet
    baseWidth=rect.width/currentPaper.gestures.scale
   }
@@ -130,6 +130,7 @@ function mountPaper(i){
  const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
  let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',eraser='stroke'
  function page(j){
+  window.finishCall?.()
   $('deskFiles')?.replaceChildren()
   const keepPin=view.expanded()&&box.querySelector('#pinQuestion')?.getAttribute('aria-pressed')==='true'
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
@@ -476,7 +477,9 @@ function mountPaper(i){
    const {left,right,bottom}=extents(),usedWidth=right-left
    const usedHeight=Math.min(area.height,Math.max(o.h+block,Math.ceil(bottom+100)))
    // Exporta todos los trazos desde sus coordenadas, incluidos los que no se ven.
-   const fit=Math.min(1,Math.sqrt(12000000/(usedWidth*usedHeight)),8000/usedHeight)
+   // El tutor del PC acepta hasta 2400 × 4800. La descarga mantiene su resolución.
+   const fit=Math.min(1,Math.sqrt(12000000/(usedWidth*usedHeight)),8000/usedHeight,
+    send?2400/usedWidth:1,send?4800/usedHeight:1)
    for(const factor of (send?[1,.83,.68,.5,.38]:[1])){
     const size=fit*factor
     t.width=Math.ceil(usedWidth*size);t.height=Math.ceil(usedHeight*size)

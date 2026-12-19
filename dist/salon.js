@@ -1,14 +1,14 @@
 let speakingID=0,spoken=null,tape=null,abortTape=null,voiceCache=new Map()
 let pendingVoice=null,voiceRate=1
-async function audioRequest(body){
- const key=crypto.randomUUID()
+async function audioRequest(body,recordJob=null){
+ const key=recordJob?.key||crypto.randomUUID()
  const job=body.audio==='read'?{key,controller:new AbortController()}:null
  if(job)pendingVoice=job
- const signal=job?.controller.signal
+ const signal=(recordJob||job)?.controller.signal
  try{
   await api('submit',{key,...body},signal)
   for(let i=0;i<130;i++){
-   await new Promise(resolve=>setTimeout(resolve,1300))
+   await new Promise(resolve=>setTimeout(resolve,recordJob?800:1300))
    if(signal?.aborted)throw Error('Lectura cancelada.')
    const r=await api('result?id='+key,undefined,signal)
    if(r.status==='failed'||r.status==='cancelled')throw Error(r.answer||'Audio cancelado.')
@@ -59,14 +59,15 @@ function speechParts(text,limit){
  if(text)parts.push(text)
  return parts
 }
-function voice(text,b){
+function voice(text,b,call=null){
+ if(!call)window.finishCall?.()
  if(!b?.isConnected)return
  const same=b===reading
  stopVoice()
  if(same)return
  modal.querySelector('.voiceError')?.remove()
  const content=spokenText(text)
- if(!content){notify('No hay texto para leer.');return}
+ if(!content){if(call)call.fail('No hay texto para leer.');else notify('No hay texto para leer.');return}
  const synth=window.speechSynthesis
  const available=synth?.getVoices?.()||[]
  const voices=available.filter(v=>v.lang.toLowerCase().startsWith('es'))
@@ -83,7 +84,7 @@ function voice(text,b){
  else b.after(panel)
  const pause=$('voicePause'),progress=$('voiceProgress'),speed=$('voiceSpeed')
  speed.value=String(voiceRate)
- $('voiceStop').onclick=stopVoice
+ $('voiceStop').onclick=call?call.interrupt:stopVoice
  function status(label){
   progress.textContent=label||(parts.length>1?(index+1)+' / '+parts.length:'Voz')
   pause.textContent=paused?'Seguir':'Pausar'
@@ -91,12 +92,13 @@ function voice(text,b){
  function fail(message){
   if(id!==speakingID)return
   stopVoice()
+  if(call){call.fail(message);return}
   const reason=document.createElement('span')
   reason.className='voiceError';reason.setAttribute('role','status')
   reason.textContent=message;b.after(reason)
  }
  function next(){
-  if(++index===parts.length){stopVoice();return}
+  if(++index===parts.length){stopVoice();call?.done();return}
   play()
  }
  async function play(){
@@ -115,7 +117,7 @@ function voice(text,b){
     parts=parts.slice(0,index).concat(speechParts(parts.slice(index).join(' '),1650))
     useDevice=false;play()
    }
-   utterance.onstart=()=>{started=true}
+   utterance.onstart=()=>{started=true;if(live())call?.playing()}
    utterance.onend=()=>{if(live()){if(paused)restart=true;else next()}}
    utterance.onerror=fallback
    try{
@@ -138,10 +140,11 @@ function voice(text,b){
    }
    const a=spoken??=document.createElement('audio')
    a.src=data;a.playbackRate=voiceRate
+   if(call)a.onplay=()=>{if(live())call.playing()}
    a.onended=()=>{if(live())next()}
    a.onerror=()=>{if(live())fail('No se pudo reproducir la voz. Inténtalo de nuevo.')}
    pause.disabled=false;status()
-   try{await a.play()}catch{if(live()){paused=true;status('Listo')}}
+   try{await a.play()}catch{if(live()){paused=true;status('Listo');call?.blocked()}}
   }catch(e){if(live())fail(e.message)}
  }
  pause.onclick=()=>{
@@ -168,6 +171,7 @@ function readLocal(file){
  return new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(Error('No se pudo leer el archivo.'));reader.readAsDataURL(file)})
 }
 async function dictation(field,b){
+ window.finishCall?.()
  if(tape){if(tape.state==='recording')tape.stop();return}
  if(recognition){recognition.stop();return}
  stopVoice()
@@ -242,10 +246,11 @@ function visualizeReply(raw){
 }
 function addConversation(i){
  const area=document.createElement('section');area.className='conversation'
- area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Hablar</button><button class="primary" id="talkSend">Preguntar</button></div><small id="audioHint" role="status"></small>'
+ area.innerHTML='<h3>Conversación con el tutor</h3><textarea id="chatInput" aria-label="Pregunta al tutor" rows="2" placeholder="¿Por qué cambia el tamaño de la cola?"></textarea><div class="footline"><button class="secondary" id="talkMic">'+ic('mic')+'Dictar</button><button class="secondary" id="talkMode">Conversar</button><button class="primary" id="talkSend">Preguntar</button></div><small id="audioHint" role="status"></small>'
  $('feedback').before(area)
  $('chatInput').value=state.draft[i]||''
  $('chatInput').oninput=e=>{state.draft[i]=e.target.value;save()}
+ $('talkMode').onclick=()=>window.openVoiceCall?.()
  $('talkMic').onclick=()=>dictation($('chatInput'),$('talkMic'))
  $('talkSend').onclick=()=>{
   const text=$('chatInput').value.trim()

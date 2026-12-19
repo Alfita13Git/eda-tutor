@@ -64,6 +64,7 @@ function feedback(i){
  }
  $('response').textContent=state.pending[i]||working===i?'Preparando respuesta…':state.feedback[i]||''
  window.updateTutor?.(i)
+ window.checkVoiceTurn?.(i)
  if(changed&&log){
   log.followNext=false
   if(follow||!turns.length)showNewestTurn()
@@ -72,6 +73,7 @@ function feedback(i){
 }
 function switchFocus(v){focusMode=v;modal.classList.toggle('focused',v);if($('focusToggle'))$('focusToggle').innerHTML=ic('focus')+(v?'Salir de Focus':'Focus')}
 function launchTask(i,f=false){
+ window.finishCall?.()
  try{makeExercise(i,f)}finally{window.layoutExercise?.(i)}
 }
 function makeExercise(i,f){

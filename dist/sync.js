@@ -169,7 +169,8 @@ async function cancelTutor(i){
   notify(state.feedback[i])
  }finally{feedback(i)}
 }
-async function ask(i,mode,png=null,chat=''){
+async function ask(i,mode,png=null,chat='',turn=null){
+ if(!turn)window.finishCall?.()
  if(!currentPaper||state.pending[i]||working>=0||i===14&&!done(i))return
  const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
  const paper=currentPaper,attempt=answer(i).slice(0,1600),request=(query(i,mode)+(chat?'\nPregunta de este turno: '+chat:'')).slice(-15950)
@@ -177,8 +178,9 @@ async function ask(i,mode,png=null,chat=''){
   $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
  }
  const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
- if(planActive()){info.controller=new AbortController();info.link=planTutor.link}
- preparing=info;working=i;state.feedback[i]='';window.selectSide?.(info.kind);feedback(i)
+ if(turn){info.key=turn.key;info.talk=false}
+ if(!turn&&planActive()){info.controller=new AbortController();info.link=planTutor.link}
+ preparing=info;working=i;state.feedback[i]='';if(!turn)window.selectSide?.(info.kind);feedback(i)
  if($('tutorLog'))$('tutorLog').followNext=true
  try{
   const image=png||await paper.snapshot(true)
@@ -201,17 +203,18 @@ async function ask(i,mode,png=null,chat=''){
    connected=pc.online;paintStatus()
    if(info.cancelled)return
   }
+  if(turn&&!connected)throw Error('El tutor del PC está desconectado.')
   if(!connected){await chatBridge(i,mode,chat,png||'');return}
   if(hosted&&!image)throw Error('Actualiza el enunciado o adjunta una hoja antes de pedir ayuda.')
   await api('submit',{key:info.key,id:i,action,query:request,image})
   if(info.cancelled){await api('cancel',{id:info.key});return}
-  state.pending[i]=info;if(chat)delete state.draft[i];save();if(chat&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
+  state.pending[i]=info;if(chat&&!turn)delete state.draft[i];save();if(chat&&!turn&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
  }catch(e){
   if(info.cancelled)return
   if(info.controller&&[403,409].includes(e.status))refreshPlanTutor().catch(()=>{})
-  if(!info.controller&&e.status===503&&active===i){connected=false;paintStatus();await chatBridge(i,mode,chat,png||'');return}
+  if(!turn&&!info.controller&&e.status===503&&active===i){connected=false;paintStatus();await chatBridge(i,mode,chat,png||'');return}
   state.feedback[i]=e.message||'No se pudo enviar la consulta.'
-  if(active===i&&chat)speechStatus(state.feedback[i])
+  if(active===i&&chat&&!turn)speechStatus(state.feedback[i])
  }
  finally{preparing=null;working=-1;feedback(i)}
 }

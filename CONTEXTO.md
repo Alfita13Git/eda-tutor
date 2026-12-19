@@ -1,5 +1,13 @@
 # Contexto de desarrollo EDa
 
+## Conversación de voz con el tutor del PC · 19 de diciembre de 2026
+
+Publicada la versión `ce233d94-ea04-4b31-8f0a-d88ddc4f317d`. El micrófono de la pizarra y Tutor → Conversar abren una sesión voluntaria. La lectura de los demás turnos sigue siendo manual. El detector local de volumen envía una grabación tras 1,35 s de silencio, con un máximo de 29 s y alternativa Enviar. La grabación pasa por la cola de la cuenta para transcribirse con Whisper en el PC. Cada pregunta usa el tutor de Codex del PC, incluso si hay otra vinculación, con historial reciente y captura PNG limitada a 2400 × 4800 para el tutor. Se mantiene la resolución anterior de las descargas. No se usa Realtime ni se añadió una clave API.
+
+Interrumpir cancela el turno o corta la lectura y vuelve a escuchar. El corte por voz es opcional, con auriculares, y reacciona al volumen, no a una palabra clave. Esperar al indicador Escuchando antes de formular la nueva pregunta. Al pausar, cerrar, cambiar de hoja o dejar la web en segundo plano se libera el micrófono. El proceso de tutor del PC debe permanecer activo. No se cambió su configuración.
+
+Pruebas correctas de interfaz, nube, servidor y cinco scripts visuales. `pruebas/conversacion_visual.py` simula tres turnos y cortes en Chromium y WebKit. `python voz.py` verificó síntesis española y transcripción de WebM y MP4, con algunos errores de palabras. En una prueba adicional se comprobó el propietario y plan Plus, se grabó una pregunta sintética con Chromium y se obtuvo una respuesta real a través del proceso del PC con una hoja de prueba. Unos 14 s desde el fin de la grabación hasta la respuesta, sin contar la espera de la cola web. La red de esa prueba y la reproducción se simularon. En producción se cotejaron 31 recursos y se probó la protección de otra cuenta antes de pedir el micrófono, además de pizarra y sincronización. Falta validar en iPad físico la captura, los altavoces, las interrupciones y el ruido ambiente.
+
 ## Hoja y tutor en el mismo espacio · 19 de diciembre de 2026
 
 Publicada la versión `96b19383-9489-4ea1-954a-8f95c1854afa` en Cloudflare. La vista del ejercicio con tutor se ajusta al alto visible y reparte la hoja y el panel con una barra arrastrable o las flechas. En vertical abre la hoja sola, en horizontal el intento al lado. El botón de chat también funciona a pantalla completa con el enunciado fijado. El menú de tres puntos contiene fuente, PNG y opciones. La página personal permite iniciar una búsqueda en la biblioteca y la local filtra los recursos. Se compactaron las cabeceras internas, el banco y el progreso. Los apuntes de clase ocupan el ancho de la columna y se ocultan si no hay vídeo. El reproductor reserva solo su altura.

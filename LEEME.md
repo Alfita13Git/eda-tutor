@@ -38,6 +38,14 @@ La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la se
 
 En vertical, pulsa Intento o Tutor para repartir el espacio con la hoja. En horizontal el panel aparece a la derecha. Arrastra la barra de separación con el dedo o usa las flechas del teclado al enfocarla. Un doble clic recupera el reparto inicial. La cruz del panel devuelve el espacio a la hoja y conserva el borrador. En pantalla completa, pulsa el bocadillo de conversación para consultar al tutor. El menú de tres puntos del ejercicio reúne las indicaciones, los controles de refuerzo, música, enunciado y PNG.
 
+### Conversar mientras escribes
+
+Pulsa el micrófono de la pizarra o elige **Tutor → Conversar**. Pulsa **Empezar** y permite el micrófono. Cuando veas **Escuchando**, pregunta mientras dibujas. Una pausa de algo más de un segundo envía el turno. También puedes pulsar **Enviar**. Si el navegador no puede medir el sonido, usa ese botón. Cada grabación dura como máximo 29 segundos. Si no se detecta voz, la sesión se pausa.
+
+**Interrumpir** corta la lectura o cancela el turno en curso y vuelve a escuchar. Con auriculares puedes marcar **Interrumpir con la voz** antes de empezar. Di «oye» mientras habla y espera a **Escuchando** para formular la nueva pregunta. El detector usa volumen local, no identifica palabras. Con altavoces puede reaccionar al propio tutor. **Pausa** libera el micrófono hasta que pulses **Reanudar**. **Salir**, cambiar de hoja o dejar la página en segundo plano cierran el modo. **Dictar** mantiene el flujo de revisar el texto antes de enviarlo.
+
+Se necesita el PC encendido y el tutor de EDa activo en la cuenta vinculada. La cola del cuaderno lleva la grabación al PC para transcribir con Whisper. Cada pregunta usa la cuota de Codex de la sesión de ChatGPT y adjunta el contexto y una captura nueva de la hoja. La respuesta se guarda en el chat y la lee el dispositivo o la síntesis del PC. No se configura una clave API ni se usa Realtime. Si no hay conexión, espera o reanuda el modo. La lectura automática solo se aplica a los turnos iniciados en esta sesión de voz.
+
 Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre el 70 % y el 400 %. Con la mano activada, un dedo desplaza y el Pencil escribe. Si prefieres dibujar también con el dedo, mueve la hoja con dos dedos. La lupa vuelve a centrar la respuesta después de ampliarla o desplazarla.
 
 Pulsa las cuatro esquinas de la barra para llenar la pantalla con la zona de escritura. Se mantiene la escala de los trazos y el zoom que hayas elegido. Si estás leyendo la pregunta, la vista empieza justo debajo del enunciado. Si ya escribías más abajo, conserva esa altura. La flecha vertical alterna entre el enunciado y la zona blanca. El mismo botón de las esquinas te devuelve al ejercicio. Si el navegador no permite ocultar sus barras, se aprovecha la ventana disponible. El reloj sigue visible si lo has iniciado.
@@ -103,6 +111,7 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
 - `python pruebas/espacio_visual.py` verifica las seis vistas, el cambio de tamaño, el tutor al dibujar, el giro y la música en Chromium y WebKit. Requiere Playwright para Python y ambos navegadores. Se complementa con `pruebas/chat_visual.py`, `pruebas/dibujo_visual.py` y `pruebas/gestos_visual.py`.
+- `python pruebas/conversacion_visual.py` simula la captura, la voz, el tutor del PC y la red en Chromium y WebKit sin gastar cuota. `python voz.py` prueba la síntesis y la transcripción del PC con audio de ensayo.
 - `npm run test:ia` envía la hoja de ensayo de `pruebas/hoja.png` a la sesión de Codex del PC. Consume uso de la cuenta y comprueba la síntesis de voz. `python voz.py` verifica la transcripción local con audio sintético.
 
 La carpeta contiene exámenes y otros materiales de estudio privados. Mantén el código y los archivos en privado.

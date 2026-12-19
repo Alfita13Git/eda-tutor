@@ -445,6 +445,7 @@ function setupDesk(work,header,tools,desc,paper,side,tabs){
   source.textContent=paper.querySelector('.ref strong').textContent.split(' · ').slice(0,3).join(' · ')
   files.replaceChildren(...paper.querySelectorAll(':scope > .ref,:scope > .pngActions'))
   $('inkScreen').insertAdjacentHTML('beforebegin','<button id="inkTutor" title="Tutor" aria-label="Tutor">'+ic('talk')+'</button>')
+  window.installVoiceButton?.(work)
   $('inkTutor').onclick=()=>!side.hidden&&side.dataset.side==='tutor'?visible(false):selectSide('tutor')
   $('inkTutor').setAttribute('aria-pressed',String(!side.hidden&&side.dataset.side==='tutor'))
   const status=paper.querySelector('.questionStatus')

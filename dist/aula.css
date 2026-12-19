@@ -609,3 +609,48 @@ body:is([data-tab="1"],[data-tab="2"]) #layout{container:summary / inline-size}
  #modal.study .bookDesk #studySide[data-side=attempt] #attempt{min-height:clamp(170px,30dvh,350px)}
  #modal.study .bookDesk #studySide:has(table) #attempt{min-height:140px}
 }
+/* Conversación optativa. El control ocupa su propia franja y deja la tinta accesible. */
+#modal.study .workArea.bookDesk{position:relative}
+#modal.study .workArea.bookDesk:has(#voiceDock){padding-top:var(--callHeight,0px)}
+#voiceDock{
+ position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:center;
+ gap:10px;padding:5px 12px;color:inherit;background:var(--paper);border-bottom:1px solid var(--line);
+ max-height:46%;overflow:auto;overscroll-behavior:contain
+}
+#voiceDock .callLine,#voiceDock .callActions,#voiceDock label{display:flex;align-items:center;gap:8px}
+#voiceDock .callLine{min-width:0;max-width:50%;font-size:.92rem}
+#voiceDock .ico{color:var(--action);flex:none}
+#voiceDock #callState{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45}
+#voiceDock:is([data-phase=paused],[data-phase=intro]) #callState{white-space:normal;overflow-wrap:anywhere}
+#voiceDock #callHint{font-size:.87rem;line-height:1.35;max-width:590px}
+#voiceDock #callHint label{cursor:pointer;min-height:40px;font-weight:600;color:var(--action)}
+#voiceDock #callHint input{width:20px;height:20px;accent-color:var(--action);flex:none}
+#voiceDock #callMeter{width:54px;height:17px}
+#voiceDock .callActions{flex:none;gap:6px}
+#voiceDock button{min-height:42px;padding:7px 13px;border-radius:12px;justify-content:center;font-size:.9rem}
+#voiceDock #callEnd{background:var(--surface);color:inherit}
+#voiceDock #callHost,#voiceDock #voiceStop,#voiceDock #voiceProgress,#voiceDock [hidden]{display:none}
+#modal #voiceDock #voicePlayer{padding:0 5px;border:none;background:var(--soft);border-radius:12px;flex-shrink:0}
+#voiceDock[data-phase=listening] .ico{color:#16865c}
+#modal .bookDesk:has(#voiceDock) :is(#inkCall,#talkMode,#talkMic){display:none}
+#studySide .conversation .footline :is(#talkMic,#talkMode,#talkSend){font-size:.87rem;padding-inline:5px;min-width:0}
+#studySide .conversation #talkMode{color:var(--action);background:var(--paper);border:1px solid var(--line)}
+#studySide .conversation .footline #talkMic .ico{width:16px}
+@media(max-width:900px){
+ #voiceDock[data-phase=intro]{flex-wrap:wrap;gap:4px 12px}
+ #voiceDock #callHint{max-width:100%;order:3}
+ #voiceDock #voiceSpeed{display:none}
+ #voiceDock #callMeter{width:38px}
+}
+@media(max-width:630px){
+ #voiceDock{padding:5px 7px;gap:4px 7px;flex-wrap:wrap}
+ #voiceDock .callLine{max-width:100%;justify-content:center;flex-basis:100%}
+ #voiceDock button{padding-inline:10px}
+ #voiceDock #callHint{font-size:.8rem}
+ #voiceDock .callActions{gap:4px}
+}
+@container inkbar (min-width:735px) and (max-width:850px){
+ .bookDesk #paper .instruments button,.bookDesk #paper .instruments .strokeSize{min-width:38px}
+ .bookDesk #paper.drawingOnly .instruments button,.bookDesk #paper.drawingOnly .instruments .strokeSize{min-width:36px}
+ .bookDesk #paper.drawingOnly .instruments .swatch{min-width:32px}
+}
