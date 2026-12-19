@@ -2,6 +2,10 @@ let currentPaper=null
 // La forma de usar los dedos pertenece a esta pestaña, no al perfil sincronizado.
 let panWithFinger=true
 Object.assign(shapes,{
+ inkSelect:'M5 3l14 10-7 1-3.5 6zM12 14l5 7',
+ inkLasso:'M9 18C4 17 2 14 2 10C2 5 7 3 12 3S22 6 22 10C22 14 18 17 13 18M12 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M11 20c4-5 6 4 11 0',
+ inkCopy:'M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 1-2ZM15 5V4H3v11h2',
+ inkBin:'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6',
  inkPen:'M4 20l4.8-1 11-11a2 2 0 0 0 0-3l-.9-.9a2 2 0 0 0-3 0L5 15zM14 6l4 4M5 15l4 4',
  rubber:'M7 20l-4-4a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9H7zM7 9l8 8M12 20h9',
  inkUndo:'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',
@@ -19,7 +23,7 @@ function mountPaper(i){
  box.id='paper'
  modal.querySelector('.actions').after(box)
  const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
- let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',zoom=false
+ let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',eraser='stroke',zoom=false
  function page(j){
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
   const personal=accountScope!=='principal'
@@ -28,13 +32,18 @@ function mountPaper(i){
   box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
   '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
   '<div class="instruments" role="group" aria-label="Herramientas de dibujo">'+
+  inkButton('select','inkSelect','Seleccionar por toque o rectángulo')+inkButton('lasso','inkLasso','Selección de lazo')+
   '<div class="penGroup" role="group" aria-label="Lápiz y entrada táctil">'+inkButton('pen','inkPen','Lápiz')+
   '<label class="penInput" title="Dibujar con">'+ic('penMenu')+'<select id="penInput" aria-label="Dibujar con"><option value="pencil">Solo Apple Pencil · el dedo mueve</option><option value="both">Apple Pencil y dedo</option></select></label></div>'+
-  inkButton('finger','panHand','Mover la hoja con los dedos')+inkButton('erase','rubber','Goma')+
+  '<div class="penGroup">'+inkButton('erase','rubber','Borrador de trazos')+
+  '<label class="penInput" title="Tipo de borrador">'+ic('penMenu')+'<select id="eraserMode" aria-label="Tipo de borrador"><option value="stroke">Trazo completo</option><option value="partial">Borrado parcial</option></select></label></div>'+
+  inkButton('finger','panHand','Mover la hoja con los dedos')+
+  '<div id="selectionActions" role="group" aria-label="Editar selección" hidden><span id="selectionCount" role="status"></span>'+
+  inkButton('duplicateInk','inkCopy','Duplicar selección')+inkButton('deleteInk','inkBin','Eliminar selección')+inkButton('deselectInk','close','Quitar selección')+'</div>'+
   '<label class="strokeSize" title="Grosor del lápiz"><span aria-hidden="true"></span><select aria-label="Grosor del lápiz" id="widthPen"><option value="3">Fino</option><option value="4">Medio</option><option value="7">Grueso</option></select></label>'+
   '<div class="inkPalette" role="group" aria-label="Color del lápiz">'+tools.map(([col,n])=>'<button class="swatch" aria-label="'+n+'" title="'+n+'" style="--ink:'+col+'" data-ink="'+col+'"><b></b></button>').join('')+'</div>'+
   inkButton('undo','inkUndo','Deshacer')+inkButton('redo','inkRedo','Rehacer')+inkButton('zoom','magnify','Ampliar')+'</div>'+
-  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
+  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas tabindex="0" aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
   '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
   if(personal){
    const image=box.querySelector('.pageInk img')
@@ -126,17 +135,21 @@ function mountPaper(i){
   }
   const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
   const strokes=()=>inkBank[key]||[]
-  let future=[],ptr=null,line
+  let past=[],future=[],ptr=null,line
   const help=document.createElement('button')
   help.className='infoBtn'
   help.textContent='i'
   help.setAttribute('aria-label','Ayuda de escritura y guardado')
-  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Para ampliar, pulsa la lupa o activa la mano y separa dos dedos.</p><p>'+h($('inkStatus').textContent)+'</p>')
+  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Usa la flecha para tocar un trazo o arrastrar un rectángulo. Con el lazo, rodea lo que quieras seleccionar. Arrastra dentro del marco para moverlo, o pulsa duplicar, eliminar o cerrar.</p><p>La goma elimina trazos completos. Su flecha permite elegir el borrado parcial. Deshacer recupera el último cambio.</p><p>Para ampliar, pulsa la lupa o activa la mano y separa dos dedos.</p><p>'+h($('inkStatus').textContent)+'</p>')
   box.querySelector('.instruments').append(help)
   function toolsState(){
    for(const b of box.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',mode==='pen'&&b.dataset.ink===color)
    $('widthPen').value=wide
-   $('pen').setAttribute('aria-pressed',mode==='pen');$('erase').setAttribute('aria-pressed',mode==='erase')
+   for(const id of ['pen','erase','select','lasso'])$(id).setAttribute('aria-pressed',mode===id)
+   $('eraserMode').value=eraser
+   $('erase').title=eraser==='stroke'?'Borrador de trazos':'Borrador parcial'
+   $('erase').setAttribute('aria-label',$('erase').title)
+   canvas.style.cursor=mode==='select'?'default':'crosshair'
    $('finger').setAttribute('aria-pressed',panWithFinger)
    $('finger').setAttribute('aria-describedby','penHelp')
    $('penInput').value=panWithFinger?'pencil':'both'
@@ -175,31 +188,58 @@ function mountPaper(i){
    ctx.closePath()
    ctx.fill()
   }
-  function redraw(){
+  function paint(items){
    ctx.clearRect(0,0,canvas.width,canvas.height)
-   for(const stroke of strokes())paintStroke(stroke)
-   buttons()
+   for(const stroke of items)paintStroke(stroke)
   }
+  function redraw(){
+   paint(strokes());buttons()
+  }
+  const editor=inkSelection({canvas,wrap,box,strokes,apply,paint})
   function buttons(){
-   $('undo').disabled=!strokes().length;$('redo').disabled=!future.length;$('clearInk').disabled=!strokes().length
+   $('undo').disabled=!past.length&&!strokes().length;$('redo').disabled=!future.length;$('clearInk').disabled=!strokes().length
+  }
+  function replaceInk(next){
+   editor.clear();commitInk(key,next);redraw()
+  }
+  function apply(next){
+   if(JSON.stringify(next).length>410000){editor.clear();redraw();notify('Hoja llena. Guarda el PNG antes de seguir.');return false}
+   past.push(strokes());if(past.length>80)past.shift()
+   future=[];replaceInk(next)
+   return true
   }
   function point(e,r){
-   const x=Math.round((e.clientX-r.left)*canvas.width/r.width),y=Math.round((e.clientY-r.top)*canvas.height/r.height),p=line.p,n=p.length
-   if(!Number.isFinite(x+y)||x<0||x>canvas.width||y<0||y>canvas.height)return
+   const x=Math.round((e.clientX-r.left)*canvas.width/r.width),y=Math.round((e.clientY-r.top)*canvas.height/r.height)
+   if(!Number.isFinite(x+y))return
+   if(editor.active){
+    editor.update([Math.max(0,Math.min(canvas.width,x)),Math.max(0,Math.min(canvas.height,y))])
+    return
+   }
+   const p=line.p,n=p.length
+   if(x<0||x>canvas.width||y<0||y>canvas.height)return
    if(n&&Math.abs(x-p[n-3])+Math.abs(y-p[n-2])<2)return
-   p.push(x,y,e.pointerType==='pen'&&mode==='pen'?Math.round(7+7*e.pressure):10);segment(line,n)
+   p.push(x,y,e.pointerType==='pen'&&line.c?Math.round(7+7*e.pressure):10);segment(line,n)
   }
   function end(e){
    if(ptr===null||e.pointerId!==ptr)return
-   if(!line.p.length){ptr=null;return}
-   if(e.type==='pointerup')point(e,canvas.getBoundingClientRect());ptr=null;future=[];const a=strokes().concat(line)
-   if(JSON.stringify(a).length>410000){redraw();$('inkStatus').classList.add('alert');$('inkStatus').textContent='Hoja llena. Guarda el PNG antes de seguir.';return}
-   commitInk(key,a);redraw()
+   if(e.type==='pointerup')point(e,canvas.getBoundingClientRect())
+   ptr=null
+   if(editor.active){editor.finish(e.type!=='pointerup');return}
+   if(line.p.length)apply(strokes().concat(line))
   }
   canvas.onpointerdown=e=>{
    if(ptr!==null||(e.pointerType==='touch'&&(panWithFinger||e.isPrimary===false))||(e.button>0&&e.button!==5)||!readyInk)return
    e.preventDefault();ptr=e.pointerId;canvas.setPointerCapture(ptr)
-   const erasing=mode==='erase'||e.button===5;line={c:erasing?'':color,w:erasing?35:wide,p:[],smooth:!erasing};point(e,canvas.getBoundingClientRect())
+   const tool=e.button===5||mode==='erase'?eraser:mode,r=canvas.getBoundingClientRect()
+   if(['select','lasso','stroke'].includes(tool)){
+    canvas.focus({preventScroll:true})
+    editor.start(tool,[Math.round((e.clientX-r.left)*canvas.width/r.width),Math.round((e.clientY-r.top)*canvas.height/r.height)])
+    return
+   }
+   editor.clear()
+   const erasing=tool==='partial'
+   line={c:erasing?'':color,w:erasing?35:wide,p:[],smooth:!erasing}
+   point(e,r)
   }
   canvas.onpointermove=e=>{
    if(ptr!==e.pointerId)return
@@ -209,16 +249,24 @@ function mountPaper(i){
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=end
   canvas.oncontextmenu=e=>e.preventDefault()
   canvas.addEventListener('touchstart',e=>{if(!panWithFinger||e.changedTouches[0]?.touchType==='stylus'||ptr!==null&&e.changedTouches[0]?.touchType==='direct'&&e.changedTouches[0]?.radiusX>30)e.preventDefault()},{passive:false})
-  for(const b of box.querySelectorAll('[data-sheet]'))b.onclick=()=>page(+b.dataset.sheet)
-  for(const b of box.querySelectorAll('[data-ink]'))b.onclick=()=>{color=b.dataset.ink;mode='pen';state.pen={color,wide};save();toolsState()}
-  $('pen').onclick=()=>{mode='pen';toolsState()};$('erase').onclick=()=>{mode='erase';toolsState()}
-  $('penInput').onchange=e=>{panWithFinger=e.target.value==='pencil';mode='pen';toolsState()}
+  function use(next){
+   if(ptr!==null)return
+   editor.clear();mode=next;toolsState()
+  }
+  for(const b of box.querySelectorAll('[data-sheet]'))b.onclick=()=>{if(ptr===null)page(+b.dataset.sheet)}
+  for(const b of box.querySelectorAll('[data-ink]'))b.onclick=()=>{color=b.dataset.ink;state.pen={color,wide};save();use('pen')}
+  for(const id of ['pen','erase','select','lasso'])$(id).onclick=()=>use(id)
+  $('eraserMode').onchange=e=>{eraser=e.target.value;use('erase')}
+  $('penInput').onchange=e=>{panWithFinger=e.target.value==='pencil';use('pen')}
   $('finger').onclick=()=>{panWithFinger=!panWithFinger;toolsState()}
-  $('zoom').onclick=()=>{zoom=!zoom;toolsState()}
-  $('widthPen').onchange=e=>{wide=+e.target.value;mode='pen';state.pen={color,wide};save();toolsState()}
-  $('undo').onclick=()=>{let a=strokes().slice();future.push(a.pop());commitInk(key,a);redraw()}
-  $('redo').onclick=()=>{commitInk(key,strokes().concat(future.pop()));redraw()}
-  $('clearInk').onclick=()=>{if(confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?')){future=strokes().slice().reverse();commitInk(key,[]);redraw()}}
+  $('zoom').onclick=()=>{if(ptr===null){zoom=!zoom;toolsState()}}
+  $('widthPen').onchange=e=>{wide=+e.target.value;state.pen={color,wide};save();use('pen')}
+  $('undo').onclick=()=>{
+   if(ptr!==null)return
+   future.push(strokes());replaceInk(past.length?past.pop():strokes().slice(0,-1))
+  }
+  $('redo').onclick=()=>{if(ptr===null&&future.length){past.push(strokes());replaceInk(future.pop())}}
+  $('clearInk').onclick=()=>{if(ptr===null&&confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?'))apply([])}
   async function snapshot(send){
    if(failed)throw Error('Actualiza el enunciado antes de guardar la hoja.')
    if(send&&!source&&!strokes().length)return ''
@@ -293,7 +341,7 @@ function mountPaper(i){
   $('pngView').onclick=()=>preview()
   $('attachPng').onclick=()=>$('pngFile').click()
   $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
-  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){future=[];redraw()}},get drawing(){return ptr!==null}}
+  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
   currentPaper.refreshSource=refreshSource
   Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
   toolsState();redraw();rememberPage(i,j);paintStatus()

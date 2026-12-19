@@ -30,6 +30,8 @@ Tras la habilitación, **Continuar con ChatGPT** abre el consentimiento. **Cambi
 
 ### Enunciados y música
 
+En la pizarra, toca una línea con la flecha o arrastra un rectángulo. El lazo permite rodear un grupo a mano alzada. Arrastra dentro del marco para moverlo. La barra ofrece duplicar, eliminar y quitar la selección. La goma elimina el trazo completo que tocas y su flecha permite cambiar al borrado parcial. Un barrido se deshace con una sola pulsación. Con la mano activada, los dedos desplazan la hoja y el Pencil usa la herramienta elegida. Las marcas de selección solo aparecen en pantalla.
+
 Pulsa **EDa** para volver al inicio y continuar la última hoja. En [Practicar](https://eda-cuaderno.eda-independiente.workers.dev/?practica=1) hay 153 ejercicios extraídos de los finales disponibles entre 2017 y 2026 y de las hojas de estructuras lineales del curso 2019/20. Los apartados que comparten un grafo o un enunciado pueden aparecer juntos. Las versiones traducidas se cuentan una vez. Puedes buscar por nombre y filtrar por tema, duración, dificultad, año y estado. El tiempo y el nivel son orientativos.
 
 Pulsa **Me cuesta** en el ejercicio o al terminarlo para añadir hasta dos ejercicios similares al plan en días distintos, hasta el 21 de diciembre. Se evitan el enunciado actual y el simulacro sin entregar. **En refuerzo** permite revisar los días y retirar la marca sin borrar tus respuestas. **Otro similar** sirve para practicar al momento. **Música** reúne la cola y la pestaña Fogata. El audio directo abre un reproductor reducido.

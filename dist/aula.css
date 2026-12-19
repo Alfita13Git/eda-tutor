@@ -119,6 +119,40 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper .instruments .infoBtn{border:1px solid var(--line);background:var(--paper)}
 #paper .instruments button:not([aria-pressed=true]),#paper .instruments select{color:inherit}
 #paper .instruments select{background:var(--paper)}
+#paper .inkOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+#paper .inkFrame,#paper .eraseCursor{stroke:#5033db;stroke-width:1.6;vector-effect:non-scaling-stroke;fill:#654af410}
+#paper .inkFrame{stroke-dasharray:6 4}
+#paper .inkHalo{stroke:#7352ee55;stroke-width:7;fill:none;vector-effect:non-scaling-stroke}
+#paper .eraseCursor{fill:#fff9;stroke:#9a3852}
+#paper .hasSelection :is(.inkPalette,.strokeSize),#paper #selectionActions[hidden]{display:none}
+#paper #selectionActions{display:flex;align-items:center;color:var(--action);background:var(--paper);border-radius:11px;padding-left:9px}
+#paper #selectionCount{font-size:.82rem;font-weight:650;min-width:60px;text-align:center}
+#paper #deleteInk{color:#c42d49}
+:is(.dark,.fireside) #paper #deleteInk{color:#ff95a7}
+#paper .pageInk canvas:focus:not(:focus-visible){outline:none}
+#paper .instruments{container:inkbar / inline-size;gap:0}
+#paper .instruments .penInput{width:32px}
+#paper .instruments .infoBtn{margin-left:auto}
+@container inkbar (max-width:700px){
+ #paper .instruments button,#paper .instruments .strokeSize{min-width:40px}
+ #paper .instruments .swatch{min-width:36px}
+ #paper .instruments #selectionActions button{min-width:36px}
+ #paper .instruments #selectionCount{min-width:54px}
+ #paper .instruments .penInput{width:28px}
+ #paper .instruments .ico{width:20px;height:20px}
+ #paper .instruments .inkPalette{padding:0;margin:0}
+}
+@container inkbar (max-width:605px){
+ #paper .instruments .infoBtn{margin-left:0}
+ #paper .instruments :is(#undo,#redo,#zoom){order:2}
+ #paper .instruments .strokeSize{order:1}
+ #paper .instruments :is(.inkPalette,#selectionActions){order:1;flex-basis:auto}
+}
+@container inkbar (max-width:359px){
+ #paper .instruments button,#paper .instruments .strokeSize{min-width:36px}
+ #paper .instruments .penInput{width:27px}
+ #paper .instruments #selectionCount{min-width:50px}
+}
 #paperTip,#penHelp,#inkStatus{display:none}
 #paper #inkStatus.alert{display:block;color:#ce5932}
 #paper .sheetScroll{overscroll-behavior-x:contain}

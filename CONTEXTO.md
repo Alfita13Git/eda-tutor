@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Selección y borrador de trazos · 19 de diciembre de 2026
+
+Publicada la versión `e45f65a4-2d36-4051-98da-b33c7f4aec69`. La flecha selecciona por toque o rectángulo y el lazo permite delimitar la selección a mano alzada. Se puede mover, duplicar, eliminar y deseleccionar. El borrador predeterminado elimina trazos completos y la flecha de la goma permite el borrado parcial. Un gesto constituye una sola operación de deshacer. El marco se renderiza aparte del PNG. Se mantienen el formato de sincronización, la mano para desplazarse con el dedo y los trazos anteriores.
+
+Pasaron las pruebas de interfaz, nube, servidor y chat visual. En Chromium se comprobó la selección por arrastre, la duplicación, la eliminación y la altura estable de la barra en cinco anchos. Con Pencil simulado se verificaron las intersecciones entre muestras, la cancelación, el traslado de tinta previamente borrada en parte, la igualdad del PNG con y sin selección y la sincronización de mover, borrar y deshacer entre sesiones. En producción se cotejaron 25 archivos y se probó el guardado con una cuenta de prueba. Falta comprobar el Apple Pencil en iPad físico.
+
 ## Inicio, refuerzos y banco completo · 19 de diciembre de 2026
 
 Desplegada en Cloudflare la versión `8c3ceb68-94d2-4d88-aea1-0e1938f7c5b0`. EDa abre Inicio. La racha cuenta días distintos en Madrid, del 18 al 21, muestra el mejor tramo y ofrece un ejercicio corto. Música y Fogata tienen pestañas separadas y el audio directo se minimiza. El icono PNG de 180 px se sirve antes y después del acceso. En una instalación anterior de iPad puede hacer falta volver a añadir el acceso.
