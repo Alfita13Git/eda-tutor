@@ -54,6 +54,9 @@ async function device(hosted=false,session=null){
  for(let type of ['Width','Height'])Object.defineProperty(w.HTMLImageElement.prototype,'natural'+type,{get(){return pics[this.getAttribute('src')]?.[type.toLowerCase()]}})
  w.HTMLCanvasElement.prototype.setPointerCapture=()=>{}
  w.HTMLCanvasElement.prototype.getContext=function(){
+  if(this.parentElement?.classList.contains('pageInk')){
+   this.parentElement.getBoundingClientRect=()=>({left:16,top:25,width:this.width/2})
+  }
   if(!this.native||this.width!==this.native.width||this.height!==this.native.height){
    this.native=createCanvas(this.width,this.height);const ctx=this.native.getContext('2d'),draw=ctx.drawImage.bind(ctx)
    ctx.drawImage=(img,...args)=>draw(img.native||pics[img.getAttribute('src')],...args)
@@ -186,14 +189,14 @@ $('undo').click();$('undo').click()
 assert.deepEqual(ink(),baseline)
 $('pen').click()
 console.log('Selección por toque, rectángulo y lazo, mover, duplicar, borrar, cancelar, PNG limpio y goma parcial OK')
-const initialHeight=c.height,basePng=await run('currentPaper.snapshot(false)')
+const initialHeight=run('currentPaper.area.height'),basePng=await run('currentPaper.snapshot(false)')
 assert(d.querySelector('.blankPaper')&&!d.querySelector('.gridPaper'))
 $('inkScreen').click()
 assert(run('currentPaper.view.expanded()'))
 assert.equal($('inkScreen').getAttribute('aria-pressed'),'true')
 gesture('pen',[[180,initialHeight-165],[360,initialHeight-105]])
-assert.equal(c.height,initialHeight+1390)
-assert.equal(d.querySelector('.inkOverlay').getAttribute('viewBox'),'0 0 '+c.width+' '+c.height)
+assert.equal(run('currentPaper.area.height'),initialHeight+1390)
+assert.equal(d.querySelector('.inkOverlay').getAttribute('viewBox'),[-c.width,0,c.width*3,initialHeight+1390].join(' '))
 gesture('pen',[[180,initialHeight+200],[360,initialHeight+200]])
 const extended=await loadImage(Buffer.from((await run('currentPaper.snapshot(false)')).split(',')[1],'base64'))
 assert.equal(extended.height,initialHeight+300)

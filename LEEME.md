@@ -36,7 +36,7 @@ Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre e
 
 Pulsa las cuatro esquinas de la barra para dibujar a pantalla completa. La flecha vertical alterna entre el enunciado y la zona blanca. El mismo botón de las esquinas te devuelve al ejercicio. Si el navegador no permite ocultar sus barras, se aprovecha la ventana disponible. El reloj sigue visible si lo has iniciado.
 
-La hoja empieza con el doble de espacio en blanco que antes y se alarga hasta cuatro veces el espacio original al escribir cerca del borde inferior. El PNG conserva el enunciado y los trazos, y recorta el espacio adicional que queda sin usar.
+En ambas vistas puedes escribir a lo ancho de tres hojas. El enunciado está en el centro y hay un ancho completo en blanco a cada lado. La zona inferior empieza con cuatro bloques y se amplía al acercarte al final hasta doce bloques. La pantalla solo dibuja la zona que estás viendo. El PNG incluye el enunciado y los trazos de toda la superficie, recorta los márgenes vacíos y reduce la resolución de las hojas muy grandes. El límite de datos de tinta por ejercicio sigue vigente.
 
 En la pizarra, toca una línea con la flecha o arrastra un rectángulo. El lazo permite rodear un grupo a mano alzada. Arrastra dentro del marco para moverlo. La barra ofrece duplicar, eliminar y quitar la selección. La goma elimina el trazo completo que tocas y su flecha permite cambiar al borrado parcial. Un barrido se deshace con una sola pulsación. Con la mano activada, los dedos desplazan la hoja y el Pencil usa la herramienta elegida. Las marcas de selección solo aparecen en pantalla.
 

@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Superficie de escritura ampliada · 19 de diciembre de 2026
+
+Publicada la versión `a890c09f-659d-4b00-ba5e-0cf4cdfbf72d`. La vista normal y la ampliada permiten escribir en tres anchos de hoja, con el enunciado en el centro. La vista normal permite hasta el 72 % de la altura de la ventana para la hoja. La respuesta empieza con cuatro bloques de 1390 unidades y crece al bajar o escribir hasta doce. Se mantienen las coordenadas del original y se admiten valores negativos a la izquierda. Se dibuja solo la parte visible con margen. Al exportar se vuelven a dibujar todos los trazos y, en hojas grandes, se ajusta la resolución del PNG. Se conserva el límite de tinta sincronizable de 410 000 caracteres por hoja.
+
+Pasaron interfaz, nube, servidor, chat visual, dibujo y gestos. Se comprobó en Chromium y WebKit la tinta en los dos laterales y al fondo. En producción se cotejaron 30 recursos, se probó selección, borrado y deshacer en el lateral, se verificaron los píxeles exportados y se recuperaron los mismos trazos en Cloudflare y tras recargar. Falta la comprobación física con Apple Pencil.
+
 ## Gestos y enunciado fijo · 19 de diciembre de 2026
 
 Publicada en Cloudflare la versión `370204dc-baaa-45b3-b71d-ba03848dfb07`. La chincheta abre la pantalla de dibujo con la pregunta arriba y la respuesta debajo. La flecha hacia abajo también activa esa vista. La separación permite ajustar la altura y cada zona tiene su propio zoom del 70 % al 400 % y desplazamiento. Con la mano activa se mueve con un dedo. Con dibujo táctil se usan dos. Al mover con dos dedos bajo la punta del lápiz se separa el trazo para evitar una línea accidental. La vista no se incorpora al PNG ni cambia el formato de la tinta sincronizada.

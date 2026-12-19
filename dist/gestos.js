@@ -13,20 +13,23 @@ function sheetGestures(viewport, surface, {isPaper=false, writing=()=>false, can
  }
  function place(start,to,next){
   if(!surface.isConnected||!viewport.clientWidth)return
-  // Margen lateral desplazable incluso a anchura de página.
+  // La respuesta tiene un ancho de escritura adicional a cada lado.
   const room=Math.round(viewport.clientWidth*.42)
-  viewport.classList.add('movablePaper')
-  viewport.style.setProperty('--ink-room',room+'px')
+  if(!isPaper){
+   viewport.classList.add('movablePaper')
+   viewport.style.setProperty('--ink-room',room+'px')
+  }
   const factor=Math.min(4,Math.max(.7,next))
   if(scale!==factor){
    scale=factor
    surface.style.width=Number((scale*100).toFixed(3))+'%'
+   if(isPaper)surface.style.marginLeft=surface.style.width
   }
   const r=surface.getBoundingClientRect(),before=viewport.scrollTop
   viewport.scrollLeft+=r.left+r.width*start.x-to.x
   const dy=r.top+r.width*start.y-to.y
   viewport.scrollTop+=dy
-  onScale?.(scale,Math.abs(viewport.scrollLeft-room)>1)
+  onScale?.(scale,Math.abs(viewport.scrollLeft-(isPaper?r.width:room))>1)
   // En escritorio la hoja sin ampliar puede desplazarse dentro del diálogo.
   if(isPaper&&!viewport.closest('.drawingOnly'))modal.scrollTop+=dy-(viewport.scrollTop-before)
  }
@@ -83,7 +86,7 @@ function sheetGestures(viewport, surface, {isPaper=false, writing=()=>false, can
  // Conserva la esquina visible del folio al girar el iPad. Los cambios de modo
  // tienen su propia restauración en drawingView.
  if(window.ResizeObserver){
-  let width=viewport.clientWidth, expanded=!!viewport.closest('.drawingOnly')
+  let width=0, expanded=!!viewport.closest('.drawingOnly')
   new ResizeObserver(()=>{
    const next=viewport.clientWidth, full=!!viewport.closest('.drawingOnly')
    if(!next||!viewport.isConnected)return
@@ -102,12 +105,70 @@ function sheetGestures(viewport, surface, {isPaper=false, writing=()=>false, can
   const at={x:b.left+b.width/2,y:(Math.max(0,b.top)+y)/2,d:1}
   const start=origin(at)
   start.x=.5
-  const room=parseFloat(viewport.style.getPropertyValue('--ink-room'))||0
+  const room=isPaper?surface.getBoundingClientRect().width:parseFloat(viewport.style.getPropertyValue('--ink-room'))||0
   const next=scale===1&&Math.abs(viewport.scrollLeft-room)<2?1.55:1
   if(viewport.clientWidth)place(start,at,next)
   else{scale=next;surface.style.width=scale*100+'%';onScale?.(scale)}
  }
  return {fit,get moving(){return navigating&&fingers.size>1}}
+}
+
+// El área de escritura es lógica. Solo se reserva un mapa de píxeles para la
+// parte visible y una franja alrededor, independientemente de la longitud.
+function inkWindow({area,canvas,wrap,scroller}){
+ let region=null,centered=false
+ function prepare(){
+  const paper=wrap.getBoundingClientRect()
+  if(!paper.width)return false
+  if(!centered){scroller.scrollLeft=paper.width;centered=true}
+  if(!scroller.clientWidth)return false
+  const unit=area.width/paper.width
+  const x=scroller.scrollLeft*unit-area.width,y=scroller.scrollTop*unit
+  const w=scroller.clientWidth*unit,h=scroller.clientHeight*unit
+  if(region&&x>=region.x-2&&y>=region.y-2&&x+w<=region.x+region.w+2&&y+h<=region.y+region.h+2&&region.height===area.height)return false
+  const width=Math.min(area.right-area.left,Math.ceil((w+800)/512)*512)
+  const height=Math.min(area.height,Math.ceil((h+1200)/512)*512)
+  const left=Math.round(Math.max(area.left,Math.min(area.right-width,x-(width-w)/2)))
+  const top=Math.round(Math.max(0,Math.min(area.height-height,y-(height-h)/2)))
+  const density=Math.min(1,Math.sqrt(9000000/(width*height)),8000/height)
+  region={x:left,y:top,w:width,h:height,height:area.height}
+  const cw=Math.ceil(width*density),ch=Math.ceil(height*density)
+  if(canvas.width!==cw)canvas.width=cw
+  if(canvas.height!==ch)canvas.height=ch
+  Object.assign(canvas.style,{
+   left:left/area.width*100+'%',top:top/area.height*100+'%',
+   width:width/area.width*100+'%',height:height/area.height*100+'%'
+  })
+  return true
+ }
+ function clear(){
+  const c=canvas.getContext('2d')
+  c.resetTransform()
+  c.clearRect(0,0,canvas.width,canvas.height)
+  if(region){
+   c.scale(canvas.width/region.w,canvas.height/region.h)
+   c.translate(-region.x,-region.y)
+  }
+  return c
+ }
+ const extents=new WeakMap()
+ function bounds(s){
+  if(extents.has(s))return extents.get(s)
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  for(let n=0;n<s.p.length;n+=3){
+   left=Math.min(left,s.p[n]);right=Math.max(right,s.p[n])
+   top=Math.min(top,s.p[n+1]);bottom=Math.max(bottom,s.p[n+1])
+  }
+  const rect={left,top,right,bottom}
+  extents.set(s,rect)
+  return rect
+ }
+ function visible(s){
+  if(!region)return true
+  const {left,top,right,bottom}=bounds(s)
+  return left<=region.x+region.w+s.w&&right>=region.x-s.w&&top<=region.y+region.h+s.w&&bottom>=region.y-s.w
+ }
+ return {prepare,clear,bounds,visible}
 }
 
 // La referencia tiene su propio desplazamiento, sin copiar el lienzo ni modificar el PNG.

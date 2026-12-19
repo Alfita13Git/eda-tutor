@@ -310,6 +310,8 @@ function layoutExercise(i){
  tools.append(actions,infoButton('Tiempo de estudio','El reloj del ejercicio descuenta las pausas. Al finalizar verás el tiempo activo y sugerencias. El Pomodoro controla tus bloques de estudio y descanso por separado.'))
  header.after(tools)
  tools.after(work)
+ // Al recolocar el área de trabajo, el navegador reinicia el desplazamiento.
+ if(paper)paper.querySelector('.sheetScroll').scrollLeft=paper.querySelector('.pageInk').getBoundingClientRect().width
  if(paper&&(i!==14||done(14))){
   const similar=document.createElement('button')
   similar.className='subBtn';similar.textContent='Otro similar';similar.id='anotherExercise'

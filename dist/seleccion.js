@@ -113,16 +113,16 @@ const inkGeometry=(()=>{
 })()
 
 // El lazo y el marco viven en una capa SVG y no se incluyen en el PNG.
-function inkSelection({canvas,wrap,box,strokes,apply,paint}){
+function inkSelection({canvas,wrap,box,strokes,apply,paint,area}){
  const g=inkGeometry,bar=box.querySelector('.instruments'),actions=$('selectionActions')
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
- svg.setAttribute('viewBox','0 0 '+canvas.width+' '+canvas.height)
+ svg.setAttribute('viewBox',[area.left,0,area.right-area.left,area.height].join(' '))
  svg.setAttribute('preserveAspectRatio','none')
  svg.setAttribute('aria-hidden','true')
  svg.classList.add('inkOverlay')
  wrap.append(svg)
  let selection=[],frame,gesture=null,index=null,source=null,raf=0
- const scale=()=>canvas.width/(canvas.getBoundingClientRect().width||canvas.width)
+ const scale=()=>area.width/(wrap.getBoundingClientRect().width||canvas.getBoundingClientRect().width||area.width)
  const pathD=path=>'M'+path.map(p=>p[0]+' '+p[1]).join('L')
  const framePath=([l,t,r,b])=>'M'+l+' '+t+'H'+r+'V'+b+'H'+l+'Z'
  function entries(){
@@ -145,8 +145,8 @@ function inkSelection({canvas,wrap,box,strokes,apply,paint}){
  function clear(){show([])}
  function offset(x,y){
   const [l,t,r,b]=frame
-  return [Math.round(Math.max(Math.min(0,-l),Math.min(x,Math.max(0,canvas.width-r)))),
-          Math.round(Math.max(Math.min(0,-t),Math.min(y,Math.max(0,canvas.height-b))))]
+  return [Math.round(Math.max(Math.min(0,area.left-l),Math.min(x,Math.max(0,area.right-r)))),
+          Math.round(Math.max(Math.min(0,-t),Math.min(y,Math.max(0,area.height-b))))]
  }
  function without(selected){
   const ids=new Set(selected.map(e=>e.i))
@@ -169,7 +169,7 @@ function inkSelection({canvas,wrap,box,strokes,apply,paint}){
  $('duplicateInk').onclick=()=>{
   if(gesture||!frame)return
   const gap=Math.ceil(scale()*18)
-  move(offset(frame[2]+gap>canvas.width?-gap:gap,frame[3]+gap>canvas.height?-gap:gap),true)
+  move(offset(frame[2]+gap>area.right?-gap:gap,frame[3]+gap>area.height?-gap:gap),true)
  }
  function preview(){
   raf=0

@@ -155,7 +155,7 @@ body[data-tab="3"] .banner{padding-block:18px}
 }
 #paperTip,#penHelp,#inkStatus{display:none}
 #paper #inkStatus.alert{display:block;color:#ce5932}
-#paper .sheetScroll{overscroll-behavior-x:contain}
+#paper .sheetScroll{overscroll-behavior-x:contain;max-height:72dvh;overflow:auto}
 #paper .ref .infoBtn{width:32px;height:32px}
 #paper .ref:has(.infoBtn) strong{flex:1}
 #paper .instruments #inkScreen{margin-left:auto;background:var(--paper);color:var(--action);border:1px solid var(--line)}
@@ -169,9 +169,11 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper.drawingOnly .sheetScroll{flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;border:0;border-radius:0;background:white;padding-bottom:env(safe-area-inset-bottom)}
 #paper :is(.sheetScroll,#questionClip){touch-action:none;overflow-anchor:none;direction:ltr}
 #paper :is(.sheetScroll,#questionClip).movablePaper{background:#ebedf4}
-#paper .sheetScroll .pageInk{box-shadow:0 0 0 1px #dce0ea}
-#paper :is(.pageInk,#questionClip img){margin:0 0 0 var(--ink-room,0px);max-width:none}
-#paper .pageInk::after{content:"";position:absolute;left:100%;top:0;width:var(--ink-room,0px);height:1px;pointer-events:none}
+#paper #questionClip img{margin:0 0 0 var(--ink-room,0px);max-width:none}
+#paper .sheetScroll .pageInk{margin:0 0 0 100%;width:100%;max-width:none}
+#paper .pageInk::before{content:"";position:absolute;left:-100%;top:0;width:300%;height:100%;cursor:crosshair}
+#paper .pageInk .inkOverlay{left:-100%;width:300%}
+#paper .pageInk canvas{inset:auto;top:0;left:0;max-width:none}
 #paper #pinnedQuestion{display:none}
 #paper.drawingOnly #pinnedQuestion:not([hidden]){display:flex;flex-direction:column;flex:none;height:32%;min-height:75px;max-height:calc(100% - 190px);background:white;overflow:hidden}
 #paper #questionClip{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;white-space:nowrap;line-height:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}

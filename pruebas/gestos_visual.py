@@ -110,6 +110,82 @@ with sync_playwright() as pw:
     assert page.is_visible('#pinnedQuestion')
     assert not errors, errors
     print('Chromium · zoom, desplazamiento, enunciado, separador, lápiz, palma y giro OK')
+    page.close()
+
+    page = browser.new_page(viewport={'width': 820, 'height': 1180}, offline=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_default_timeout(4000)
+    page.route('**/*', mock)
+    page.goto('https://eda.invalid/')
+    page.evaluate("launchTask(0);startExercise(0)")
+    page.wait_for_function('readyInk')
+    page.evaluate("()=>{HTMLElement.prototype.requestFullscreen=()=>Promise.reject(Error('unsupported'))}")
+    cdp = page.context.new_cdp_session(page)
+
+    def settle():
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+    settle()
+    sheet=rect('.sheetScroll')
+    paper=rect()
+    assert abs(paper['x']-sheet['x'])<3
+    assert page.evaluate("document.querySelector('.sheetScroll').scrollWidth/document.querySelector('.sheetScroll').clientWidth")>2.99
+    y=round(sheet['y']+160)
+    def write(x,y):
+        pen('Pressed',x,y)
+        pen('Moved',x+30,y)
+        pen('Released',x+65,y)
+    swipe([(220,y)],[(540,y)])
+    write(165,y)
+    assert strokes()[0]['p'][0]<0
+    swipe([(645,y)],[(64,y)])
+    write(626,y+35)
+    assert strokes()[1]['p'][0]>1460
+    page.tap('#select')
+    pen('Pressed',650,y+35)
+    pen('Released',650,y+35)
+    assert page.is_visible('#selectionActions')
+    page.tap('#deleteInk')
+    assert len(strokes())==1
+    page.tap('#undo')
+    page.tap('#pen')
+    assert len(strokes())==2
+    page.tap('#inkScreen')
+    settle()
+    for _ in range(10):
+        page.evaluate("()=>{const s=document.querySelector('.sheetScroll');s.scrollTop=s.scrollHeight}")
+        settle()
+    assert page.evaluate('currentPaper.area.height')==913+12*1390
+    write(350,880)
+    assert strokes()[-1]['p'][1]>16000
+
+    assert page.evaluate("""()=>{const c=document.querySelector('.pageInk canvas');return c.width*c.height < 10000000}""")
+    page.evaluate("()=>{const s=document.querySelector('.sheetScroll');s.scrollLeft=0;s.scrollTop=0}")
+    settle()
+    assert page.evaluate("""()=>{
+        const c=document.querySelector('.pageInk canvas'),r=c.getBoundingClientRect(),p=document.querySelector('.pageInk').getBoundingClientRect()
+        const [x,y]=inkBank[currentPaper.key][0].p
+        return c.getContext('2d').getImageData((p.x+(x+20)*p.width/1460-r.x)*c.width/r.width-2,
+          (p.y+y*p.width/1460-r.y)*c.height/r.height-2,5,5).data.some(n=>n>0)
+    }""")
+    # El PNG debe incluir la tinta fuera de la vista, incluso cuando reduce la resolución.
+    assert page.evaluate("""async()=>{
+        const img=new Image()
+        img.src=await currentPaper.snapshot(false)
+        await img.decode()
+        const c=document.createElement('canvas'), ctx=c.getContext('2d')
+        c.width=img.width;c.height=img.height
+        ctx.drawImage(img,0,0)
+        const lines=inkBank[currentPaper.key]
+        const left=lines[0].p[0]-32,right=lines[1].p[6]+32,bottom=lines[2].p[7]+100
+        return img.height<=8000 && lines.every(({p})=>{
+            const x=(p[3]-left)*c.width/(right-left),y=p[4]*c.height/bottom
+            const px=ctx.getImageData(x-4,y-4,9,9).data
+            return px.some((v,i)=>i%4===0 && px[i+2]>v+25)
+        })
+    }""")
+    print('Superficie triple, selección lateral, zona inferior, redibujado y PNG completo OK')
+    assert not errors,errors
     browser.close()
 
 with sync_playwright() as pw:
@@ -128,7 +204,7 @@ with sync_playwright() as pw:
     assert page.locator('.instruments').bounding_box()['height'] < 70
     assert page.evaluate("""async()=>{
         const s=document.querySelector('.sheetScroll'), canvas=s.querySelector('canvas')
-        const before=canvas.getBoundingClientRect()
+        const before=canvas.parentElement.getBoundingClientRect()
         // Los eventos sintéticos no crean capturas de puntero nativas.
         s.setPointerCapture=()=>{}
         const emit=(type,id,x,y)=>canvas.dispatchEvent(new PointerEvent('pointer'+type,{
@@ -141,7 +217,7 @@ with sync_playwright() as pw:
         await new Promise(requestAnimationFrame)
         emit('up',2,550,800)
         emit('up',1,250,800)
-        const r=canvas.getBoundingClientRect()
+        const r=canvas.parentElement.getBoundingClientRect()
         return Math.abs(r.width/before.width-1.5)<.01 && Math.abs(1.5*(800-before.y)-(800-r.y))<3
     }""")
     page.tap('#zoom')
