@@ -2,6 +2,10 @@ let currentPaper=null
 // La forma de usar los dedos pertenece a esta pestaña, no al perfil sincronizado.
 let panWithFinger=true
 Object.assign(shapes,{
+ inkExpand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+ inkRestore:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+ inkBelow:'M12 3v13m-5-5 5 5 5-5M4 21h16',
+ inkAbove:'M12 21V8m-5 5 5-5 5 5M4 3h16',
  inkSelect:'M5 3l14 10-7 1-3.5 6zM12 14l5 7',
  inkLasso:'M9 18C4 17 2 14 2 10C2 5 7 3 12 3S22 6 22 10C22 14 18 17 13 18M12 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M11 20c4-5 6 4 11 0',
  inkCopy:'M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 1-2ZM15 5V4H3v11h2',
@@ -18,9 +22,99 @@ Object.assign(shapes,{
 function inkButton(id,icon,label){
  return '<button type="button" id="'+id+'" aria-label="'+label+'" title="'+label+'">'+ic(icon)+'</button>'
 }
+// La misma hoja ocupa la ventana incluso si el navegador no ofrece pantalla completa nativa.
+const paperFullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement
+function leaveNativePaper(box){
+ if(paperFullscreen()!==box)return
+ const exit=document.exitFullscreen||document.webkitExitFullscreen
+ try{exit?.call(document)?.catch?.(()=>{})}catch{}
+}
+function drawingView(box){
+ let native=false,oldScroll=0,oldSheet=-1
+ const expanded=()=>box.classList.contains('drawingOnly')
+ function caption(){
+  const button=box.querySelector('#inkScreen')
+  if(!button)return
+  button.setAttribute('aria-pressed',String(expanded()))
+  button.title=expanded()?'Salir de pantalla completa':'Dibujar a pantalla completa'
+  button.setAttribute('aria-label',button.title)
+  button.innerHTML=ic(expanded()?'inkRestore':'inkExpand')
+ }
+ function set(open){
+  if(open===expanded())return
+  // El navegador mantiene el elemento fuera del diálogo hasta fullscreenchange.
+  // Espera al cambio para calcular la posición con el ancho real del ejercicio.
+  if(!open&&paperFullscreen()===box){
+   native=true
+   leaveNativePaper(box)
+   return
+  }
+  const scroller=box.querySelector('.sheetScroll')
+  const rect=scroller.querySelector('canvas').getBoundingClientRect()
+  const top=box.querySelector('.instruments').getBoundingClientRect().bottom
+  const y=Math.max(0,top-rect.top)/rect.width
+  const x=scroller.scrollLeft/rect.width
+  if(open){oldScroll=modal.scrollTop;oldSheet=currentPaper.sheet}
+  box.classList.toggle('drawingOnly',open)
+  caption()
+  if(!open){
+   native=false
+   modal.scrollTop=currentPaper?.sheet===oldSheet?oldScroll:0
+  }
+  const width=scroller.querySelector('canvas').getBoundingClientRect().width
+  scroller.scrollLeft=x*width
+  scroller.scrollTop=y*width
+  if(!open&&scroller.scrollHeight<=scroller.clientHeight+1){
+   const bar=box.querySelector('.instruments')
+   const header=modal.querySelector('.studyHeader')
+   const offset=(header?.getBoundingClientRect().bottom||0)+bar.offsetHeight
+   const target=scroller.getBoundingClientRect().top+y*width
+   if(y>0||target<offset)modal.scrollTop+=target-offset
+  }
+  box.querySelector('#inkScreen').focus({preventScroll:true})
+  window.paintClocks?.()
+ }
+ function toggle(){
+  if(currentPaper?.drawing)return
+  if(expanded()){set(false);return}
+  set(true)
+  const request=box.requestFullscreen||box.webkitRequestFullscreen
+  if(!request||paperFullscreen())return
+  try{
+   Promise.resolve(request.call(box)).then(()=>{
+    if(!expanded())leaveNativePaper(box)
+    else native=paperFullscreen()===box
+   }).catch(()=>{})
+  }catch{}
+ }
+ function changed(){
+  if(paperFullscreen()===box)native=true
+  else if(native&&box.isConnected)set(false)
+ }
+ box.addEventListener('fullscreenchange',changed)
+ box.addEventListener('webkitfullscreenchange',changed)
+ box.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&expanded()&&!e.defaultPrevented&&box.querySelector('#selectionActions')?.hidden){
+   e.preventDefault();set(false)
+  }
+ })
+ return {caption,toggle,close:()=>set(false),expanded}
+}
+modal.addEventListener('cancel',e=>{
+ if(currentPaper?.view?.expanded()){
+  e.preventDefault()
+  currentPaper.view.close()
+ }
+})
+modal.addEventListener('close',()=>{
+ const box=modal.querySelector('#paper.drawingOnly')
+ if(box){box.classList.remove('drawingOnly');leaveNativePaper(box)}
+})
 function mountPaper(i){
  const list=sheets[i],box=document.createElement('section')
  box.id='paper'
+ const view=drawingView(box)
+ const block=1390
  modal.querySelector('.actions').after(box)
  const tools=[['#2548bc','Azul'],['#182339','Negro'],['#c02949','Rojo'],['#057e69','Verde']]
  let color=state.pen?.color||tools[0][0],wide=state.pen?.wide||4,mode='pen',eraser='stroke',zoom=false
@@ -42,8 +136,11 @@ function mountPaper(i){
   inkButton('duplicateInk','inkCopy','Duplicar selección')+inkButton('deleteInk','inkBin','Eliminar selección')+inkButton('deselectInk','close','Quitar selección')+'</div>'+
   '<label class="strokeSize" title="Grosor del lápiz"><span aria-hidden="true"></span><select aria-label="Grosor del lápiz" id="widthPen"><option value="3">Fino</option><option value="4">Medio</option><option value="7">Grueso</option></select></label>'+
   '<div class="inkPalette" role="group" aria-label="Color del lápiz">'+tools.map(([col,n])=>'<button class="swatch" aria-label="'+n+'" title="'+n+'" style="--ink:'+col+'" data-ink="'+col+'"><b></b></button>').join('')+'</div>'+
-  inkButton('undo','inkUndo','Deshacer')+inkButton('redo','inkRedo','Rehacer')+inkButton('zoom','magnify','Ampliar')+'</div>'+
-  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="gridPaper" style="aspect-ratio:'+o.w+'/1390"></div><canvas tabindex="0" aria-label="Escribe con el Pencil o el ratón sobre el enunciado y la cuadrícula" width="'+o.w+'" height="'+(o.h+1390)+'"></canvas></div></div>'+
+  inkButton('undo','inkUndo','Deshacer')+inkButton('redo','inkRedo','Rehacer')+inkButton('zoom','magnify','Ampliar')+
+  '<span id="drawingTime" hidden></span>'+
+  (list.length>1?'<select id="drawingPage" aria-label="Cambiar hoja">'+list.map((p,n)=>'<option value="'+n+'" '+(n===j?'selected':'')+'>'+(n+1)+' / '+list.length+'</option>').join('')+'</select>':'')+
+  inkButton('jumpInk','inkBelow','Ir al espacio en blanco')+inkButton('inkScreen','inkExpand','Dibujar a pantalla completa')+'</div>'+
+  '<div class="paperTip" id="paperTip"></div><div class="sheetScroll"><div class="pageInk"><img alt="Enunciado original de '+h(ref)+'" width="'+o.w+'" height="'+o.h+'" src="'+(personal?'hoja.svg':'material/'+o.img)+'"><div class="blankPaper" style="aspect-ratio:'+o.w+'/'+(block*2)+'"></div><canvas tabindex="0" aria-label="Escribe con el Pencil o el ratón sobre el enunciado y el espacio en blanco" width="'+o.w+'" height="'+(o.h+block*2)+'"></canvas></div></div>'+
   '<div class="ref"><small id="penHelp"></small><button class="link" id="downloadInk">Guardar PNG</button></div><div class="pngActions"><button id="pngView" class="secondary">Ver PNG</button><button class="secondary" id="attachPng">Abrir otro PNG</button><input id="pngFile" hidden type="file" accept=".png,image/png"><small id="pngNote" role="status"></small></div><div class="ref"><small id="inkStatus"></small><button class="link" id="clearInk">Limpiar trazos</button></div>'
   if(personal){
    const image=box.querySelector('.pageInk img')
@@ -133,15 +230,37 @@ function mountPaper(i){
    const link=box.querySelector('.ref a')
    link.href='material/'+o.img;link.textContent='Ver recorte original ↗'
   }
-  const canvas=box.querySelector('canvas'),ctx=canvas.getContext('2d'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
+  const canvas=box.querySelector('canvas'),img=box.querySelector('img'),wrap=box.querySelector('.pageInk')
+  let ctx=canvas.getContext('2d')
   const strokes=()=>inkBank[key]||[]
   let past=[],future=[],ptr=null,line
   const help=document.createElement('button')
   help.className='infoBtn'
   help.textContent='i'
   help.setAttribute('aria-label','Ayuda de escritura y guardado')
-  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Usa la flecha para tocar un trazo o arrastrar un rectángulo. Con el lazo, rodea lo que quieras seleccionar. Arrastra dentro del marco para moverlo, o pulsa duplicar, eliminar o cerrar.</p><p>La goma elimina trazos completos. Su flecha permite elegir el borrado parcial. Deshacer recupera el último cambio.</p><p>Para ampliar, pulsa la lupa o activa la mano y separa dos dedos.</p><p>'+h($('inkStatus').textContent)+'</p>')
-  box.querySelector('.instruments').append(help)
+  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Usa la flecha para tocar un trazo o arrastrar un rectángulo. Con el lazo, rodea lo que quieras seleccionar. Arrastra dentro del marco para moverlo, o pulsa duplicar, eliminar o cerrar.</p><p>La goma elimina trazos completos. Su flecha permite elegir el borrado parcial. Deshacer recupera el último cambio.</p><p>El botón de las cuatro esquinas abre la hoja a pantalla completa. Usa la flecha vertical para alternar entre el enunciado y la zona en blanco. La hoja se alarga al escribir cerca del borde inferior.</p><p>Para ampliar, pulsa la lupa o activa la mano y separa dos dedos.</p><p>'+h($('inkStatus').textContent)+'</p>')
+  box.querySelector('.ref').prepend(help)
+  const scroller=box.querySelector('.sheetScroll')
+  const blank=box.querySelector('.blankPaper')
+  $('inkScreen').onclick=view.toggle
+  view.caption()
+  if($('drawingPage'))$('drawingPage').onchange=e=>{if(ptr===null)page(+e.target.value)}
+  const jump=$('jumpInk')
+  const inBlank=()=>scroller.scrollTop>=blank.offsetTop-8
+  function updateJumpInk(){
+   const up=inBlank()
+   if(jump.dataset.up===String(up))return
+   jump.dataset.up=String(up)
+   jump.innerHTML=ic(up?'inkAbove':'inkBelow')
+   jump.title=up?'Volver al enunciado':'Ir al espacio en blanco'
+   jump.setAttribute('aria-label',jump.title)
+  }
+  scroller.addEventListener('scroll',updateJumpInk,{passive:true})
+  jump.onclick=()=>{
+   if(ptr!==null)return
+   scroller.scrollTop=inBlank()?0:blank.offsetTop
+   updateJumpInk()
+  }
   function toolsState(){
    for(const b of box.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',mode==='pen'&&b.dataset.ink===color)
    $('widthPen').value=wide
@@ -192,7 +311,21 @@ function mountPaper(i){
    ctx.clearRect(0,0,canvas.width,canvas.height)
    for(const stroke of items)paintStroke(stroke)
   }
+  function inkBottom(){
+   let y=0
+   for(const s of strokes())if(s.c)for(let n=1;n<s.p.length;n+=3)y=Math.max(y,s.p[n])
+   return y
+  }
   function redraw(){
+   // Crece por bloques conservando las coordenadas del lápiz y de las hojas antiguas.
+   const blocks=Math.min(4,Math.max(2,Math.ceil((inkBottom()+200-o.h)/block)))
+   const height=o.h+blocks*block
+   if(height>canvas.height){
+    canvas.height=height
+    ctx=canvas.getContext('2d')
+    blank.style.aspectRatio=o.w+'/'+(height-o.h)
+    wrap.querySelector('.inkOverlay').setAttribute('viewBox','0 0 '+canvas.width+' '+height)
+   }
    paint(strokes());buttons()
   }
   const editor=inkSelection({canvas,wrap,box,strokes,apply,paint})
@@ -272,21 +405,16 @@ function mountPaper(i){
    if(send&&!source&&!strokes().length)return ''
    try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
    const t=document.createElement('canvas')
+   const usedHeight=Math.min(canvas.height,Math.max(o.h+block,Math.ceil(inkBottom()+100)))
    for(const size of (send?[1,.83,.68,.5]:[1])){
-    t.width=Math.floor(canvas.width*size);t.height=Math.floor(canvas.height*size)
+    t.width=Math.floor(canvas.width*size);t.height=Math.floor(usedHeight*size)
     const c=t.getContext('2d');c.scale(size,size);c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height)
     if(source){
      const scale=Math.min(o.w/img.naturalWidth,o.h/img.naturalHeight)
      const w=img.naturalWidth*scale,height=img.naturalHeight*scale
      c.drawImage(img,(o.w-w)/2,(o.h-height)/2,w,height)
     }else c.drawImage(img,0,0,o.w,o.h)
-    if(!send){
-     c.strokeStyle='#e2e7f2';c.lineWidth=1;c.beginPath()
-     for(let x=0;x<o.w;x+=o.w/40){c.moveTo(x,o.h);c.lineTo(x,canvas.height)}
-     for(let y=o.h;y<canvas.height;y+=1390/38){c.moveTo(0,y);c.lineTo(o.w,y)}
-     c.stroke()
-    }
-    c.drawImage(canvas,0,0)
+    c.drawImage(canvas,0,0,canvas.width,usedHeight,0,0,canvas.width,usedHeight)
     const png=t.toDataURL();t.width=t.height=1
     if(png.startsWith('data:image/png')&&(!send||png.length<1200000))return png
    }
@@ -341,10 +469,10 @@ function mountPaper(i){
   $('pngView').onclick=()=>preview()
   $('attachPng').onclick=()=>$('pngFile').click()
   $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
-  currentPaper={key,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
+  currentPaper={key,view,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
   currentPaper.refreshSource=refreshSource
   Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
-  toolsState();redraw();rememberPage(i,j);paintStatus()
+  toolsState();redraw();rememberPage(i,j);paintStatus();window.paintClocks?.()
  }
  page(state.place?.task===i&&list[state.place.sheet]?state.place.sheet:0)
 }

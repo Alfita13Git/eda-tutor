@@ -1,5 +1,13 @@
 # Contexto de desarrollo EDa
 
+## Hoja blanca y pantalla completa · 19 de diciembre de 2026
+
+Publicada la versión `fe5c3f0e-d8a8-449d-b871-017366ada6d9`. El botón de cuatro esquinas amplía la pizarra y conserva las herramientas, los relojes activos y el selector de folio. Si el navegador no concede pantalla completa se ocupa la ventana disponible. La flecha vertical alterna entre enunciado y espacio blanco. Al salir se espera el cambio de vista nativa para recuperar la posición de escritura.
+
+Se quitó la cuadrícula de la hoja, la imagen provisional y el PNG. Se mantienen las coordenadas originales. La zona de respuesta empieza con dos bloques de 1390 y crece al terminar un trazo cerca del borde, hasta cuatro bloques para limitar el tamaño del lienzo. El PNG recorta el espacio adicional sin usar. Sigue vigente el límite de datos por hoja.
+
+Pasaron interfaz, nube, servidor, chat visual y `python -X utf8 pruebas/dibujo_visual.py`. Chromium verificó el modo nativo y el alternativo, la vuelta al ejercicio, el reloj y el cambio de folio en cuatro tamaños. Se probó la ampliación con Pencil simulado y se verificaron los píxeles y el recorte del PNG. Se cotejaron 26 recursos de producción y se leyó desde Cloudflare el trazo de la zona añadida con cuenta de prueba. Pendiente comprobar Safari y Pencil en iPad físico.
+
 ## Selección y borrador de trazos · 19 de diciembre de 2026
 
 Publicada la versión `e45f65a4-2d36-4051-98da-b33c7f4aec69`. La flecha selecciona por toque o rectángulo y el lazo permite delimitar la selección a mano alzada. Se puede mover, duplicar, eliminar y deseleccionar. El borrador predeterminado elimina trazos completos y la flecha de la goma permite el borrado parcial. Un gesto constituye una sola operación de deshacer. El marco se renderiza aparte del PNG. Se mantienen el formato de sincronización, la mano para desplazarse con el dedo y los trazos anteriores.

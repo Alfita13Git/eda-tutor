@@ -113,6 +113,13 @@ function paintClocks(){
  const remaining=session?session.target-Math.floor(elapsedExercise(session)/1000):0
  const countdown=(remaining<0?'+':'')+timeText(Math.abs(remaining))
  const label=same?(session.since?'Pausar':'Reanudar'):'Empezar'
+ const drawingTime=$('drawingTime')
+ if(drawingTime&&currentPaper?.view?.expanded()){
+  const clocks=[timer.end?timeText(timer.left):'',same?countdown:''].filter(Boolean).join(' · ')
+  if(drawingTime.hidden===!!clocks)drawingTime.hidden=!clocks
+  drawingTime.title=timer.end&&same?'Pomodoro y ejercicio':same?'Ejercicio':'Pomodoro'
+  setClockText('drawingTime',clocks)
+ }
  if(modal.open&&tasks[active]&&$('mini')){
   setClockText('mini',same?countdown:timeText(tasks[active][2]*60))
   $('mini').classList.toggle('over',same&&remaining<0)

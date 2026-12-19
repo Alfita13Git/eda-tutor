@@ -30,6 +30,10 @@ Tras la habilitación, **Continuar con ChatGPT** abre el consentimiento. **Cambi
 
 ### Enunciados y música
 
+Pulsa las cuatro esquinas de la barra para dibujar a pantalla completa. La flecha vertical alterna entre el enunciado y la zona blanca. El mismo botón de las esquinas te devuelve al ejercicio. Si el navegador no permite ocultar sus barras, se aprovecha la ventana disponible. El reloj sigue visible si lo has iniciado.
+
+La hoja empieza con el doble de espacio en blanco que antes y se alarga hasta cuatro veces el espacio original al escribir cerca del borde inferior. El PNG conserva el enunciado y los trazos, y recorta el espacio adicional que queda sin usar.
+
 En la pizarra, toca una línea con la flecha o arrastra un rectángulo. El lazo permite rodear un grupo a mano alzada. Arrastra dentro del marco para moverlo. La barra ofrece duplicar, eliminar y quitar la selección. La goma elimina el trazo completo que tocas y su flecha permite cambiar al borrado parcial. Un barrido se deshace con una sola pulsación. Con la mano activada, los dedos desplazan la hoja y el Pencil usa la herramienta elegida. Las marcas de selección solo aparecen en pantalla.
 
 Pulsa **EDa** para volver al inicio y continuar la última hoja. En [Practicar](https://eda-cuaderno.eda-independiente.workers.dev/?practica=1) hay 153 ejercicios extraídos de los finales disponibles entre 2017 y 2026 y de las hojas de estructuras lineales del curso 2019/20. Los apartados que comparten un grafo o un enunciado pueden aparecer juntos. Las versiones traducidas se cuentan una vez. Puedes buscar por nombre y filtrar por tema, duración, dificultad, año y estado. El tiempo y el nivel son orientativos.
