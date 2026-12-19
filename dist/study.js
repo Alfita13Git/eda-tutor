@@ -54,7 +54,15 @@ function feedback(i){
  const last=state.history[i]?.at(-1)
  $('tutorTail').innerHTML=last?'<div class="footline">'+(last.advance?'<button class="primary" id="keepGoing">Completar y seguir</button>':last.retry?'<button class="secondary" id="retry">Rehacer mi paso</button>':'')+'<button class="link" id="clearChat">Borrar conversación</button></div>':''
  if($('clearChat'))$('clearChat').onclick=()=>{panel('¿Borrar la conversación?','<p>Tu intento y tu duda se conservarán. Solo se eliminarán las respuestas del tutor en este ejercicio.</p><div class="actions"><button class="secondary" data-dismiss>Cancelar</button><button class="primary" id="confirmClear">Borrar respuestas</button></div>');$('confirmClear').onclick=()=>{delete state.history[i];delete state.feedback[i];save();toolsBox.close();feedback(i)}}
- if($('retry'))$('retry').onclick=()=>{window.selectSide?.('attempt');const el=i===0?modal.querySelector('input[data-trace]'):$('attempt');el.focus();el.scrollIntoView({block:'center'})}
+ if($('retry'))$('retry').onclick=()=>{
+  selectSide('tutor')
+  const tutor=modal.querySelector('.mentor')
+  tutor.closeOptions()
+  if(i===0)tutor.trace(true)
+  else tutor.editAnswer(true)
+  const el=i===0?modal.querySelector('input[data-trace]'):$('attempt')
+  el.focus({preventScroll:true})
+ }
  if($('keepGoing'))$('keepGoing').onclick=()=>{
  state.done[i]=true;recordDay(i);state.fixed[i]=true;save();render()
  let n=tasks[i][0]<0?similarIds(i).find(j=>!done(j)):ids(tasks[i][0]).find(j=>!done(j))
@@ -92,7 +100,7 @@ function makeExercise(i,f){
  modal.querySelector('.modalEnd').insertAdjacentHTML('beforebegin','<p class="muted">Modo examen. Al entregar, marca la tarea hecha y pasa a la corrección del simulacro.</p>');return
  }
  let trail=modal.querySelector('.modalEnd')
- trail.insertAdjacentHTML('beforebegin','<section class="mentor"><div class="boxTitle"><h3>'+ic('talk')+' Tutor de EDa</h3><span class="muted" id="online">'+(connected?'Codex · PC':'Comprobando…')+'</span></div><textarea rows="2" id="doubt" placeholder="¿Dónde te has atascado? Guarda una duda o pídeme una pista." aria-label="Mi duda"></textarea><div class="footline"><button class="link" id="dictate" title="Dictar mi duda">'+ic('mic')+'Dictar</button><button class="link" id="fixed"></button></div><small id="speechInfo"></small><div class="mentorActions"><button class="primary" data-ask="0">Corregir intento</button><button class="secondary" data-ask="1">Una pista</button><button class="secondary" data-ask="2">Explícame</button></div><div id="feedback"></div><div id="response" role="status"></div><div id="tutorTail"></div><div class="footline"><button class="link" id="copyQuery">Copiar consulta</button><button class="link" data-pc>Conexión y privacidad</button></div></section>')
+ trail.insertAdjacentHTML('beforebegin','<section class="mentor"><div class="boxTitle"><h3>'+ic('talk')+' Tutor de EDa</h3><span class="muted" id="online">'+(connected?'Codex · PC':'Comprobando…')+'</span></div><textarea rows="2" id="doubt" placeholder="¿Dónde te has atascado? Guarda una duda o pídeme una pista." aria-label="Mi duda"></textarea><div class="footline"><button class="link" id="dictate" title="Dictar mi duda">'+ic('mic')+'Dictar</button><button class="link" id="fixed"></button></div><small id="speechInfo"></small><div class="mentorActions"><button class="primary" data-ask="0">Corregir</button><button class="secondary" data-ask="1">Una pista</button><button class="secondary" data-ask="2">Explícame</button></div><div id="feedback"></div><div id="response" role="status"></div><div id="tutorTail"></div><div class="footline"><button class="link" id="copyQuery">Copiar consulta</button><button class="link" data-pc>Conexión y privacidad</button></div></section>')
  $('doubt').value=state.questions[i]||''
  function fixedLabel(){$('fixed').hidden=!state.questions[i]?.trim();$('fixed').textContent=!state.questions[i]?.trim()?'':state.fixed[i]?'Reabrir duda':'Marcar resuelta'}
  $('doubt').oninput=e=>{state.questions[i]=e.target.value;state.fixed[i]=false;fixedLabel();save();refreshStudy()}
@@ -101,10 +109,7 @@ function makeExercise(i,f){
  $('copyQuery').onclick=async e=>{const b=e.currentTarget,txt=query(i,'Corrige el primer fallo o responde a mi duda sin adelantar la solución.');try{await navigator.clipboard.writeText(txt);b.textContent='Consulta copiada'}catch{panel('Copia la consulta','<textarea id="selectQ"></textarea>');$('selectQ').value=txt;$('selectQ').select()}}
  addConversation(i);addBridge(i);feedback(i)
  paintStatus();window.updateFixed=fixedLabel
- if(i!==14){
- const send=document.createElement('button');send.className='link insertVoice';send.innerHTML=ic('mic')+'Dictar mi intento'
- send.onclick=()=>dictation($('attempt'),send);$('attempt').before(send)
- }
+
 }
 function pcPanel(){privateHelp()}
 function showQs(){
@@ -121,7 +126,14 @@ document.addEventListener('click',e=>{
  if('pc'in x)pcPanel()
  if('qs'in x)showQs()
  if('q'in x){toolsBox.close();tab=tasks[+x.q][0]<0?4:0;if(!tab)day=tasks[+x.q][0];filter=0;render();launchTask(+x.q)}
- if('ask'in x)ask(active,['Corrige mi intento. Si hay un error, identifica el primero, explícame por qué y pídeme corregirlo. Si acierto, propón el siguiente paso.','Dame una sola pista. Adapta la pregunta al bloqueo, sin mostrar la solución.','Explícame el ejercicio o mi duda con un ejemplo distinto y una única pregunta de comprobación.'][+x.ask])
+ if('ask'in x){
+  const tutor=modal.querySelector('.mentor')
+  const input=$('chatInput')
+  const draft=input&&!input.hidden?input.value.trim():''
+  if(x.ask==='0')tutor?.saveAnswer()
+  const mode=['Corrige mi intento. Si hay un error, identifica el primero, explícame por qué y pídeme corregirlo. Si acierto, propón el siguiente paso.','Dame una sola pista. Adapta la pregunta al bloqueo, sin mostrar la solución.','Explícame el ejercicio o mi duda con un ejemplo distinto y una única pregunta de comprobación.'][+x.ask]
+  ask(active,mode+(draft&&x.ask!=='0'?'\nBorrador actual del estudiante: '+draft:''))
+ }
  if('listen'in x)voice(state.history[active][+x.listen].a,b)
 })
 document.querySelector('footer').insertAdjacentHTML('beforeend','<button data-pc class="link">Dónde se guarda</button>')

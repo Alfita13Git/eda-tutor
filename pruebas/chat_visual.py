@@ -48,7 +48,7 @@ def run_browser(engine, sizes):
         page.set_viewport_size(dict(width=width, height=height))
         page.evaluate("""()=>{
             document.documentElement.classList.toggle('dark',innerWidth<900)
-            selectSide('attempt')
+            selectSide('solution')
             modal.scrollTop=0
             selectSide('tutor')
         }""")

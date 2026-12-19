@@ -103,35 +103,106 @@ document.addEventListener('click',event=>{
  if(event.target.closest('[data-settings]'))openSettings()
 })
 function selectSide(name){
- if(!$('studySide'))return
- const previous=$('studySide').dataset.side
- if(previous!==name&&reading&&$('studySide').contains(reading))stopVoice()
- $('studySide').dataset.side=name
- $('studySide').parentElement.desk?.open()
- for(const button of modal.querySelectorAll('[data-side-tab]')){
+ const side=$('studySide')
+ if(!side)return
+ const previous=side.dataset.side
+ if(previous!==name&&reading&&side.contains(reading))stopVoice()
+ side.dataset.side=name
+ side.parentElement.desk?.open()
+ for(const button of side.querySelectorAll('[data-side-tab]')){
   button.setAttribute('aria-pressed',String(button.dataset.sideTab===name))
  }
- for(const area of modal.querySelectorAll('[data-pane]'))area.hidden=area.dataset.pane!==name
- const actions=$('studySide').querySelector('.mentorActions')
- if(!actions)return
+ for(const area of side.querySelectorAll('[data-pane]'))area.hidden=area.dataset.pane!==name
+ const mentor=side.querySelector('.mentor')
+ if(!mentor)return
+ if(previous!==name)side.scrollTop=0
  const result=$('response')
  if(name==='tutor'){
-  const composer=$('studySide').querySelector('.conversation')
-  const mentor=modal.querySelector('.mentor')
-  $('tutorOptions').append($('studySide').querySelector('.modalEnd'))
   if(previous!=='tutor'||working===active)mentor.closeOptions()
-  composer.before(actions,result)
-  if(previous!=='tutor'){
-   $('studySide').scrollTop=0
-   sizeTutor(true)
-   const log=$('tutorLog')
-   if(!log.dataset.ready||log.dataset.unread)showNewestTurn()
-   else updateJump()
-  }
- }else{
-  $('studySide').append(actions,result,$('studySide').querySelector('.modalEnd'))
-  if(previous!==name)$('studySide').scrollTop=0
+  if(result.parentElement!==mentor)mentor.querySelector('.conversation').before(result)
+  sizeTutor(true)
+  const log=$('tutorLog')
+  if(!log.dataset.ready||log.dataset.unread)showNewestTurn()
+  else updateJump()
+ }else side.append(result)
+}
+function setupAnswer(i,tutor,area){
+ const composer=tutor.querySelector('.conversation'),input=$('chatInput'),answer=$('attempt')
+ const trace=area.querySelector('table')
+ const edit=document.createElement('button')
+ edit.id='editAnswer';edit.className='link';edit.textContent='Mi respuesta'
+ edit.setAttribute('aria-controls','attempt')
+ $('moreTutor').before(edit)
+ input.before(answer)
+ answer.hidden=true
+ answer.placeholder='Escribe aquí tu respuesta…'
+ answer.setAttribute('aria-label','Editar mi respuesta')
+ const send=$('talkSend')
+ const back=document.createElement('button')
+ back.className='secondary'
+ back.id='finishAnswer'
+ back.textContent='Listo'
+ back.onclick=()=>editing(false)
+ send.after(back)
+ function refresh(){
+  edit.hidden=answer.hidden&&!answer.value.trim()
+  edit.setAttribute('aria-pressed',String(!answer.hidden))
+  edit.textContent=answer.hidden?'Mi respuesta':'Volver al chat'
+  send.hidden=!answer.hidden
+  back.hidden=answer.hidden
+  composer.classList.toggle('editingAnswer',!answer.hidden)
  }
+ function editing(open){
+  answer.hidden=!open
+  input.hidden=open
+  refresh()
+ }
+ edit.onclick=()=>{
+  const opening=answer.hidden
+  editing(opening)
+  if(opening)answer.focus({preventScroll:true})
+  else input.focus({preventScroll:true})
+ }
+ tutor.refreshAnswer=refresh
+ tutor.editAnswer=editing
+ tutor.saveAnswer=()=>{
+  if(working>=0||state.pending[i])return
+  if(answer.hidden&&input.value.trim()){
+   answer.value=input.value
+   state.answers[i]=input.value
+   delete state.draft[i]
+   input.value=''
+   save()
+  }
+  editing(false)
+ }
+ if(trace){
+  const button=document.createElement('button')
+  button.id='toggleTrace';button.className='link';button.textContent='Traza'
+  button.setAttribute('aria-controls','traceTable')
+  button.setAttribute('aria-expanded','false')
+  edit.before(button)
+  area.id='traceTable'
+  area.hidden=true
+  area.removeAttribute('data-pane')
+  area.querySelector('h3')?.remove()
+  trace.setAttribute('aria-label','Traza de la cola y la pila')
+  $('tutorLog').before(area)
+  tutor.trace=open=>{
+   area.hidden=!open
+   $('tutorLog').hidden=open
+   button.setAttribute('aria-expanded',String(open))
+   button.textContent=open?'Cerrar traza':'Traza'
+   if(!open)updateJump()
+   else $('jumpLatest').hidden=true
+  }
+  button.onclick=()=>{
+   const open=area.hidden
+   tutor.closeOptions()
+   tutor.trace(open)
+  }
+ }else area.remove()
+ refresh()
 }
 // WebKit no siempre da el foco a los botones pulsados. Conserva la posición
 // del editor al cerrar el teclado si el último gesto fue dentro del chat.
@@ -212,13 +283,15 @@ function setupTutor(tutor){
  const doubt=$('doubt'),controls=doubt.nextElementSibling
  menu.append(doubt,controls,$('speechInfo'),tutor.querySelector('.chatLink'),$('copyQuery').parentElement,head)
  composer.querySelector('h3')?.remove()
- $('chatInput').placeholder='Pregunta al tutor…'
+ $('chatInput').placeholder='Escribe tu intento o pregunta…'
+ $('chatInput').setAttribute('aria-label','Intento o pregunta al tutor')
  $('chatInput').addEventListener('focus',()=>requestAnimationFrame(sizeTutor))
  $('chatInput').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('talkSend').click()}
  })
  tutor.prepend(bar,log,menu)
  function options(open){
+  tutor.trace?.(false)
   menu.hidden=!open;log.hidden=open
   $('moreTutor').textContent=open?'Volver al chat':'Opciones'
   $('moreTutor').setAttribute('aria-expanded',String(open))
@@ -295,7 +368,7 @@ function layoutExercise(i){
  responseArea.dataset.pane='attempt'
  const tutor=modal.querySelector('.mentor')
  if(tutor){
-  for(const [name,title] of [['attempt','Intento'],['tutor','Tutor'],['solution','Solución']]){
+  for(const [name,title] of [['tutor','Tutor'],['solution','Solución']]){
    const button=document.createElement('button')
    button.dataset.sideTab=name;button.textContent=title
    button.onclick=()=>selectSide(name)
@@ -309,7 +382,7 @@ function layoutExercise(i){
  if(desc)main.append(desc)
  if(paper)main.append(paper)
  else main.append(context)
- for(const el of modal.querySelectorAll(':scope > h3,:scope > table,:scope > .insertVoice,:scope > textarea'))responseArea.append(el)
+ for(const el of modal.querySelectorAll(':scope > h3,:scope > table,:scope > textarea'))responseArea.append(el)
  if(tutor){
   const buttons=tutor.querySelector('.mentorActions')
   const result=$('response')
@@ -317,14 +390,15 @@ function layoutExercise(i){
   const solution=document.createElement('div')
   solution.dataset.pane='solution'
   solution.innerHTML='<button class="secondary" id="getSolution">Mostrar solución</button><div id="solutionContent"></div>'
-  side.append(tutor,solution,buttons,result)
+  side.append(tutor,solution)
   $('getSolution').onclick=()=>ask(i,'Muéstrame la solución completa de esta hoja. La solicito expresamente. Justifica cada paso, usa un esquema y termina con una comprobación del resultado.')
   tutor.querySelector('.boxTitle').append(infoButton('Cómo trabaja el tutor','Al pedir ayuda, el tutor recibe el enunciado, la hoja, la duda y el contexto reciente. Puedes cancelar mientras responde. El dictado admite 30 segundos y se puede revisar antes de enviarlo.'))
   tutor.querySelector('button[data-pc]')?.remove()
-  buttons.querySelectorAll('[data-ask]').forEach(button=>button.addEventListener('click',()=>selectSide('tutor')))
   setupTutor(tutor)
- }
- side.append(end)
+  setupAnswer(i,tutor,responseArea)
+  tutor.querySelector('.conversation').before(buttons,result)
+  $('tutorOptions').append(end)
+ }else side.append(end)
  if(context&&paper)context.remove()
  const tools=document.createElement('div')
  tools.className='workTools'
@@ -341,7 +415,7 @@ function layoutExercise(i){
   actions.append(similar)
  }
  close.title=tab===4?'Volver a practicar':'Volver al plan'
- selectSide(state.pending[i]?.kind||'attempt')
+ selectSide(tutor?state.pending[i]?.kind||'tutor':'attempt')
  if(paper&&tutor){
   setupDesk(work,header,tools,desc,paper,side,tabs)
   paper.querySelector('.sheetScroll').scrollLeft=2*paper.querySelector('.pageInk').getBoundingClientRect().width
@@ -353,7 +427,7 @@ function setupDesk(work,header,tools,desc,paper,side,tabs){
  work.classList.add('bookDesk')
  tools.id='deskOptions'
  tools.hidden=true
- header.insertAdjacentHTML('beforeend','<div id="deskTabs"><button id="openAttempt">Intento</button><button id="openTutor">'+ic('talk')+'Tutor</button></div><button id="deskMenu" aria-label="Más opciones del ejercicio" aria-expanded="false" aria-controls="deskOptions">•••</button>')
+ header.insertAdjacentHTML('beforeend','<div id="deskTabs"><button id="openTutor">'+ic('talk')+'Tutor</button></div><button id="deskMenu" aria-label="Más opciones del ejercicio" aria-expanded="false" aria-controls="deskOptions">•••</button>')
  const menu=$('deskMenu')
  const title=header.querySelector('h2')
  const source=document.createElement('small')
@@ -410,11 +484,11 @@ function setupDesk(work,header,tools,desc,paper,side,tabs){
   target.focus({preventScroll:true})
  }
  $('openTutor').onclick=()=>selectSide('tutor')
- $('openAttempt').onclick=()=>selectSide('attempt')
+
  function adjust(value){
   const stacked=window.innerWidth<920
   const extent=stacked?work.clientHeight:work.clientWidth
-  const min=stacked?320:330,max=Math.max(min,Math.floor(extent*(stacked ? .65 : .52)))
+  const min=stacked?344:330,max=Math.max(min,Math.floor(extent*(stacked ? .65 : .52)))
   const size=Math.round(Math.max(min,Math.min(max,value??(stacked?side.clientHeight:side.clientWidth))))
   if(value!==undefined)work.style.setProperty(stacked?'--panelH':'--panelW',size+'px')
   grip.setAttribute('aria-orientation',stacked?'horizontal':'vertical')
@@ -459,7 +533,7 @@ function setupDesk(work,header,tools,desc,paper,side,tabs){
  }
  paper.refreshDesk()
  fitDesk()
- visible(window.innerWidth>=920||side.dataset.side!=='attempt')
+ visible(window.innerWidth>=920||!!state.pending[active])
 }
 function fitDesk(){
  const view=window.visualViewport

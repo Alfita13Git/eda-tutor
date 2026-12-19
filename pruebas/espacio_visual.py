@@ -109,6 +109,47 @@ def check(engine):
     page.tap('#endMedia')
     page.evaluate('modal.close()')
     page.wait_for_function('!currentPaper')
+
+    # Un solo editor visible, con borradores independientes de la respuesta enviada.
+    sent = []
+    def submit(route):
+        sent.append(route.request.post_data_json)
+        route.fulfill(json={'accepted':True})
+    page.route('**/api/submit',submit)
+    page.route('**/api/result?*',lambda route:route.fulfill(json={'status':'done','answer':'Revisa el orden.'}))
+    page.route('**/api/sync?*',lambda route:route.fulfill(json={'online':True,'rows':[],'conflicts':[]}))
+    page.evaluate('connected=true;launchTask(0)')
+    assert page.locator('[data-side-tab]').all_inner_texts()==['Tutor','Solución']
+    assert not page.locator('#openAttempt').count()
+    page.tap('#toggleTrace')
+    page.fill('[data-trace="1q"]','7')
+    page.fill('#chatInput','Mi salida es 715')
+    page.tap('[data-ask="0"]')
+    page.wait_for_function("state.history[0]?.length===1")
+    assert sent[0]['action']=='Corregir' and 'Mi salida es 715' in sent[0]['query'] and 'q = 7' in sent[0]['query']
+    assert page.is_visible('#tutorLog') and not page.is_visible('#traceTable')
+    assert page.input_value('#chatInput')==''
+    page.fill('#chatInput','¿Y si cambio el orden?')
+    page.tap('#editAnswer')
+    assert page.is_visible('#attempt') and not page.is_visible('#chatInput')
+    assert page.input_value('#attempt')=='Mi salida es 715'
+    page.fill('#attempt','Ahora sale 751')
+    page.tap('#editAnswer')
+    assert page.input_value('#chatInput')=='¿Y si cambio el orden?'
+    page.tap('#talkSend')
+    page.wait_for_function("state.history[0]?.length===2")
+    assert 'Ahora sale 751' in sent[1]['query'] and '¿Y si cambio el orden?' in sent[1]['query']
+    assert page.evaluate("state.answers[0]==='Ahora sale 751' && state.trace['1q']==='7'")
+    page.tap('#toggleTrace')
+    assert page.input_value('[data-trace="1q"]')=='7'
+    page.tap('#toggleTrace')
+    page.fill('#chatInput','Una idea a medias')
+    page.tap('[data-ask="1"]')
+    page.wait_for_function("state.history[0]?.length===3")
+    assert 'Una idea a medias' in sent[2]['query'] and page.input_value('#chatInput')=='Una idea a medias'
+    fit()
+    page.evaluate('modal.close()')
+    page.wait_for_function('!currentPaper')
     page.evaluate('launchTask(6)')
     page.select_option('#drawingPage','1')
     assert page.evaluate("currentPaper.sheet===1 && document.querySelectorAll('#downloadInk').length===1")

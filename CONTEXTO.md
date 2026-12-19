@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Tutor e intento unificados · 19 de diciembre de 2026
+
+Desplegada en Cloudflare la versión `3622eb30-744b-473b-9551-eecff38b609e`. La cabecera abre únicamente Tutor y las pestañas son Tutor y Solución. El cuadro común conserva el borrador y permite Corregir, Preguntar, Una pista, Explícame, Dictar y Conversar. Corregir convierte el texto en respuesta. Mi respuesta permite editarla y Listo regresa al borrador independiente. La tabla opcional se abre con Traza. Los ejercicios sin tutor y el simulacro sin entregar conservan su propio editor. Se mantienen los campos de sincronización previos.
+
+Pasaron interfaz, nube, servidor y los cinco scripts visuales. Se amplió espacio_visual.py para probar con red simulada la corrección con traza, nueva pregunta, edición y pista en Chromium y WebKit. En la web pública se verificaron 31 archivos y el flujo de corrección manual de una cuenta aislada, con recuperación de la respuesta, la pregunta pendiente, la traza y los trazos tras recargar. No se usó un iPad físico.
+
 ## Conversación de voz con el tutor del PC · 19 de diciembre de 2026
 
 Publicada la versión `ce233d94-ea04-4b31-8f0a-d88ddc4f317d`. El micrófono de la pizarra y Tutor → Conversar abren una sesión voluntaria. La lectura de los demás turnos sigue siendo manual. El detector local de volumen envía una grabación tras 1,35 s de silencio, con un máximo de 29 s y alternativa Enviar. La grabación pasa por la cola de la cuenta para transcribirse con Whisper en el PC. Cada pregunta usa el tutor de Codex del PC, incluso si hay otra vinculación, con historial reciente y captura PNG limitada a 2400 × 4800 para el tutor. Se mantiene la resolución anterior de las descargas. No se usa Realtime ni se añadió una clave API.

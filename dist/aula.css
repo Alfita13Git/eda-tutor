@@ -336,7 +336,7 @@ video#fireVideo{object-fit:cover}
 #studySide[data-short=true] .mentor:has(#voicePlayer) .tutorBar{display:none}
 #modal .voiceError{display:block;color:var(--text);font-size:.9rem;line-height:1.4;padding:5px 0}
 #tutorLog #feedback .replyTop small{font-weight:600;line-height:1.45;color:var(--action);white-space:pre-wrap}
-#tutorLog #feedback:empty:before{content:'Pregunta por el paso que te cuesta o pide una pista.';display:block;padding:18px 12px;font-size:.95rem;line-height:1.5;color:var(--muted)}
+#tutorLog #feedback:empty:before{content:'Dibuja en la hoja o escribe abajo. Pulsa Corregir para revisar tu intento.';display:block;padding:18px 12px;font-size:.95rem;line-height:1.5;color:var(--muted)}
 #tutorOptions .footline,#tutorOptions .modalEnd{margin:6px 0 12px}
 #tutorOptions label{display:flex;align-items:center;gap:8px;font-size:.92rem;margin:10px 0}
 #tutorOptions input{accent-color:var(--action);width:18px;height:18px}
@@ -356,7 +356,8 @@ video#fireVideo{object-fit:cover}
 #studySide[data-side=tutor][data-short=true] .sideTabs button{min-height:32px;padding:4px}
 #studySide[data-side=tutor][data-short=true] .mentor{gap:3px}
 #studySide[data-side=tutor][data-short=true] #chatInput{height:40px;margin-bottom:3px}
-#studySide[data-side=tutor][data-short=true] #tutorOptions[hidden]~.mentorActions{display:none}
+#studySide[data-side=tutor][data-short=true] .mentorActions button{min-height:36px;padding:4px}
+#studySide[data-side=tutor][data-short=true] .mentor:has(#voicePlayer) #tutorOptions[hidden]~.mentorActions{display:none}
 #studySide[data-side=tutor][data-short=true] #audioHint{max-height:1.6em}
 @media(max-width:860px){#studySide[data-side=tutor]{scroll-margin-top:114px}}
 @media(max-height:570px){#studySide[data-side=tutor]{max-height:none}}
@@ -522,7 +523,7 @@ body[data-tab="5"] #returnTo{display:none}
 #modal.study:has(.bookDesk) #ambience.compact:not([hidden]){margin:1px auto}
 #modal.study:has(.bookDesk #paper.drawingOnly) :is(.studyHeader,#ambience){display:none}
 @media(max-width:919px){
- #modal.study .workArea.bookDesk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 20px clamp(320px,var(--panelH,44%),65%)}
+ #modal.study .workArea.bookDesk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 20px clamp(344px,var(--panelH,44%),65%)}
  #deskGrip{cursor:row-resize}
  #deskGrip::before{height:5px;width:68px}
  #modal:has(.bookDesk) .studyHeader{padding:5px 7px;gap:6px}
@@ -605,10 +606,20 @@ body:is([data-tab="1"],[data-tab="2"]) #layout{container:summary / inline-size}
 #modal:has(.bookDesk) #finishTask:disabled{display:none}
 #modal.study.lowDesk:has(.bookDesk:not(.solo)) #ambience:not([hidden]){max-height:54px}
 #modal.study .bookDesk #studySide:has(#chatInput:focus) .sideTabs{top:0}
-@media(min-width:920px){
- #modal.study .bookDesk #studySide[data-side=attempt] #attempt{min-height:clamp(170px,30dvh,350px)}
- #modal.study .bookDesk #studySide:has(table) #attempt{min-height:140px}
-}
+#studySide .tutorBar{gap:8px;flex:none}
+#studySide .tutorBar #online{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studySide .tutorBar button{min-height:38px}
+#studySide .tutorBar button:is([aria-pressed=true],[aria-expanded=true]){color:var(--action);text-decoration:underline;text-underline-offset:4px}
+#studySide .tutorBar:has(#toggleTrace):has(#editAnswer:not([hidden])):has(#jumpLatest:not([hidden])) #online{display:none}
+#studySide .conversation #attempt{min-height:72px;height:clamp(90px,18dvh,230px);max-height:30dvh;padding:8px 10px;margin-bottom:6px;resize:vertical;line-height:1.4}
+#studySide[data-short=true] .conversation #attempt{height:74px;max-height:100px}
+#studySide #traceTable{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+#studySide #traceTable table{margin:0;width:100%}
+#studySide #traceTable input{min-height:40px;font-size:16px}
+#studySide .conversation #chatInput{height:clamp(60px,10dvh,110px)}
+#studySide .conversation.editingAnswer{box-shadow:inset 0 0 0 1px var(--action)}
+#studySide .conversation.editingAnswer #talkMode{display:none}
+#studySide:has(#traceTable:not([hidden])) #online{display:none}
 /* Conversación optativa. El control ocupa su propia franja y deja la tinta accesible. */
 #modal.study .workArea.bookDesk{position:relative}
 #modal.study .workArea.bookDesk:has(#voiceDock){padding-top:var(--callHeight,0px)}

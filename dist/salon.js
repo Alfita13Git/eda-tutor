@@ -251,7 +251,7 @@ function addConversation(i){
  $('chatInput').value=state.draft[i]||''
  $('chatInput').oninput=e=>{state.draft[i]=e.target.value;save()}
  $('talkMode').onclick=()=>window.openVoiceCall?.()
- $('talkMic').onclick=()=>dictation($('chatInput'),$('talkMic'))
+ $('talkMic').onclick=()=>dictation($('chatInput').hidden?$('attempt'):$('chatInput'),$('talkMic'))
  $('talkSend').onclick=()=>{
   const text=$('chatInput').value.trim()
   if(!text){$('chatInput').focus();speechStatus('Escribe o dicta tu pregunta.');return}

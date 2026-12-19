@@ -33,7 +33,7 @@ function similarIds(i){
  return candidates.sort((a,b)=>Number(done(a))-Number(done(b))||score(b)-score(a)||a-b)
 }
 function practiceRow(i,switching=false){
- const task=tasks[i],status=done(i)?'Hecho':state.answers[i]?.trim()||state.history[i]?.length||sheets[i].some(k=>inkBank['ink.'+i+'-'+k]?.length)?'En curso':''
+ const task=tasks[i],status=done(i)?'Hecho':state.answers[i]?.trim()||state.draft[i]?.trim()||state.history[i]?.length||sheets[i].some(k=>inkBank['ink.'+i+'-'+k]?.length)?'En curso':''
  const meta=practiceMeta.get(i)
  return '<button class="practiceRow" '+(switching?'data-switch':'data-task')+'="'+i+'">'+tile(task[3])+
   '<span><strong>'+h(task[4])+'</strong><small>'+h(task[6])+(isMarkedSource(i)?' · Para reforzar':'')+(status?' · '+status:'')+'</small></span><span class="practiceTime">'+duration(task[2])+

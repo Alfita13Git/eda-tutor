@@ -36,7 +36,9 @@ El aviso sonoro del Pomodoro se activa en **Ajustes de Pomodoro**. El vídeo de 
 
 La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la separación para dar más espacio a una zona o pulsa la chincheta de nuevo para ocultar el enunciado. En pantalla completa, la flecha hacia abajo también abre esta vista.
 
-En vertical, pulsa Intento o Tutor para repartir el espacio con la hoja. En horizontal el panel aparece a la derecha. Arrastra la barra de separación con el dedo o usa las flechas del teclado al enfocarla. Un doble clic recupera el reparto inicial. La cruz del panel devuelve el espacio a la hoja y conserva el borrador. En pantalla completa, pulsa el bocadillo de conversación para consultar al tutor. El menú de tres puntos del ejercicio reúne las indicaciones, los controles de refuerzo, música, enunciado y PNG.
+En vertical, pulsa **Tutor** para repartir el espacio con la hoja. En horizontal el panel se abre a la derecha. Arrastra la barra de separación con el dedo o usa las flechas del teclado al enfocarla. Un doble clic recupera el reparto inicial. La cruz del panel devuelve el espacio a la hoja y conserva el borrador. En pantalla completa, pulsa el bocadillo de conversación para consultar al tutor. El menú de tres puntos del ejercicio reúne las indicaciones, los controles de refuerzo, música, enunciado y PNG.
+
+En **Tutor** escribe una respuesta o una pregunta en el mismo cuadro. **Corregir** toma el texto como tu respuesta y revisa también la hoja y la traza, si procede. **Preguntar** envía una duda y conserva la respuesta anterior. **Una pista** y **Explícame** tienen en cuenta lo que estés escribiendo sin borrar el borrador. Para editar una respuesta guardada pulsa **Mi respuesta** y después **Listo** para volver al borrador. En el ejercicio de traza pulsa **Traza** para abrir la tabla. **Solución** queda en su propia pestaña.
 
 ### Conversar mientras escribes
 

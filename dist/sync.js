@@ -78,6 +78,7 @@ function receive(k,json){
  if(v==null)delete state[field][id];else state[field][id]=v
  const el=field==='trace'?modal.querySelector('[data-trace="'+id+'"]'):+id===active?$(field==='answers'?'attempt':field==='questions'?'doubt':field==='draft'?'chatInput':'_'):null
  if(el&&el.value!==(v||''))el.value=v||''
+ if(field==='answers'&&+id===active)modal.querySelector('.mentor')?.refreshAnswer?.()
  if(+id===active&&field==='done'&&modal.querySelector('[data-done]'))modal.querySelector('[data-done]').textContent=v?'Marcar pendiente':'Marcar hecha'
 }
 async function syncNow(){
@@ -192,7 +193,7 @@ async function ask(i,mode,png=null,chat='',turn=null){
    const r=await api('chatgpt',{action:'ask',id:info.key,link:info.link,query:request,image},info.controller.signal)
    if(info.cancelled)return
    recordReply(i,info,r.answer)
-   if(chat&&state.draft[i]===chat){delete state.draft[i];if(i===active&&$('chatInput'))$('chatInput').value=''}
+   if(chat&&state.draft[i]?.trim()===chat){delete state.draft[i];if(i===active&&$('chatInput'))$('chatInput').value=''}
    save();feedback(i)
    if(i!==active||!modal.open)notify('ChatGPT ha respondido en '+tasks[i][4])
    else if(chat)speechStatus('')
@@ -208,7 +209,15 @@ async function ask(i,mode,png=null,chat='',turn=null){
   if(hosted&&!image)throw Error('Actualiza el enunciado o adjunta una hoja antes de pedir ayuda.')
   await api('submit',{key:info.key,id:i,action,query:request,image})
   if(info.cancelled){await api('cancel',{id:info.key});return}
-  state.pending[i]=info;if(chat&&!turn)delete state.draft[i];save();if(chat&&!turn&&active===i&&$('chatInput')){$('chatInput').value='';speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')};pollTutor()
+  state.pending[i]=info
+  if(chat&&!turn){
+   if(state.draft[i]?.trim()===chat){
+    delete state.draft[i]
+    if(active===i&&$('chatInput'))$('chatInput').value=''
+   }
+   if(active===i)speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')
+  }
+  save();pollTutor()
  }catch(e){
   if(info.cancelled)return
   if(info.controller&&[403,409].includes(e.status))refreshPlanTutor().catch(()=>{})

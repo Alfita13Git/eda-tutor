@@ -88,7 +88,7 @@ function task(i){
  if(i===0){modal.querySelectorAll('input[data-trace]').forEach(x=>{x.value=state.trace[x.dataset.trace]||'';x.oninput=()=>{state.trace[x.dataset.trace]=x.value;save()}})}
  $('attempt').value=state.answers[i]||'';$('attempt').oninput=e=>{state.answers[i]=e.target.value;save()};tick()
 }
-function answer(i){return tasks[i][4]+' · '+tasks[i][6]+'\n'+(i===0?[1,2,3,4,5].map(n=>n+'. '+['q','s','salida'].map(k=>k+' = '+(state.trace[n+(k==='salida'?'l':k)]||'—')).join(' | ')).join('\n')+'\n':'')+(state.answers[i]||'')}
+function answer(i,text=state.answers[i]){return tasks[i][4]+' · '+tasks[i][6]+'\n'+(i===0?[1,2,3,4,5].map(n=>n+'. '+['q','s','salida'].map(k=>k+' = '+(state.trace[n+(k==='salida'?'l':k)]||'—')).join(' | ')).join('\n')+'\n':'')+(text||'')}
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='Copiado';setTimeout(()=>btn.textContent=btn.id==='copy'?'Copiar resumen':'Copiar intento',1800)}catch{openBox('Selecciona y copia el texto','<textarea id="manualCopy" aria-label="Texto para copiar"></textarea>');$('manualCopy').value=text;$('manualCopy').select()}}
 $('notes').value=state.notes;$('notes').oninput=e=>{state.notes=e.target.value;save()}
 $('copy').onclick=e=>copy('EDa · 22/12/2026 a las 09:00 · Objetivo 5,5\nHechas: '+(all.filter(done).map(i=>tasks[i][4]).join(', ')||'Ninguna')+'\n'+topics.map((t,i)=>t+' · '+levels[state.level[i]||0]).join('\n')+'\nNotas: '+state.notes+'\nSiguiente: '+(tasks[all.find(i=>!done(i))]?.[4]||'Plan terminado'),e.currentTarget)
@@ -125,7 +125,11 @@ document.addEventListener('click',e=>{
  if('scroll'in x)document.querySelector('.timer').scrollIntoView({behavior:'smooth'})
  if('level'in x){let [i,v]=x.level.split(',').map(Number);state.level[i]=v;save();render()}
  if('check'in x||'done'in x){let i=Number(x.check??x.done);if('done'in x&&state.sessionTime?.id===i&&!done(i)){finishExercise(i,true);return}state.done[i]=!done(i);recordDay(i);save();if(modal.open)modal.close();render()}
- if('share'in x)copy(answer(+x.share),b)
+ if('share'in x){
+  const i=+x.share
+  const draft=$('chatInput')
+  copy(answer(i,draft&&!draft.hidden&&draft.value.trim()?draft.value:state.answers[i]),b)
+ }
  if('min'in x)choose(+x.min,b.textContent)
  if('run'in x)toggleExercise(+x.run)
 })
