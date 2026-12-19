@@ -30,6 +30,10 @@ Tras la habilitación, **Continuar con ChatGPT** abre el consentimiento. **Cambi
 
 ### Enunciados y música
 
+La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la separación para dar más espacio a una zona o pulsa la chincheta de nuevo para ocultar el enunciado. En pantalla completa, la flecha hacia abajo también abre esta vista.
+
+Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre el 70 % y el 400 %. Con la mano activada, un dedo desplaza y el Pencil escribe. Si prefieres dibujar también con el dedo, mueve la hoja con dos dedos. La lupa vuelve a centrar la respuesta después de ampliarla o desplazarla.
+
 Pulsa las cuatro esquinas de la barra para dibujar a pantalla completa. La flecha vertical alterna entre el enunciado y la zona blanca. El mismo botón de las esquinas te devuelve al ejercicio. Si el navegador no permite ocultar sus barras, se aprovecha la ventana disponible. El reloj sigue visible si lo has iniciado.
 
 La hoja empieza con el doble de espacio en blanco que antes y se alarga hasta cuatro veces el espacio original al escribir cerca del borde inferior. El PNG conserva el enunciado y los trazos, y recorta el espacio adicional que queda sin usar.

@@ -41,12 +41,15 @@ with sync_playwright() as pw:
         }"""), width
         page.click('#jumpInk')
         page.wait_for_function("$('jumpInk').dataset.up==='true'")
-        page.mouse.move(100, 310)
+        assert page.is_visible('#pinnedQuestion')
+        y = page.locator('.sheetScroll').bounding_box()['y'] + 90
+        page.mouse.move(100, y)
         page.mouse.down()
-        page.mouse.move(222, 326, steps=6)
+        page.mouse.move(222, y + 16, steps=6)
         page.mouse.up()
         assert page.evaluate('inkBank[currentPaper.key].length') == 1
         page.click('#jumpInk')
+        assert not page.is_visible('#pinnedQuestion')
         assert page.evaluate("document.querySelector('.sheetScroll').scrollTop") == 0
         page.click('#jumpInk')
         if native:

@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Gestos y enunciado fijo · 19 de diciembre de 2026
+
+Publicada en Cloudflare la versión `370204dc-baaa-45b3-b71d-ba03848dfb07`. La chincheta abre la pantalla de dibujo con la pregunta arriba y la respuesta debajo. La flecha hacia abajo también activa esa vista. La separación permite ajustar la altura y cada zona tiene su propio zoom del 70 % al 400 % y desplazamiento. Con la mano activa se mueve con un dedo. Con dibujo táctil se usan dos. Al mover con dos dedos bajo la punta del lápiz se separa el trazo para evitar una línea accidental. La vista no se incorpora al PNG ni cambia el formato de la tinta sincronizada.
+
+Pasaron interfaz, nube, servidor, chat visual, dibujo visual y `python -X utf8 pruebas/gestos_visual.py` con Chromium y WebKit de Playwright. Probados pinza, arrastre, separación, apoyo de la mano, giro y entrada simulada del lápiz. En la web publicada se cotejaron 30 recursos y se verificó con una cuenta de prueba que los trazos tras los gestos se leyeron idénticos desde Cloudflare. Falta comprobar los gestos en un iPad con Pencil físico.
+
 ## Hoja blanca y pantalla completa · 19 de diciembre de 2026
 
 Publicada la versión `fe5c3f0e-d8a8-449d-b871-017366ada6d9`. El botón de cuatro esquinas amplía la pizarra y conserva las herramientas, los relojes activos y el selector de folio. Si el navegador no concede pantalla completa se ocupa la ventana disponible. La flecha vertical alterna entre enunciado y espacio blanco. Al salir se espera el cambio de vista nativa para recuperar la posición de escritura.

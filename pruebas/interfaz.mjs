@@ -76,7 +76,7 @@ run('launchTask(0)')
 assert.equal(d.querySelectorAll('[data-trace]').length,15)
 const c=d.querySelector('.pageInk canvas')
 function pt(type,x,y,extra={}){c['onpointer'+type]({pointerType:'pen',pointerId:1,button:0,type:'pointer'+type,clientX:x/2+16,clientY:y/2+25,pressure:.5,preventDefault(){},...extra})}
-assert.equal(c.style.touchAction,'pan-x pan-y pinch-zoom')
+assert.equal(c.style.touchAction,'none')
 for(const id of ['pen','erase','select','lasso','undo','redo','zoom','finger']){
  assert($(id).querySelector('svg path').getAttribute('d').startsWith('M'))
  assert.equal($(id).getAttribute('aria-label'),$(id).title)
@@ -84,7 +84,7 @@ for(const id of ['pen','erase','select','lasso','undo','redo','zoom','finger']){
 function checkInput(pan){
  assert.equal($('finger').getAttribute('aria-pressed'),String(pan))
  assert.equal($('penInput').value,pan?'pencil':'both')
- assert.equal(c.style.touchAction,pan?'pan-x pan-y pinch-zoom':'none')
+ assert.equal(c.style.touchAction,'none')
 }
 function chooseInput(value){
  $('penInput').value=value
@@ -613,7 +613,13 @@ if(target==='local'){
  const file='/api/file/'+'c'.repeat(64)+'/alternar.png'
  pics[file]=pics['material/alternar.png']
  const liveCanvas=cloud.d.querySelector('.pageInk canvas')
+ cloud.$('pinQuestion').click()
+ assert(!cloud.$('pinnedQuestion').hidden)
  cloud.run("transport('attachments',{alternar:{hash:'c'.repeat(64),path:'alternar.png'}})")
+ await now()
+ assert.equal(cloud.d.querySelector('#questionClip img').getAttribute('src'),file)
+ cloud.$('inkScreen').click()
+ assert(cloud.$('pinnedQuestion').hidden)
  assert.equal(cloud.d.querySelector('.pageInk canvas'),liveCanvas)
  assert.match(cloud.run('currentPaper.caption'),/alternar.png/)
  const previousFetch=cloud.w.fetch

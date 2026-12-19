@@ -133,7 +133,7 @@ body[data-tab="3"] .banner{padding-block:18px}
 #paper .instruments{container:inkbar / inline-size;gap:0}
 #paper .instruments .penInput{width:32px}
 #paper .instruments .infoBtn{margin-left:auto}
-@container inkbar (max-width:700px){
+@container inkbar (max-width:880px){
  #paper .instruments button,#paper .instruments .strokeSize{min-width:40px}
  #paper .instruments .swatch{min-width:36px}
  #paper .instruments #selectionActions button{min-width:36px}
@@ -164,10 +164,23 @@ body[data-tab="3"] .banner{padding-block:18px}
 #modal.study:has(#paper.drawingOnly){overflow:hidden;padding:0}
 #modal.study:has(#paper.drawingOnly) :is(.studyHeader,.workTools,#studySide,.sheetArea>p,#ambience){display:none}
 #modal.study #paper.drawingOnly{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#fff;margin:0;width:100%;height:100%;box-sizing:border-box;overflow:hidden;padding:0}
-#paper.drawingOnly>:not(.instruments,.sheetScroll){display:none}
+#paper.drawingOnly>:not(.instruments,.sheetScroll,#pinnedQuestion){display:none}
 #paper.drawingOnly .instruments{position:static;flex:none;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--paper);padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));box-shadow:0 2px 8px #11142a0d;z-index:1}
 #paper.drawingOnly .sheetScroll{flex:1 1 0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;border:0;border-radius:0;background:white;padding-bottom:env(safe-area-inset-bottom)}
-#paper.drawingOnly .pageInk{margin:0 auto}
+#paper :is(.sheetScroll,#questionClip){touch-action:none;overflow-anchor:none;direction:ltr}
+#paper :is(.sheetScroll,#questionClip).movablePaper{background:#ebedf4}
+#paper .sheetScroll .pageInk{box-shadow:0 0 0 1px #dce0ea}
+#paper :is(.pageInk,#questionClip img){margin:0 0 0 var(--ink-room,0px);max-width:none}
+#paper .pageInk::after{content:"";position:absolute;left:100%;top:0;width:var(--ink-room,0px);height:1px;pointer-events:none}
+#paper #pinnedQuestion{display:none}
+#paper.drawingOnly #pinnedQuestion:not([hidden]){display:flex;flex-direction:column;flex:none;height:32%;min-height:75px;max-height:calc(100% - 190px);background:white;overflow:hidden}
+#paper #questionClip{overflow:auto;overscroll-behavior:contain;flex:1;min-height:0;white-space:nowrap;line-height:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#paper #questionClip img{display:inline-block;vertical-align:top;pointer-events:none;width:100%;height:auto;background:white}
+#paper #questionClip::after{display:inline-block;content:"";width:var(--ink-room,0px);height:1px}
+#paper #questionGrip{display:grid;place-items:center;cursor:row-resize;touch-action:none;background:var(--soft);border-block:1px solid var(--line);height:24px;flex:none}
+#paper #questionGrip::before{content:"";width:46px;height:4px;border-radius:4px;background:var(--muted)}
+#paper #questionGrip:is(:focus-visible,:hover)::before{background:var(--action)}
+#paper #pinQuestion[aria-pressed=true]{color:white;background:#5943d0}
 #paper.drawingOnly .instruments .penGroup{box-shadow:inset 0 0 0 1px var(--line)}
 #paper.drawingOnly .instruments #drawingPage{font-size:16px;width:78px;border:1px solid var(--line);padding:4px;min-height:42px}
 #paper.drawingOnly #drawingTime{color:var(--action);font-size:.87rem;font-weight:650;font-variant-numeric:tabular-nums;padding-inline:8px;white-space:nowrap}
@@ -176,6 +189,11 @@ body[data-tab="3"] .banner{padding-block:18px}
 @container inkbar (max-width:605px){
  #paper.drawingOnly #drawingTime,#paper.drawingOnly #drawingPage,#paper.drawingOnly #jumpInk{order:3;margin:0}
  #paper .instruments #inkScreen{margin-left:0}
+}
+@container inkbar (min-width:700px) and (max-width:818px){
+ #paper.drawingOnly .instruments .penInput{width:26px}
+ #paper.drawingOnly .instruments #drawingTime{padding-inline:3px}
+ #paper.drawingOnly .instruments #drawingPage{width:68px}
 }
 #studySide{position:sticky;top:82px;max-height:calc(100dvh - 100px);overflow-y:auto;scrollbar-width:thin}
 .sideTabs{display:flex;padding:4px;background:var(--surface);border-radius:11px;margin-bottom:14px}
