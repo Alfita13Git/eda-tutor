@@ -31,7 +31,7 @@ function leaveNativePaper(box){
  try{exit?.call(document)?.catch?.(()=>{})}catch{}
 }
 function drawingView(box){
- let native=false,oldScroll=0,oldSheet=-1
+ let native=false,oldScroll=0,oldSheet=-1,baseWidth=0
  const expanded=()=>box.classList.contains('drawingOnly')
  function caption(){
   const button=box.querySelector('#inkScreen')
@@ -52,10 +52,14 @@ function drawingView(box){
   }
   const scroller=box.querySelector('.sheetScroll')
   const rect=scroller.querySelector('.pageInk').getBoundingClientRect()
-  const top=Math.max(box.querySelector('.instruments').getBoundingClientRect().bottom,scroller.getBoundingClientRect().top)
-  const y=Math.max(0,top-rect.top)/rect.width
-  const x=scroller.scrollLeft/rect.width
-  if(open){oldScroll=modal.scrollTop;oldSheet=currentPaper.sheet}
+  // La ventana cambia de tamaño, pero cada unidad de tinta conserva su escala.
+  const y=scroller.scrollTop/rect.width
+  const x=(scroller.scrollLeft+scroller.clientWidth/2)/rect.width
+  if(open){
+   oldScroll=modal.scrollTop;oldSheet=currentPaper.sheet
+   baseWidth=rect.width/currentPaper.gestures.scale
+  }
+  currentPaper.gestures.freeze(open?baseWidth:0)
   box.classList.toggle('drawingOnly',open)
   caption()
   if(!open){
@@ -64,8 +68,9 @@ function drawingView(box){
    modal.scrollTop=currentPaper?.sheet===oldSheet?oldScroll:0
   }
   const width=scroller.querySelector('.pageInk').getBoundingClientRect().width
-  scroller.scrollLeft=x*width
-  scroller.scrollTop=y*width
+  scroller.scrollLeft=x*width-scroller.clientWidth/2
+  scroller.scrollTop=Math.max(open?scroller.querySelector('.blankPaper').offsetTop:0,y*width)
+  currentPaper.refreshView()
   if(!open&&scroller.scrollHeight<=scroller.clientHeight+1){
    const bar=box.querySelector('.instruments')
    const header=modal.querySelector('.studyHeader')
@@ -100,7 +105,7 @@ function drawingView(box){
    e.preventDefault();set(false)
   }
  })
- return {caption,toggle,close:()=>set(false),expanded}
+ return {caption,toggle,close:()=>set(false),expanded,get baseWidth(){return baseWidth}}
 }
 modal.addEventListener('cancel',e=>{
  if(currentPaper?.view?.expanded()){
@@ -123,7 +128,7 @@ function mountPaper(i){
  function page(j){
   const keepPin=view.expanded()&&box.querySelector('#pinQuestion')?.getAttribute('aria-pressed')==='true'
   const k=list[j],o=originals[k],ref=o.exam+' · '+o.part+' · pág. '+o.page
-  const area={left:-o.w,right:2*o.w,width:o.w,height:o.h+4*block}
+  const area={left:-2*o.w,right:3*o.w,width:o.w,height:o.h+4*block}
   const personal=accountScope!=='principal'
   let source=personal&&state.attachments?.[k],refreshSource,attachImage,failed=false
   const key='ink.'+([15,16].includes(i)?14:i)+'-'+k
@@ -244,7 +249,7 @@ function mountPaper(i){
   help.className='infoBtn'
   help.textContent='i'
   help.setAttribute('aria-label','Ayuda de escritura y guardado')
-  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Usa la flecha para tocar un trazo o arrastrar un rectángulo. Con el lazo, rodea lo que quieras seleccionar. Arrastra dentro del marco para moverlo, o pulsa duplicar, eliminar o cerrar.</p><p>La goma elimina trazos completos. Su flecha permite elegir el borrado parcial. Deshacer recupera el último cambio.</p><p>El botón de las cuatro esquinas abre la hoja a pantalla completa. Usa la flecha vertical para alternar entre el enunciado y la zona en blanco. Puedes escribir un ancho de hoja más a cada lado. Desplázate hacia abajo para añadir espacio al llegar al borde. La lupa vuelve al centro.</p><p>La chincheta fija el enunciado arriba. Arrastra la barra horizontal para cambiar su altura. Pellizca con dos dedos para ampliar o reducir cada zona por separado. Con la mano activada, desplaza la hoja con un dedo. Con la mano desactivada, usa dos dedos para moverla. La lupa permite volver al ancho original.</p><p>'+h($('inkStatus').textContent)+'</p>')
+  help.onclick=()=>panel('Escribir en la hoja','<p>'+h($('penHelp').textContent)+'</p><p>La flecha del lápiz permite elegir con qué dibujar. La mano cambia el uso de los dedos sin cambiar de herramienta. El ratón y el Apple Pencil siempre usan la herramienta seleccionada.</p><p>Usa la flecha para tocar un trazo o arrastrar un rectángulo. Con el lazo, rodea lo que quieras seleccionar. Arrastra dentro del marco para moverlo, o pulsa duplicar, eliminar o cerrar.</p><p>La goma elimina trazos completos. Su flecha permite elegir el borrado parcial. Deshacer recupera el último cambio.</p><p>El botón de las cuatro esquinas abre la zona blanca a pantalla completa manteniendo la escala de tu escritura. Usa la flecha vertical para alternar entre el enunciado y la zona en blanco. Puedes escribir dos anchos de hoja más a cada lado. Desplázate hacia abajo para añadir espacio al llegar al borde. La lupa vuelve al centro.</p><p>La chincheta fija el enunciado arriba. Arrastra la barra horizontal para cambiar su altura. Pellizca con dos dedos para ampliar o reducir cada zona por separado. Con la mano activada, desplaza la hoja con un dedo. Con la mano desactivada, usa dos dedos para moverla. La lupa permite volver al ancho original.</p><p>'+h($('inkStatus').textContent)+'</p>')
   box.querySelector('.ref').prepend(help)
   const scroller=box.querySelector('.sheetScroll')
   const blank=box.querySelector('.blankPaper')
@@ -295,7 +300,7 @@ function mountPaper(i){
    if(ptr!==null)return
    const down=!inBlank()
    reference.show(down)
-   if(!down)scroller.scrollLeft=wrap.getBoundingClientRect().width
+   if(!down)scroller.scrollLeft=2.5*wrap.getBoundingClientRect().width-scroller.clientWidth/2
    scroller.scrollTop=down?blank.offsetTop:0
    updateJumpInk()
   }
@@ -539,6 +544,13 @@ function mountPaper(i){
   currentPaper={key,view,area,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
   currentPaper.refreshSource=refreshSource
   currentPaper.reference=reference
+  currentPaper.gestures=gestures
+  currentPaper.refreshView=()=>{updateJumpInk();refreshWindow()}
+  if(view.expanded()){
+   gestures.freeze(view.baseWidth)
+   scroller.scrollTop=blank.offsetTop
+   updateJumpInk()
+  }
   if(keepPin)reference.show(true,true)
   Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
   toolsState();redraw();rememberPage(i,j);paintStatus();window.paintClocks?.()

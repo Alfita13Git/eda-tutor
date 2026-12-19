@@ -311,7 +311,7 @@ function layoutExercise(i){
  header.after(tools)
  tools.after(work)
  // Al recolocar el área de trabajo, el navegador reinicia el desplazamiento.
- if(paper)paper.querySelector('.sheetScroll').scrollLeft=paper.querySelector('.pageInk').getBoundingClientRect().width
+ if(paper)paper.querySelector('.sheetScroll').scrollLeft=2*paper.querySelector('.pageInk').getBoundingClientRect().width
  if(paper&&(i!==14||done(14))){
   const similar=document.createElement('button')
   similar.className='subBtn';similar.textContent='Otro similar';similar.id='anotherExercise'

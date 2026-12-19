@@ -28,6 +28,7 @@ with sync_playwright() as pw:
         page.wait_for_function('readyInk')
         if not native:
             page.evaluate("()=>{HTMLElement.prototype.requestFullscreen=()=>Promise.reject(Error('unsupported'))}")
+        original = page.locator('.pageInk').bounding_box()['width']
         page.click('#inkScreen')
         if native:
             page.wait_for_function("document.fullscreenElement===$('paper')")
@@ -39,7 +40,14 @@ with sync_playwright() as pw:
               t.scrollWidth<=t.clientWidth+1 && s.clientHeight>innerHeight*.70 &&
               getComputedStyle(b.querySelector('.blankPaper')).backgroundColor==='rgb(255, 255, 255)'
         }"""), width
-        page.click('#jumpInk')
+        assert abs(page.locator('.pageInk').bounding_box()['width'] - original)<1
+        assert not page.is_visible('#pinnedQuestion')
+        assert page.evaluate("""()=>{
+            const s=document.querySelector('.sheetScroll').getBoundingClientRect()
+            const r=document.querySelector('.blankPaper').getBoundingClientRect()
+            return Math.abs(s.top-r.top)<2 && s.left===0 && s.right===innerWidth && s.bottom===innerHeight
+        }""")
+        page.click('#pinQuestion')
         page.wait_for_function("$('jumpInk').dataset.up==='true'")
         assert page.is_visible('#pinnedQuestion')
         y = page.locator('.sheetScroll').bounding_box()['y'] + 90

@@ -84,7 +84,7 @@ with sync_playwright() as pw:
     assert abs(strokes()[0]['p'][1]-(770-pos['y'])*1460/pos['width'])<2
     page.tap('#finger')
     swipe([(250, 720), (550, 720)], [(325, 720), (475, 720)])
-    assert abs(rect()['width']-820)<3
+    assert abs(rect()['width']-before['width'])<3
     assert len(strokes())==1
     page.tap('#finger')
     page.tap('#zoom')
@@ -129,7 +129,7 @@ with sync_playwright() as pw:
     sheet=rect('.sheetScroll')
     paper=rect()
     assert abs(paper['x']-sheet['x'])<3
-    assert page.evaluate("document.querySelector('.sheetScroll').scrollWidth/document.querySelector('.sheetScroll').clientWidth")>2.99
+    assert page.evaluate("document.querySelector('.sheetScroll').scrollWidth/document.querySelector('.sheetScroll').clientWidth")>4.99
     y=round(sheet['y']+160)
     def write(x,y):
         pen('Pressed',x,y)
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     assert strokes()[-1]['p'][1]>16000
 
     assert page.evaluate("""()=>{const c=document.querySelector('.pageInk canvas');return c.width*c.height < 10000000}""")
-    page.evaluate("()=>{const s=document.querySelector('.sheetScroll');s.scrollLeft=0;s.scrollTop=0}")
+    page.evaluate("()=>{const s=document.querySelector('.sheetScroll');s.scrollLeft=s.querySelector('.pageInk').offsetWidth;s.scrollTop=0}")
     settle()
     assert page.evaluate("""()=>{
         const c=document.querySelector('.pageInk canvas'),r=c.getBoundingClientRect(),p=document.querySelector('.pageInk').getBoundingClientRect()
@@ -184,7 +184,42 @@ with sync_playwright() as pw:
             return px.some((v,i)=>i%4===0 && px[i+2]>v+25)
         })
     }""")
-    print('Superficie triple, selección lateral, zona inferior, redibujado y PNG completo OK')
+    print('Cinco anchos, selección lateral, zona inferior, redibujado y PNG completo OK')
+    page.evaluate("modal.close()")
+    page.wait_for_function("!currentPaper")
+    page.evaluate("launchTask(1)")
+    # Un dedo ancho también debe desplazar la hoja, incluso en la zona recién expuesta.
+    width_before = rect()['width']
+    page.tap('#inkScreen')
+    settle()
+    assert abs(rect()['width']-width_before)<1
+    assert not page.is_visible('#pinnedQuestion')
+    assert abs(rect('.blankPaper')['y']-rect('.sheetScroll')['y'])<2
+    for w,h in [(820,1180),(1180,820)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        settle()
+        start = rect()
+        assert abs(start['width']-width_before)<1
+        for kind,x1,y1 in [('Start',410,530),('Move',245,380)]:
+            cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[dict(x=x1,y=y1,radiusX=29,radiusY=29,id=1)]))
+        touch('End')
+        assert abs(rect()['x']-start['x']+165)<3
+        assert abs(rect()['y']-start['y']+150)<3
+        count=len(strokes())
+        for x,y in [(10,rect('.sheetScroll')['y']+12),(w-10,rect('.sheetScroll')['y']+12),(10,h-12),(w-10,h-12)]:
+            pen('Pressed',x,y)
+            pen('Moved',x,y+3)
+            pen('Released',x,y+6)
+        assert len(strokes())==count+4, (w,h,errors)
+    page.tap('#inkScreen')
+    settle()
+    page.tap('#zoom')
+    width_before=rect()['width']
+    page.tap('#inkScreen')
+    settle()
+    assert abs(rect()['width']-width_before)<1
+    assert not errors,errors
+    print('Anchura estable, dedo ancho, esquinas y giro OK')
     assert not errors,errors
     browser.close()
 
@@ -221,7 +256,29 @@ with sync_playwright() as pw:
         return Math.abs(r.width/before.width-1.5)<.01 && Math.abs(1.5*(800-before.y)-(800-r.y))<3
     }""")
     page.tap('#zoom')
-    assert abs(page.locator('.pageInk').bounding_box()['width']-820)<2
+    assert abs(page.locator('.pageInk').bounding_box()['width']-page.evaluate('currentPaper.view.baseWidth'))<2
     assert not errors, errors
+    # Reproducir la pérdida de captura de puntero usando solo la lista táctil de Safari.
+    assert page.evaluate("""async()=>{
+        const s=document.querySelector('.sheetScroll'), canvas=s.querySelector('canvas')
+        const before=s.scrollTop,x=s.scrollLeft
+        const send=(type,contacts)=>{
+            const ev=new Event(type,{bubbles:true,cancelable:true})
+            Object.defineProperty(ev,'touches',{value:contacts.map(([id,x,y])=>({
+                target:canvas,identifier:id,clientX:x,clientY:y,radiusX:31,radiusY:31,touchType:'direct'
+            }))})
+            canvas.dispatchEvent(ev)
+        }
+        send('touchstart',[[1,360,760]])
+        send('touchmove',[[1,265,695]])
+        send('touchend',[])
+        if(Math.abs(s.scrollTop-before-65)>2||Math.abs(s.scrollLeft-x-95)>2)return false
+        const w=canvas.parentElement.getBoundingClientRect().width
+        send('touchstart',[[3,150,775],[4,450,775]])
+        send('touchmove',[[3,75,775],[4,525,775]])
+        send('touchcancel',[])
+        await new Promise(requestAnimationFrame)
+        return Math.abs(canvas.parentElement.getBoundingClientRect().width/w-1.5)<.01 && !inkBank[currentPaper.key]?.length
+    }""")
     print('WebKit · referencia, pellizco simulado y ajuste OK')
     browser.close()

@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Pantalla completa sin zoom y arrastre en iPad · 19 de diciembre de 2026
+
+Versión de Cloudflare `9d2ef0a7-a79d-4414-95c6-6ce273e28e33`. Al ampliar se mantiene la escala elegida y se usa toda la ventana bajo las herramientas para escribir. Se empieza en la zona blanca o a la altura actual si ya se está escribiendo debajo. La chincheta muestra el enunciado y la flecha permite volver a él. Se amplió a cinco anchos de hoja para cubrir también ventanas apaisadas. Se conserva el formato de la tinta.
+
+Se reprodujo un arrastre ignorado con contactos de 58 px por un filtro de palma de 48 px. Ahora solo se descartan apoyos anchos al escribir y se siguen los contactos táctiles de Safari aunque se pierda la captura del puntero. Pasaron interfaz, nube, servidor, chat visual, dibujo y gestos con Chromium y WebKit. En producción se cotejaron 30 recursos y se probaron arrastre, escala, escritura en las cuatro esquinas, chincheta y recuperación de trazos desde Cloudflare tras recargar. Falta comprobar el iPad y Pencil físicos.
+
 ## Superficie de escritura ampliada · 19 de diciembre de 2026
 
 Publicada la versión `a890c09f-659d-4b00-ba5e-0cf4cdfbf72d`. La vista normal y la ampliada permiten escribir en tres anchos de hoja, con el enunciado en el centro. La vista normal permite hasta el 72 % de la altura de la ventana para la hoja. La respuesta empieza con cuatro bloques de 1390 unidades y crece al bajar o escribir hasta doce. Se mantienen las coordenadas del original y se admiten valores negativos a la izquierda. Se dibuja solo la parte visible con margen. Al exportar se vuelven a dibujar todos los trazos y, en hojas grandes, se ajusta la resolución del PNG. Se conserva el límite de tinta sincronizable de 410 000 caracteres por hoja.
