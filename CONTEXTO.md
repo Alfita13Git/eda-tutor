@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Conexión del tutor de Windows · 19 de diciembre de 2026
+
+La sesión independiente de ChatGPT se verificó correctamente. Las dos IPv4 de la URL pública de EDa agotaron el tiempo de conexión TCP desde esta red. El tutor de Windows ahora usa como alternativa temporal la entrada de workers.dev de Cloudflare si falla la conexión TCP al destino original. Se mantiene la comprobación TLS del nombre completo de EDa, con Host y SNI originales. No se repiten peticiones HTTP ni se alteran el DNS, los certificados o el inicio de Windows. Se restablece el estado del panel en cuanto llega una respuesta válida.
+
+Se reinició de forma ordenada el proceso que estaba sin conexión. Se observaron dos actualizaciones consecutivas del mismo proceso en idle (Conectado) y el inicio automático desmarcado. Pasaron las cinco pruebas de pruebas/red_tutor.py y las pruebas aisladas de pruebas/panel_tutor.py. El cliente EDa recibió HTTP 200 al solicitar la portada por la ruta alternativa. En la misma red la carga directa en Chromium seguía agotando el tiempo. Esta corrección es exclusiva del tutor del PC. No se modificó el Worker ni se probó el iPad físico.
+
 ## Tutor e intento unificados · 19 de diciembre de 2026
 
 Desplegada en Cloudflare la versión `3622eb30-744b-473b-9551-eecff38b609e`. La cabecera abre únicamente Tutor y las pestañas son Tutor y Solución. El cuadro común conserva el borrador y permite Corregir, Preguntar, Una pista, Explícame, Dictar y Conversar. Corregir convierte el texto en respuesta. Mi respuesta permite editarla y Listo regresa al borrador independiente. La tabla opcional se abre con Traza. Los ejercicios sin tutor y el simulacro sin entregar conservan su propio editor. Se mantienen los campos de sincronización previos.

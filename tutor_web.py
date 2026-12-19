@@ -2,6 +2,9 @@
 import ctypes, hashlib, json, os, secrets, shutil, subprocess, sys, threading, time
 from pathlib import Path
 from urllib import request, error
+from urllib.parse import urlsplit
+from http.client import HTTPSConnection
+import socket
 from ctypes import wintypes
 
 ROOT=Path(__file__).resolve().parent
@@ -72,9 +75,42 @@ def provision(email):
     # La clave solo existe en el PC. Cloudflare valida la huella.
     return {'EDA_PC':owner+':'+digest(token)}
 
+HOST=urlsplit(URL).hostname
+EDGE='workers.dev'
+alternate_until=0
+
+def tutor_socket(address,timeout,source_address):
+    """Solo cambia el destino TCP antes de enviar nada. TLS sigue validando HOST."""
+    global alternate_until
+    if address!=(HOST,443):
+        return socket.create_connection(address,timeout,source_address)
+    preferred=alternate_until>time.monotonic()
+    routes=(EDGE,HOST) if preferred else (HOST,EDGE)
+    for index,name in enumerate(routes):
+        try:
+            sock=socket.create_connection((name,443),min(3,timeout),source_address)
+        except (TimeoutError,ConnectionError,socket.gaierror):
+            if index:raise
+            continue
+        sock.settimeout(timeout)
+        if name==HOST:alternate_until=0
+        elif not preferred:alternate_until=time.monotonic()+300
+        return sock
+
+class TutorConnection(HTTPSConnection):
+    def connect(self):
+        # Mantener proxy explícito, SNI, comprobación del certificado y cabecera Host.
+        if not self._tunnel_host and self.host==HOST and self.port==443:
+            self._create_connection=tutor_socket
+        super().connect()
+
+class TutorHTTPS(request.HTTPSHandler):
+    def https_open(self,req):
+        return self.do_open(TutorConnection,req,context=self._context)
+
 class Direct(request.HTTPRedirectHandler):
     def redirect_request(self,*args):return None
-opener=request.build_opener(Direct)
+opener=request.build_opener(Direct,TutorHTTPS)
 def relay(token,action,**fields):
     body=json.dumps(dict(action=action,**fields),ensure_ascii=False).encode()
     req=request.Request(URL,data=body,headers={'User-Agent':'EDa-Tutor-PC/1.0 (Windows; personal study client)','Authorization':'Bearer '+token,'Content-Type':'application/json'})
@@ -152,10 +188,12 @@ def main():
                 if status!=last or time.time()-STATE.stat().st_mtime>25:state(status)
                 last=status
             except error.HTTPError as ex:
+                last=''
                 state('http-'+str(ex.code))
                 if ex.code in (401,403):return
                 delay=20
             except Exception:
+                last=''
                 state('sin-conexion')
                 delay=15
             time.sleep(delay)
