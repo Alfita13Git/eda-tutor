@@ -62,6 +62,20 @@ body[data-tab="3"] .banner{padding-block:18px}
 #security label,.durations label{display:grid;gap:6px;align-content:end;font-size:14px;font-weight:600}
 .durations{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 .durations input,#security input{font-size:16px;min-width:0;width:100%;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:10px;padding:12px}
+#pomForm .phases{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#pomForm [hidden]{display:none}
+.restRule{display:grid;min-width:0;gap:14px;padding:14px;border:1px solid var(--line);border-radius:16px;margin:0}
+.restRule legend{font-weight:700;padding:0 6px}
+.restRule select{width:100%;min-width:0;color:inherit;background:var(--paper);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:11px}
+.restRule small{line-height:1.45;color:var(--muted)}
+.restRule .durations{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.restRule .durations:not(:has(label:not([hidden]) ~ label:not([hidden]))) {grid-template-columns:1fr}
+.restCard{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:15px 0;color:var(--action);font-size:.95rem}
+#pomoToggle.earned{background:#5842c9;color:white}
+#claimRest{display:block;margin:0 auto 10px}
+#claimRest[hidden]{display:none}
+#pomForm .option input{flex-shrink:0}
+@media(max-width:520px){#pomForm{gap:12px}#pomForm .phases label{font-size:12px}#pomForm .phases input{padding:9px}#pomForm .restRule{padding:12px;gap:10px}#pomForm .restRule select{white-space:normal}}
 .option{display:flex;align-items:center;gap:10px}.option input{width:20px;height:20px;accent-color:#5943d0}
 .infoBtn{height:30px;width:30px;flex-shrink:0;border-radius:50%;font:italic 600 16px Georgia,serif;justify-content:center;color:var(--action);background:var(--soft)}
 #modal.study{width:100%;max-width:none;max-height:none;height:100dvh;inset:0;margin:0;padding:0;border-radius:0;overflow:auto;background:var(--surface);isolation:isolate;overscroll-behavior:contain}

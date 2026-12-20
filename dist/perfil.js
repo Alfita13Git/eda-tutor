@@ -7,6 +7,14 @@ function validEntry(k,v){
  if(k==='timings')return Array.isArray(v)&&v.every(item=>tasks[item?.id]&&Number.isFinite(item.seconds)&&Number.isFinite(item.target)&&safeDate(item.when))
  if(k==='sessionTime')return Number.isInteger(v?.id)&&!!tasks[v.id]&&[v.target,v.ms,v.since].every(Number.isFinite)
  if(k==='pomodoro')return Array.isArray(v?.minutes)&&v.minutes.length===3&&v.minutes.every(n=>Number.isInteger(n)&&n>=1&&n<=180)&&Number.isInteger(v.rounds)&&v.rounds>0&&v.rounds<=12
+  &&(v.rule==null||['both','time','tasks','blocks'].includes(v.rule))
+  &&(v.longMinutes==null||Number.isInteger(v.longMinutes)&&v.longMinutes>=1&&v.longMinutes<=480)
+  &&(v.longTasks==null||Number.isInteger(v.longTasks)&&v.longTasks>=1&&v.longTasks<=50)
+  &&(v.finished==null||Array.isArray(v.finished)&&v.finished.every(i=>Number.isInteger(i)&&!!tasks[i]))
+  &&(v.worked==null||Number.isFinite(v.worked)&&v.worked>=0)
+  &&(v.checkpoint==null||safeDate(v.checkpoint))
+  &&(v.perExercise==null||typeof v.perExercise==='boolean')
+  &&(v.ready==null||typeof v.ready==='string'&&v.ready.length<=100)
  if(k==='attachments')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,x])=>Object.hasOwn(originals,key)&&/^[a-f0-9]{64}$/.test(x?.hash)&&typeof x.path==='string'&&x.path.length<=300&&/\.(png|jpe?g)$/i.test(x.path))
  if(k==='classNotes')return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([key,text])=>/^[a-f0-9]{64}$/.test(key)&&typeof text==='string'&&text.length<=60000)
  if(k==='fireplace')return typeof v==='boolean'

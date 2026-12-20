@@ -38,6 +38,12 @@ Las respuestas del tutor se abren en silencio. Pulsa **Escuchar** en la respuest
 
 El aviso sonoro del Pomodoro se activa en **Ajustes de Pomodoro**. El vídeo de la fogata está silenciado y el crepitar tiene un control independiente. Añadir música a la cola conserva la selección en silencio hasta que inicies la reproducción.
 
+### Pausa larga por minutos o por ejercicios
+
+En **Ajustes → Pomodoro**, la opción **Minutos o ejercicios** propone una pausa larga de 15 minutos al alcanzar 50 minutos en el mismo ejercicio o terminar 3 ejercicios distintos, lo que ocurra antes. Puedes elegir un solo criterio o seguir con el modo clásico por bloques. Desmarca **Minutos por ejercicio** para acumular el tiempo entre problemas. Las duraciones, los objetivos y el progreso se sincronizan con la cuenta.
+
+Pulsa **Empezar** en el ejercicio para medir el tiempo de resolución. El tiempo del cronómetro y el del Pomodoro se cuentan una sola vez cuando coinciden. Al alcanzar la meta aparece **Descansar** y puedes terminar de escribir. **Finalizar** ya cuenta el intento, aunque después lo marques como hecho. El progreso se reinicia al empezar la pausa larga. Si descansas a mitad de un ejercicio, su cronómetro queda en pausa hasta que pulses **Reanudar**.
+
 La chincheta abre el enunciado arriba y deja la respuesta debajo. Arrastra la separación para dar más espacio a una zona o pulsa la chincheta de nuevo para ocultar el enunciado. En pantalla completa, la flecha hacia abajo también abre esta vista.
 
 En vertical, pulsa **Tutor** para repartir el espacio con la hoja. En horizontal el panel se abre a la derecha. Arrastra la barra de separación con el dedo o usa las flechas del teclado al enfocarla. Un doble clic recupera el reparto inicial. La cruz del panel devuelve el espacio a la hoja y conserva el borrador. En pantalla completa, pulsa el bocadillo de conversación para consultar al tutor. El menú de tres puntos del ejercicio reúne las indicaciones, los controles de refuerzo, música, enunciado y PNG.
@@ -116,6 +122,7 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
+- `python -X utf8 pruebas/pausas_visual.py` verifica los criterios de pausa, el cómputo de los dos relojes y los ajustes en Chromium y WebKit.
 - `python -X utf8 pruebas/caras_visual.py` verifica las consultas con varias caras en Chromium y WebKit. Usa los materiales locales y un servidor simulado.
 - `python pruebas/espacio_visual.py` verifica las seis vistas, el cambio de tamaño, el tutor al dibujar, el giro y la música en Chromium y WebKit. Requiere Playwright para Python y ambos navegadores. Se complementa con `pruebas/chat_visual.py`, `pruebas/dibujo_visual.py` y `pruebas/gestos_visual.py`.
 - `python pruebas/conversacion_visual.py` simula la captura, la voz, el tutor del PC y la red en Chromium y WebKit sin gastar cuota. `python voz.py` prueba la síntesis y la transcripción del PC con audio de ensayo.

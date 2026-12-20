@@ -350,7 +350,7 @@ function layoutExercise(i){
  header.append(top,clocks)
  modal.prepend(header)
  $('pomoMini').onclick=clockSettings
- $('pomoToggle').onclick=toggle
+ $('pomoToggle').onclick=()=>longReason(prefs())?takeLongRest():toggle()
  $('finishTask').onclick=()=>finishExercise(i)
  const context=modal.querySelector('.source')
  const desc=Array.from(modal.children).find(child=>child.tagName==='P')

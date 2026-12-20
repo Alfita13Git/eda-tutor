@@ -99,7 +99,8 @@ function setClockText(id,text){
  if(node&&node.textContent!==text)node.textContent=text
 }
 function tick(){
- if(timer.end){timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.left){timer.end=0;persist();window.onPomodoroEnd?.();if(state.pomodoro?.soundOptIn===true&&state.pomodoro.sound===true)try{let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);g.gain.value=.08;o.start();o.stop(ctx.currentTime+.4);o.onended=()=>ctx.close()}catch{}}}
+ window.checkStudyGoal?.()
+ if(timer.end){timer.left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));if(!timer.left){window.onPomodoroEnd?.();if(state.pomodoro?.soundOptIn===true&&state.pomodoro.sound===true)try{let ctx=new AudioContext(),o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);g.gain.value=.08;o.start();o.stop(ctx.currentTime+.4);o.onended=()=>ctx.close()}catch{}}}
  let time=[Math.floor(timer.left/60),timer.left%60].map(s=>String(s).padStart(2,'0')).join(':'),run=!!timer.end
  setClockText('time',time)
  const offset=String(100*(1-timer.left/timer.len))
@@ -112,9 +113,14 @@ function tick(){
  window.paintClocks?.()
 
 }
-function choose(minutes,kind='Estudio',id=-1){if(timer.left<timer.len&&timer.left>0||timer.end){if(!confirm('¿Cambiar el tiempo y dejar el bloque actual?'))return false}timer={len:minutes*60,left:minutes*60,kind,id,end:0};persist();tick();return true}
-function toggle(){tick();if(timer.end)timer.end=0;else{if(!timer.left)timer.left=timer.len;timer.end=Date.now()+timer.left*1000}persist();tick()}
-$('start').onclick=toggle;$('reset').onclick=()=>{timer.end=0;timer.left=timer.len;persist();tick()}
+function choose(minutes,kind='Estudio',id=-1){if(timer.left<timer.len&&timer.left>0||timer.end){if(!confirm('¿Cambiar el tiempo y dejar el bloque actual?'))return false}bankWork();timer={len:minutes*60,left:minutes*60,kind,id,end:0};persist();tick();return true}
+function toggle(){
+ tick()
+ if(timer.end){bankWork();timer.end=0}
+ else{if(!timer.left)timer.left=timer.len;startPhase()}
+ persist();tick()
+}
+$('start').onclick=toggle;$('reset').onclick=()=>{bankWork();timer.end=0;timer.left=timer.len;persist();tick()}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const x=b.dataset
  if('tab'in x){if(tab===5&&+x.tab===0){day=currentDay();filter=0}tab=+x.tab;render()}
@@ -133,7 +139,7 @@ document.addEventListener('click',e=>{
  if('min'in x)choose(+x.min,b.textContent)
  if('run'in x)toggleExercise(+x.run)
 })
-render();tick()
+render()
 setInterval(()=>{
  if(timer.end)tick()
  else if(state.sessionTime?.since&&!document.hidden)window.paintClocks?.()

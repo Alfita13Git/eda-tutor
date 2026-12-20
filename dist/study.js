@@ -14,6 +14,7 @@ function theme(){
 function recordDay(i){
  const date=today()
  if(!done(i)){delete state.daysDone[i];return}
+ if(sheets[i]?.length)window.markForRest?.(i)
  if(date<20261218||date>20261221)return
  const first=!Object.values(state.daysDone).includes(date)
  state.daysDone[i]=date
@@ -67,7 +68,7 @@ function feedback(i){
  state.done[i]=true;recordDay(i);state.fixed[i]=true;save();render()
  let n=tasks[i][0]<0?similarIds(i).find(j=>!done(j)):ids(tasks[i][0]).find(j=>!done(j))
  if(n===undefined){modal.close();notify(tasks[i][0]<0?'Práctica completada.':'Has terminado el día. Descansa.');return}
- window.recordExercise?.(i)
+ // recordDay ya ha registrado el tiempo del ejercicio antes de avanzar.
  stopVoice();recognition?.abort();moveDock(document.body);if($('campfire'))document.body.appendChild($('campfire'));launchTask(n,focusMode);dockIn()
  }
  $('response').textContent=state.pending[i]||working===i?'Preparando respuesta…':state.feedback[i]||''

@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Pausa larga por minutos o ejercicios · 20 de diciembre de 2026
+
+El Pomodoro ofrece una pausa larga tras 50 minutos en el mismo ejercicio o 3 ejercicios distintos terminados, lo que ocurra antes. La duración larga predeterminada es 15 minutos. Se pueden acumular los minutos entre ejercicios, elegir un solo criterio o seguir con la cadencia clásica de bloques. Los objetivos y el progreso viajan en `pomodoro`. Los tiempos de ambos relojes se solapan sin duplicar minutos. Una pausa larga iniciada a mitad de ejercicio detiene su cronómetro hasta reanudarlo manualmente. El progreso se reinicia al tomar la pausa. Finalizar y marcar como hecho el mismo intento cuentan una sola vez.
+
+Publicado en Cloudflare con versión `0c7364f6-ca09-4870-ad7d-d079070fb5f5`. Pasaron `npm run test:ui`, `npm test`, `npm run test:cloud`, y las pruebas de pausas, espacio, caras y conversación en Chromium y WebKit. En producción se cotejaron los seis recursos y se probó la sincronización de ajustes, dos ejercicios repartidos entre Chromium y WebKit, recompensa y puesta a cero en una cuenta aislada. Sesiones cerradas. Falta prueba en iPad físico.
+
 ## Todas las caras en cada consulta al tutor · 20 de diciembre de 2026
 
 El cliente prepara en orden las caras de `sheets[i]`, también las que no se han visitado, con la tinta propia de cada una y la referencia de la cara visible. Los ejercicios 15 y 16 comparten tinta con el simulacro, cada uno dentro de sus propias páginas. El tutor recibe una única consulta. Se conserva el formato PNG de una hoja y se admite una lista de hasta seis caras más un PNG importado, con límite total de 1.200.000 caracteres. Se mantiene la exportación PNG individual. Si falta una cara se detiene el envío y se indica cuál recuperar. Al corregir cuenta la tinta de cualquier cara. Chat, voz, pistas, soluciones, envío manual y adaptadores local y alojado usan el mismo orden.
