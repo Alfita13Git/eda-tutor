@@ -96,11 +96,12 @@ async function cloudLibrary(query=''){
 async function chatBridge(i,action,question='',givenImage='',prepared=null,request=''){
  if(!currentPaper||i!==active||!sheets[i]?.length||i===14&&!done(i))return
  const target=currentPaper,ref=target.label.slice(0,260)
- const prompt=request||query(i,action,question,!!givenImage)
+ let prompt=request||query(i,action,question,!!givenImage)
  panel('Estudiar con ChatGPT','<p>'+h(ref)+'</p><p id="outcome" role="status">Preparando el ejercicio y tus anotaciones…</p><div id="handoff"></div>')
  const area=$('handoff'),out=$('outcome')
  try{
   const image=prepared||await target.tutorImages(givenImage,true)
+  if(!request)prompt=await withStudyNotes(i,prompt,question)
   if(!area.isConnected||target!==currentPaper)return
   const images=[].concat(image)
   const id=crypto.randomUUID()

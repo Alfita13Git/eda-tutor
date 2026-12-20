@@ -121,8 +121,11 @@ async function syncNow(){
 }
 const polling=new Set()
 function recordReply(i,p,answer){
+ const header=/^Material de apoyo EDa · ([^\r\n]{1,1400})\r?\n/.exec(answer)
+ const refs=header?header[1].split(' | ').slice(0,8):undefined
+ if(header)answer=answer.slice(header[0].length)
  const hist=state.history[i]??=[]
- if(!hist.some(x=>x.key===p.key))hist.push({key:p.key,kind:p.kind,q:p.question,a:answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&answer.trim().endsWith('[AVANZAR]'),retry:answer.trim().endsWith('[REINTENTAR]')})
+ if(!hist.some(x=>x.key===p.key))hist.push({refs,key:p.key,kind:p.kind,q:p.question,a:answer.replace(/\[(AVANZAR|REINTENTAR)\]/g,'').trim(),attempt:p.written,advance:p.action==='Corregir'&&answer.trim().endsWith('[AVANZAR]'),retry:answer.trim().endsWith('[REINTENTAR]')})
  state.history[i]=hist.slice(-30);state.feedback[i]=''
 }
 async function pollTutor(){
@@ -174,7 +177,8 @@ async function ask(i,mode,png=null,chat='',turn=null){
  if(!turn)window.finishCall?.()
  if(!currentPaper||state.pending[i]||working>=0||i===14&&!done(i))return
  const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
- const paper=currentPaper,attempt=answer(i).slice(0,1600),request=query(i,mode,chat,!!png)
+ const paper=currentPaper,attempt=answer(i).slice(0,1600)
+ let request=query(i,mode,chat,!!png)
  if(action==='Corregir'&&!png&&!paper.hasInk()&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
   $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
  }
@@ -187,6 +191,7 @@ async function ask(i,mode,png=null,chat='',turn=null){
  const manual=()=>paper===currentPaper&&chatBridge(i,mode,chat,png||'',image,request)
  try{
   image=await paper.tutorImages(png,false,()=>info.cancelled)
+  if(!info.cancelled&&(state.notes||state.classNotes))request=await withStudyNotes(i,request,chat)
   if(info.cancelled)return
   if(onPC)throw Error('Abre el sitio privado para consultar al tutor.')
   if(info.controller){

@@ -4,6 +4,16 @@
 
 ### Tutor privado del PC para la web
 
+#### Qué recibe el tutor
+
+Cada consulta lleva las caras del ejercicio con tus trazos, tu intento, la pregunta y hasta cinco turnos recientes. El cuaderno selecciona además líneas relacionadas de **Mis notas** y de los apuntes de vídeos clasificados como EDa o Estructuras de Datos. Si Drive no responde, puedes seguir preguntando sin esos apuntes de vídeo.
+
+El tutor del PC vinculado y el perfil principal local consultan también los materiales privados de esta instalación. El buscador de `apuntes.py` elige por tema, palabras de la pregunta y, en el simulacro, cara visible. Busca en los subtítulos depurados de las clases, las capturas con índice, las guías, fichas, resúmenes y ejemplos de los temas 01 a 06, la plantilla Java, el cuaderno resuelto y los problemas de clase de Fuentes. En voz utiliza una selección de texto más breve. Prioriza el enunciado actual y la plantilla para las firmas. Los subtítulos pueden contener errores.
+
+Despliega **Material de apoyo** bajo la respuesta o solución para comprobar qué recibió el tutor. Los tiempos de las capturas son aproximados. La lista muestra material aportado, no una garantía de que cada fragmento se haya utilizado. Al escuchar la respuesta no se recitan los títulos.
+
+Los originales y el índice permanecen en el PC. Solo los extractos e imágenes elegidos acompañan a la consulta de Codex. La respuesta y los títulos se sincronizan con tu cuenta. El envío manual y el acceso directo desde el navegador no leen el índice privado. Para aprovecharlo desde el iPad deja encendido el PC con Tutor EDa conectado. El índice se guarda en `referencias-eda.json` dentro del directorio de datos del tutor, fuera de Git. Se reconstruye si cambian los ficheros admitidos, sus tamaños o sus fechas. Para extraer texto y páginas de PDF se requiere PyMuPDF en el Python del tutor.
+
 Abre **Tutor EDa** en el escritorio de Windows. El panel indica si el tutor está conectado, corrigiendo, en pausa o detenido. Su botón principal inicia o detiene el proceso del PC. La casilla **Iniciar el tutor al entrar en Windows** controla el siguiente inicio de sesión del usuario. Activarla o desactivarla no cambia el proceso actual. Cerrar el panel tampoco detiene el tutor. **Abrir cuaderno web** abre la web compartida con el iPad.
 
 Para reinstalar el acceso al escritorio desde este proyecto, ejecuta `python panel_tutor.py --instalar` en Windows con Python, Tk y Pillow. La casilla crea o quita el acceso directo propio del usuario en la carpeta Inicio. No requiere permisos de administrador. Para comprobar el panel sin modificar el inicio real ni el proceso de estudio, ejecuta `python -X utf8 pruebas/panel_tutor.py`.
@@ -123,6 +133,7 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
 - `python -X utf8 pruebas/pausas_visual.py` verifica los criterios de pausa, el cómputo de los dos relojes y los ajustes en Chromium y WebKit.
+- `python -X utf8 pruebas/referencias.py` comprueba la búsqueda local, la separación de cuentas y la actualización del índice con la biblioteca de EDa disponible y sin consultar a Codex.
 - `python -X utf8 pruebas/caras_visual.py` verifica las consultas con varias caras en Chromium y WebKit. Usa los materiales locales y un servidor simulado.
 - `python pruebas/espacio_visual.py` verifica las seis vistas, el cambio de tamaño, el tutor al dibujar, el giro y la música en Chromium y WebKit. Requiere Playwright para Python y ambos navegadores. Se complementa con `pruebas/chat_visual.py`, `pruebas/dibujo_visual.py` y `pruebas/gestos_visual.py`.
 - `python pruebas/conversacion_visual.py` simula la captura, la voz, el tutor del PC y la red en Chromium y WebKit sin gastar cuota. `python voz.py` prueba la síntesis y la transcripción del PC con audio de ensayo.

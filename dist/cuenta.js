@@ -17,7 +17,7 @@ async function webTutor(){
    box.innerHTML='<h3>Tutor del PC · '+(pc.paused?'En pausa':pc.online?'Conectado':'Sin conexión')+'</h3>'+
     '<p>'+(pc.paused?'Reanúdalo para recibir consultas desde este cuaderno.':pc.online?'Abre un ejercicio y pulsa «Corregir intento», «Una pista» o «Explícame». La respuesta aparecerá aquí, en tu cuaderno.':'Abre «Iniciar tutor EDa» en el PC. Déjalo conectado y sin suspender. La conexión puede tardar unos segundos.')+'</p>'+
     '<div class="pngActions"><button class="secondary" id="togglePC">'+(pc.paused?'Reanudar tutor':'Pausar tutor')+'</button><button class="link" id="refreshPC">Actualizar</button></div><p role="status" id="pcNotice"></p>'+
-    '<details><summary>Privacidad y consumo</summary><p>Al pedir ayuda, tu PC recibe la consulta, el contexto reciente y todas las caras del ejercicio con tus trazos. Codex utiliza la cuenta de ChatGPT vinculada en ese PC. Al pausar se cancelan las consultas pendientes.</p></details><details><summary>Usar ChatGPT manualmente</summary>'+manual+'</details>'
+    '<details><summary>Privacidad y consumo</summary><p>Al pedir ayuda, tu PC recibe la consulta, el contexto reciente y todas las caras del ejercicio con tus trazos. También se seleccionan tus notas relacionadas de EDa. En el PC, el tutor añade fragmentos de clase y apuntes pertinentes antes de consultar a Codex. Codex utiliza la cuenta de ChatGPT vinculada en ese PC. Al pausar se cancelan las consultas pendientes.</p></details><details><summary>Usar ChatGPT manualmente</summary>'+manual+'</details>'
    $('refreshPC').onclick=webTutor
    $('togglePC').onclick=async e=>{
     const btn=e.currentTarget,notice=$('pcNotice')

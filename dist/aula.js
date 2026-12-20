@@ -321,7 +321,7 @@ function updateTutor(i){
   if($('solutionContent').answer!==last?.a){
    if(reading&&$('solutionContent').contains(reading))stopVoice()
    $('solutionContent').answer=last?.a
-   $('solutionContent').innerHTML=last?'<button class="link" id="hearSolution">'+ic('sound')+'Escuchar solución</button>'+visualizeReply(last.a):''
+   $('solutionContent').innerHTML=last?'<button class="link" id="hearSolution">'+ic('sound')+'Escuchar solución</button>'+visualizeReply(last.a)+supportDetails(last):''
    if(last)$('hearSolution').onclick=e=>voice(last.a,e.currentTarget)
   }
   $('getSolution').textContent=last?'Volver a explicar':'Mostrar solución'
@@ -392,7 +392,7 @@ function layoutExercise(i){
   solution.innerHTML='<button class="secondary" id="getSolution">Mostrar solución</button><div id="solutionContent"></div>'
   side.append(tutor,solution)
   $('getSolution').onclick=()=>ask(i,'Muéstrame la solución completa de todo el ejercicio. La solicito expresamente. Justifica cada paso, usa un esquema y termina con una comprobación del resultado.')
-  tutor.querySelector('.boxTitle').append(infoButton('Cómo trabaja el tutor','Al pedir ayuda, el tutor recibe todas las caras del ejercicio con tus anotaciones, la duda y el contexto reciente. Puedes cancelar mientras responde. El dictado admite 30 segundos y se puede revisar antes de enviarlo.'))
+  tutor.querySelector('.boxTitle').append(infoButton('Cómo trabaja el tutor','Al pedir ayuda, el tutor recibe todas las caras del ejercicio con tus anotaciones, la duda y el contexto reciente. El tutor del PC autorizado busca ejemplos, apuntes, capturas y fragmentos de clase. Despliega «Material de apoyo» para ver qué recibió. También se incluyen notas relacionadas de este cuaderno y de las clases de EDa. Puedes cancelar mientras responde. El dictado admite 30 segundos y se puede revisar antes de enviarlo.'))
   tutor.querySelector('button[data-pc]')?.remove()
   setupTutor(tutor)
   setupAnswer(i,tutor,responseArea)

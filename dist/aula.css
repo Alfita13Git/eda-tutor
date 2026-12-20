@@ -323,6 +323,9 @@ video#fireVideo{object-fit:cover}
  .classLayout{margin-top:14px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.tutorSources{font-size:.84rem;margin-top:12px;color:var(--muted);overflow-wrap:anywhere;line-height:1.55}
+.tutorSources summary{cursor:pointer;color:var(--action);font-weight:600;padding:6px 0}
+.tutorSources ul{padding-left:20px;margin:6px 0}
 
 /* La conversación desplaza solo el historial. El editor queda fuera del área desplazable. */
 #studySide[data-side=tutor]{height:var(--tutor-room,calc(100dvh - 160px));min-height:240px;display:flex;flex-direction:column;overflow:hidden;padding:12px}

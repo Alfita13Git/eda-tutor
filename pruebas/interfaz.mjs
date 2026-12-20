@@ -773,10 +773,11 @@ if(target==='local'){
  console.log('Tutor web simulado · compartir, vincular, cambiar, corregir, cancelar y desvincular sin perder el historial OK')
  let pcPaused=false,pcTask,pcDone=false
  cloud.w.fetch=async (url,opt)=>{
+  if(url==='/api/files')return Response.json({files:[{path:'EDa/Día 3.mp4',hash:'a'.repeat(64)},{path:'ArCo/Día 3.mp4',hash:'b'.repeat(64)}]})
   if(url==='/api/session')return Response.json({pcTutor:{online:!pcPaused,paused:pcPaused}})
   if(url==='/api/tutor-pc'){pcPaused=JSON.parse(opt.body).paused;return Response.json({online:!pcPaused,paused:pcPaused})}
   if(url==='/api/submit'){pcTask=JSON.parse(opt.body);return Response.json({accepted:true})}
-  if(url.startsWith('/api/result?id='))return Response.json(pcDone?{status:'done',answer:'El primero en entrar sale primero. [AVANZAR]'}:{status:'running'})
+  if(url.startsWith('/api/result?id='))return Response.json(pcDone?{status:'done',answer:'Material de apoyo EDa · Clase 3 · 00:35:00 | Plantilla Java ESI · pág. 7\nEl primero en entrar sale primero. [AVANZAR]'}:{status:'running'})
   return previousFetch(url,opt)
  }
  await cloud.run('webTutor()')
@@ -786,11 +787,19 @@ if(target==='local'){
  cloud.$('togglePC').click();await now()
  assert(!pcPaused)
  cloud.$('toolsBox').close()
+ cloud.run("state.notes='La pila tiene cima';state.classNotes={['a'.repeat(64)]:'[23:12] Frente de la cola',['b'.repeat(64)]:'cola ajena'}")
  await cloud.run("ask(0,'Corrige el PNG',"+JSON.stringify(png)+")")
  assert.equal(pcTask.image,png)
+ assert.match(pcTask.query,/Frente de la cola/)
+ assert.match(pcTask.query,/La pila tiene cima/)
+ assert.doesNotMatch(pcTask.query,/cola ajena/)
+ assert(pcTask.query.length<=16000)
  await now();pcDone=true;await cloud.run('pollTutor()')
  assert(cloud.run('state.history[0].at(-1).advance'))
  assert.match(cloud.$('feedback').textContent,/primero en entrar/)
+ assert.equal(cloud.run('state.history[0].at(-1).a'),'El primero en entrar sale primero.')
+ assert.match(cloud.$('feedback').querySelector('.tutorSources').textContent,/Clase 3 · 00:35:00/)
+ assert.match(cloud.$('feedback').querySelector('.tutorSources').textContent,/Plantilla Java ESI · pág. 7/)
  assert.equal(cloud.run('state.pending[0]'),undefined)
  cloud.w.fetch=previousFetch
  console.log('Tutor del PC en interfaz web · activar, pausar, procesar PNG y mostrar respuesta en el mismo ejercicio OK')

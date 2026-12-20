@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Material de apoyo del tutor · 20 de diciembre de 2026
+
+El tutor del PC vinculado y el perfil principal local añaden una selección de apuntes a cada petición. `apuntes.py` indexa los recursos admitidos de la instalación, con caché privada fuera de Git. En la comprobación hubo 165 archivos y 489 referencias, entre ellas 199 fragmentos de las cuatro clases, 133 capturas y páginas visuales de la plantilla. La selección de hasta ocho referencias distingue imágenes del alumno y de apoyo. Para voz se elige solo texto de apoyo. El navegador añade notas relevantes del propio cuaderno y apuntes de vídeos de EDa. Los perfiles ajenos no acceden al índice. El adaptador directo y el envío manual no tienen acceso al material privado del PC.
+
+El prefijo del tutor con los títulos se guarda separado del texto y se muestra en **Material de apoyo**. No se lee en voz alta. El proceso de enlace de Windows arranca un proceso Python por pregunta, sin reinicio del panel. La consulta real sobre PriorityQueue identificó los minutos 35:00 y 36:53 de la clase 3. Pasaron las pruebas de referencias, interfaz, servidor, nube, chat, conversación, caras, espacio y pausas. Publicado en Cloudflare con versión `aea93d6b-9aee-437e-a2ef-5825eeb378ed`. Se cotejaron seis recursos y se probó la sincronización del desplegable con una respuesta de ensayo entre Chromium y WebKit. Sesiones de prueba cerradas. Falta prueba en el iPad físico.
+
 ## Pausa larga por minutos o ejercicios · 20 de diciembre de 2026
 
 El Pomodoro ofrece una pausa larga tras 50 minutos en el mismo ejercicio o 3 ejercicios distintos terminados, lo que ocurra antes. La duración larga predeterminada es 15 minutos. Se pueden acumular los minutos entre ejercicios, elegir un solo criterio o seguir con la cadencia clásica de bloques. Los objetivos y el progreso viajan en `pomodoro`. Los tiempos de ambos relojes se solapan sin duplicar minutos. Una pausa larga iniciada a mitad de ejercicio detiene su cronómetro hasta reanudarlo manualmente. El progreso se reinicia al tomar la pausa. Finalizar y marcar como hecho el mismo intento cuentan una sola vez.
