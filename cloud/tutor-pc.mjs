@@ -1,3 +1,4 @@
+import {validTutorImages} from '../worker/imagenes.mjs'
 import {sha} from './identidad.mjs'
 import {studyTitles} from './generated.mjs'
 
@@ -54,7 +55,7 @@ function payload(b){
  if(b.audio==='record'&&typeof b.clip==='string'&&b.clip.length<1250000&&/^[a-zA-Z0-9+/=]+$/.test(b.clip))return {audio:'record',clip:b.clip}
  if(b.audio||!Number.isInteger(b.id)||b.id<0||(b.id>=24&&(b.id<32||!studyTitles[b.id]))||
     !['Pista','Corregir','Explicar'].includes(b.action)||typeof b.query!=='string'||!b.query.trim()||b.query.length>16000)return null
- if(typeof b.image!=='string'||b.image.length>1200000||!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(b.image))return null
+ if(!validTutorImages(b.image))return null
  return {id:b.id,query:b.query,image:b.image,action:b.action}
 }
 export async function studentPC(req,store){

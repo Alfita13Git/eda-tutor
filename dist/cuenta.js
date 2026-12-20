@@ -12,12 +12,12 @@ async function webTutor(){
  try{
   const pc=await refreshPlanTutor()
   if(!box.isConnected)return
-  const manual='<p>En el ejercicio, pulsa «Preparar para ChatGPT». Comparte tu hoja y la consulta, y pega la respuesta en EDa para guardarla.</p>'
+  const manual='<p>En el ejercicio, pulsa «Preparar para ChatGPT». Comparte todas las caras y la consulta, y pega la respuesta en EDa para guardarla.</p>'
   if(pc&&!planTutor?.available){
    box.innerHTML='<h3>Tutor del PC · '+(pc.paused?'En pausa':pc.online?'Conectado':'Sin conexión')+'</h3>'+
     '<p>'+(pc.paused?'Reanúdalo para recibir consultas desde este cuaderno.':pc.online?'Abre un ejercicio y pulsa «Corregir intento», «Una pista» o «Explícame». La respuesta aparecerá aquí, en tu cuaderno.':'Abre «Iniciar tutor EDa» en el PC. Déjalo conectado y sin suspender. La conexión puede tardar unos segundos.')+'</p>'+
     '<div class="pngActions"><button class="secondary" id="togglePC">'+(pc.paused?'Reanudar tutor':'Pausar tutor')+'</button><button class="link" id="refreshPC">Actualizar</button></div><p role="status" id="pcNotice"></p>'+
-    '<details><summary>Privacidad y consumo</summary><p>Al pedir ayuda, tu PC recibe la consulta, el contexto reciente y la hoja visible con tus trazos. Codex utiliza la cuenta de ChatGPT vinculada en ese PC. Al pausar se cancelan las consultas pendientes.</p></details><details><summary>Usar ChatGPT manualmente</summary>'+manual+'</details>'
+    '<details><summary>Privacidad y consumo</summary><p>Al pedir ayuda, tu PC recibe la consulta, el contexto reciente y todas las caras del ejercicio con tus trazos. Codex utiliza la cuenta de ChatGPT vinculada en ese PC. Al pausar se cancelan las consultas pendientes.</p></details><details><summary>Usar ChatGPT manualmente</summary>'+manual+'</details>'
    $('refreshPC').onclick=webTutor
    $('togglePC').onclick=async e=>{
     const btn=e.currentTarget,notice=$('pcNotice')
@@ -36,7 +36,7 @@ async function webTutor(){
   }
   const linked=planActive()
   box.innerHTML=(linked?'<h3>'+h(planTutor.label)+'</h3><p>Corrección directa disponible hasta las '+new Date(planTutor.expires).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+'.</p>':'<h3>Corregir desde el cuaderno</h3>')+
-   '<p>Al pedir ayuda, EDa enviará a OpenAI la hoja visible, tu consulta y los últimos cinco turnos del ejercicio. La respuesta se guardará en este cuaderno.</p>'+
+   '<p>Al pedir ayuda, EDa enviará a OpenAI todas las caras del ejercicio con tus trazos, tu consulta y los últimos cinco turnos del ejercicio. La respuesta se guardará en este cuaderno.</p>'+
    '<p>Usa tu plan de ChatGPT en los dispositivos de esta cuenta. Revisa los límites y créditos en ChatGPT antes de aceptar. EDa no usará una clave de pago.</p>'+
    '<div class="pngActions"><button class="primary" data-oai-siwc-button id="planLink">'+(linked?'Cambiar cuenta de ChatGPT':'Continuar con ChatGPT')+'</button>'+(linked?'<button class="secondary" id="planOff">Desvincular</button>':'')+'</div><p id="planError"></p>'+
    (linked?'<small>Puedes iniciar sesión con otra cuenta de ChatGPT. Tu cuaderno y tu progreso se conservan.</small>':'')+'<details><summary>Modo manual</summary>'+manual+'</details>'

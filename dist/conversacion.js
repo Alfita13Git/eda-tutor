@@ -2,7 +2,7 @@
 ;(()=>{
  let session=null
  const live=s=>session===s&&s.work.isConnected&&modal.open&&s.exercise===active&&s.sheet===currentPaper?.key
- const prompt='Conversación de voz mientras dibujo. Usa la hoja actual y la última pregunta. Responde en español hablado, en dos o tres frases breves, hasta 65 palabras, con un solo paso concreto. Si hay un dibujo, indica dónde mirar. Evita leer código largo, tablas o fórmulas en voz alta. Si no se distingue algo, pregunta. No adelantes la solución salvo petición expresa.'
+ const prompt='Conversación de voz mientras dibujo. Usa todas las caras del ejercicio y la última pregunta. Responde en español hablado, en dos o tres frases breves, hasta 65 palabras, con un solo paso concreto. Si hay un dibujo, indica dónde mirar. Evita leer código largo, tablas o fórmulas en voz alta. Si no se distingue algo, pregunta. No adelantes la solución salvo petición expresa.'
  function show(s,phase,label,action){
   s.phase=phase
   s.status.textContent=label

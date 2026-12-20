@@ -209,12 +209,17 @@ try {
   assert.equal((await bob.request('/api/sync')).data.online,false)
   await bob.request('/api/submit',{body:job,status:404})
   await alice.request('/api/submit',{body:{...job,image:'file://secret'},status:400})
+  const jpeg='data:image/jpeg;base64,/9j/2Q=='
+  for(const image of [[],[paper],[paper,'https://example.invalid'],Array(8).fill(jpeg),Array(7).fill('data:image/jpeg;base64,/9j/'+'A'.repeat(175000))]){
+   await alice.request('/api/submit',{body:{...job,image},status:400})
+  }
+  job.image=[jpeg,paper,jpeg]
   await alice.request('/api/submit',{body:{...job,id:31},status:400})
   await alice.request('/api/submit',{body:job})
   await alice.request('/api/submit',{body:job})
   const claimed=await relay({action:'next'})
   assert.equal(claimed.id,job.key)
-  assert.equal(claimed.request.image,paper)
+  assert.deepEqual(claimed.request.image,job.image)
   assert.equal(claimed.request.extra,undefined)
   assert.equal((await relay({action:'next'})).status,'idle')
   const result='/api/result?id='+job.key

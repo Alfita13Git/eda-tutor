@@ -30,7 +30,7 @@ async function provider(req){
  assert.equal(req.url,'https://api.openai.com/v1/responses')
  const b=await req.json()
  assert.equal(b.stream,true);assert.equal(b.store,false);assert.equal(b.model,'test-model')
- assert.equal(b.input[0].content[1].image_url,image)
+ assert.deepEqual(b.input[0].content.slice(1).map(item=>item.image_url),calls===0?[image,jpeg,image]:[image])
  calls++
  if(mode==='limit')return Response.json({},{status:429})
  const delta='data: '+JSON.stringify({type:'response.output_text.delta',delta:'Revisa la pila. [REINTENTAR]'})+'\r\n\r\n'
@@ -61,6 +61,7 @@ async function account(email,password,action){
  return call
 }
 const image='data:image/png;base64,iVBORw0KGgoAAA=='
+const jpeg='data:image/jpeg;base64,/9j/2Q=='
 try{
  const password=crypto.randomUUID()
  const a=await account('a@example.invalid',password,'register'),ipad=await account('a@example.invalid',password,'login'),b=await account('b@example.invalid',password,'register')
@@ -88,9 +89,10 @@ try{
  assert(t.linked);assert.equal(t.label,'Prueba')
  assert.equal((await b('/api/session')).tutor.linked,false)
  const query=()=>({action:'ask',link:t.link,id:crypto.randomUUID(),image,query:'Corrige mi hoja.'})
- const firstAsk=query()
+ const firstAsk={...query(),image:[image,jpeg,image]}
  await b(api,firstAsk,409)
  await ipad(api,{...query(),image:'https://example.invalid'},400)
+ await ipad(api,{...query(),image:[image,'https://example.invalid']},400)
  assert.equal(calls,0)
  assert.equal((await ipad(api,firstAsk)).answer,'Revisa la pila. [REINTENTAR]')
  await a(api,firstAsk,409)

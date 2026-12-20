@@ -1,5 +1,11 @@
 # Contexto de desarrollo EDa
 
+## Todas las caras en cada consulta al tutor · 20 de diciembre de 2026
+
+El cliente prepara en orden las caras de `sheets[i]`, también las que no se han visitado, con la tinta propia de cada una y la referencia de la cara visible. Los ejercicios 15 y 16 comparten tinta con el simulacro, cada uno dentro de sus propias páginas. El tutor recibe una única consulta. Se conserva el formato PNG de una hoja y se admite una lista de hasta seis caras más un PNG importado, con límite total de 1.200.000 caracteres. Se mantiene la exportación PNG individual. Si falta una cara se detiene el envío y se indica cuál recuperar. Al corregir cuenta la tinta de cualquier cara. Chat, voz, pistas, soluciones, envío manual y adaptadores local y alojado usan el mismo orden.
+
+Publicada en Cloudflare la versión `1ab8c6dd-ab00-48d0-9443-e2433a582cfa`. Pasaron `npm run test:ui`, `npm test`, `npm run test:cloud`, las pruebas visuales de conversación, chat, gestos, dibujo y espacio, y `pruebas/caras_visual.py` en Chromium y WebKit. En Chromium se prepararon los 30 ejercicios de más de una cara, 69 caras en total. El tutor real del PC leyó en orden tres números contenidos en tres imágenes sintéticas. En producción se cotejaron los siete scripts modificados y se comprobó el paquete manual desde la segunda de tres caras sintéticas en una cuenta de prueba, con cierre de sesión. El adaptador directo de ChatGPT se probó con respuesta simulada. Sin prueba en iPad físico.
+
 ## Conexión del tutor de Windows · 19 de diciembre de 2026
 
 La sesión independiente de ChatGPT se verificó correctamente. Las dos IPv4 de la URL pública de EDa agotaron el tiempo de conexión TCP desde esta red. El tutor de Windows ahora usa como alternativa temporal la entrada de workers.dev de Cloudflare si falla la conexión TCP al destino original. Se mantiene la comprobación TLS del nombre completo de EDa, con Host y SNI originales. No se repiten peticiones HTTP ni se alteran el DNS, los certificados o el inicio de Windows. Se restablece el estado del panel en cuanto llega una respuesta válida.

@@ -78,7 +78,7 @@ export default {async fetch(r,env){
    else return bad('El audio no es válido o es demasiado largo.')
   }else if(!Number.isInteger(b.id)||b.id<0||(b.id>=24&&(b.id<32||!studyTitles[b.id]))||typeof b.query!=='string'||b.query.length>16000||!['Pista','Corregir','Explicar'].includes(b.action))return bad('Consulta no válida')
   if(now-await health()>=65000)return bad('El tutor del PC está desconectado. Tu ejercicio queda guardado.',503)
-  if(b.image&&(!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(b.image)||b.image.length>1200000))return bad('El dibujo supera el tamaño admitido.',413)
+  if(b.image&&!validTutorImages(b.image))return bad('Revisa las imágenes y su tamaño total.',413)
   await q("DELETE FROM tutor_jobs WHERE created<? OR (created<? AND answer LIKE 'data:audio/%')",now-86400000,now-900000).run()
   let job=await q("INSERT OR IGNORE INTO tutor_jobs(id,created,status,payload) SELECT ?,?,'waiting',? WHERE (SELECT COUNT(*) FROM tutor_jobs WHERE status IN ('waiting','running') AND created>?)<3",b.key,now,JSON.stringify(b),now-240000).run()
   if(!job.meta.changes&&!await q('SELECT id FROM tutor_jobs WHERE id=?',b.key).first())return bad('El tutor está ocupado. Espera a que termine.',429)

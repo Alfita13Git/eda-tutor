@@ -32,7 +32,7 @@ function paintStatus(){
  $('saveWarning').hidden=!(problem||offline)
  $('saveWarning').textContent=msg
  if($('online'))$('online').textContent=planActive()?'ChatGPT · '+planTutor.label:planTutor?.linked?'ChatGPT · Vuelve a vincular':connected?'Tutor activo · PC':'Corrección manual'
- if($('inkStatus'))$('inkStatus').textContent=problem||(!readyInk?'Preparando la hoja…':msg+' · '+(active===14&&!done(14)?'Simulacro sin pistas':'El tutor recibe los trazos de la hoja visible.'))
+ if($('inkStatus'))$('inkStatus').textContent=problem||(!readyInk?'Preparando la hoja…':msg+' · '+(active===14&&!done(14)?'Simulacro sin pistas':sheets[active]?.length>1?'Tutor · '+sheets[active].length+' caras con tus trazos':'Tutor · Hoja con tus trazos'))
 }
 function schedule(){
  remember();paintStatus();clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,650)
@@ -174,17 +174,19 @@ async function ask(i,mode,png=null,chat='',turn=null){
  if(!turn)window.finishCall?.()
  if(!currentPaper||state.pending[i]||working>=0||i===14&&!done(i))return
  const action=mode.startsWith('Corrige')?'Corregir':mode.startsWith('Dame')?'Pista':'Explicar'
- const paper=currentPaper,attempt=answer(i).slice(0,1600),request=(query(i,mode)+(chat?'\nPregunta de este turno: '+chat:'')).slice(-15950)
- if(action==='Corregir'&&!png&&!inkBank[paper.key]?.length&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
+ const paper=currentPaper,attempt=answer(i).slice(0,1600),request=query(i,mode,chat,!!png)
+ if(action==='Corregir'&&!png&&!paper.hasInk()&&!state.answers[i]?.trim()&&!(i===0&&Object.values(state.trace).some(x=>x.trim()))&&!([15,16].includes(i)&&state.answers[14]?.trim())){
   $('response').textContent='Escribe o dibuja tu primer paso. Si te has bloqueado, pulsa «Una pista».';return
  }
- const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.caption.split('para corregir: ')[1].split(' (')[0]+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
+ const info={key:crypto.randomUUID(),task:i,kind:mode.startsWith('Muéstrame la solución')?'solution':'tutor',action,written:attempt,question:chat||((png?'Analizar PNG':action)+' · '+paper.label+(state.questions[i]?' · '+state.questions[i]:'')),talk:!!chat}
  if(turn){info.key=turn.key;info.talk=false}
  if(!turn&&planActive()){info.controller=new AbortController();info.link=planTutor.link}
  preparing=info;working=i;state.feedback[i]='';if(!turn)window.selectSide?.(info.kind);feedback(i)
  if($('tutorLog'))$('tutorLog').followNext=true
+ let image
+ const manual=()=>paper===currentPaper&&chatBridge(i,mode,chat,png||'',image,request)
  try{
-  const image=png||await paper.snapshot(true)
+  image=await paper.tutorImages(png,false,()=>info.cancelled)
   if(info.cancelled)return
   if(onPC)throw Error('Abre el sitio privado para consultar al tutor.')
   if(info.controller){
@@ -205,7 +207,7 @@ async function ask(i,mode,png=null,chat='',turn=null){
    if(info.cancelled)return
   }
   if(turn&&!connected)throw Error('El tutor del PC está desconectado.')
-  if(!connected){await chatBridge(i,mode,chat,png||'');return}
+  if(!connected){await manual();return}
   if(hosted&&!image)throw Error('Actualiza el enunciado o adjunta una hoja antes de pedir ayuda.')
   await api('submit',{key:info.key,id:i,action,query:request,image})
   if(info.cancelled){await api('cancel',{id:info.key});return}
@@ -215,13 +217,13 @@ async function ask(i,mode,png=null,chat='',turn=null){
     delete state.draft[i]
     if(active===i&&$('chatInput'))$('chatInput').value=''
    }
-   if(active===i)speechStatus('Pregunta enviada. El tutor está preparando la respuesta.')
+   if(active===i)speechStatus(Array.isArray(image)?'Pregunta enviada con las '+sheets[i].length+' caras del ejercicio.':'Pregunta enviada. El tutor está preparando la respuesta.')
   }
   save();pollTutor()
  }catch(e){
   if(info.cancelled)return
   if(info.controller&&[403,409].includes(e.status))refreshPlanTutor().catch(()=>{})
-  if(!turn&&!info.controller&&e.status===503&&active===i){connected=false;paintStatus();await chatBridge(i,mode,chat,png||'');return}
+  if(!turn&&!info.controller&&image!==undefined&&e.status===503&&active===i){connected=false;paintStatus();await manual();return}
   state.feedback[i]=e.message||'No se pudo enviar la consulta.'
   if(active===i&&chat&&!turn)speechStatus(state.feedback[i])
  }

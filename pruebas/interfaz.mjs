@@ -512,6 +512,11 @@ if(target==='local'){
  }
  await run("chatBridge(6,'Corrige el ejercicio')")
  assert($('copyMsg'));assert($('pngChat').href.startsWith('data:image/png'))
+ assert.equal($('handoff').querySelectorAll('a[download]').length,2)
+ const rpc=await fetch('/mcp',{method:'POST',body:JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name:'eda_leer_intento',arguments:{}}})})
+ const parts=(await rpc.json()).result.content
+ assert.deepEqual(parts.slice(1).map(item=>item.type),['image','image'])
+ assert.notEqual(parts[1].data,parts[2].data)
 }else{
  const rpc=async(name,args={})=>{
   const body=JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name,arguments:args}})

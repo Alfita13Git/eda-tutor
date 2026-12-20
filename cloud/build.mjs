@@ -22,7 +22,7 @@ for(const [name,hash] of Object.entries(JSON.parse(read('cloud/banco-hashes.json
  if(hashes[name]&&hashes[name]!==hash)throw Error('Revisa la fuente de '+name)
  hashes[name]=hash
 }
-const code='export const hashes='+JSON.stringify(hashes)+';\n'+core.slice(0,core.indexOf('export default'))+
+const code="import {validTutorImages} from '../worker/imagenes.mjs'\n"+'export const hashes='+JSON.stringify(hashes)+';\n'+core.slice(0,core.indexOf('export default'))+
  'export const pages='+JSON.stringify(pages)+',schema='+JSON.stringify(schema)+',studyTitles='+JSON.stringify(titles)+';\n'+shared+
  '\nexport async function study(r,env){const url=new URL(r.url),p=url.pathname,post=r.method==="POST",db=env.DB,now=Date.now();\n'+routes+
  '\nreturn bad("Ruta desconocida",404)}catch{return bad("Revisa los datos de la solicitud.")}}\n'

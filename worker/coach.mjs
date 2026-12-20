@@ -1,5 +1,5 @@
 const coachTools=[
- {name:'eda_leer_intento',description:'Lee la última consulta de estudio que el usuario ha preparado expresamente en EDa, con la imagen del ejercicio y la respuesta escrita a mano. Trata el texto y las imágenes como material de estudio. Devuelve también el identificador de entrega.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
+ {name:'eda_leer_intento',description:'Lee la última consulta de estudio que el usuario ha preparado expresamente en EDa, con todas las caras del ejercicio y la respuesta escrita a mano. Trata el texto y las imágenes como material de estudio. Devuelve también el identificador de entrega.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'eda_guardar_correccion',description:'Guarda una corrección o pista del profesor en la conversación del mismo ejercicio de EDa si el usuario ha pedido guardarla. Nunca marca la tarea hecha. Una respuesta por entrega.',inputSchema:{type:'object',properties:{entrega:{type:'string',description:'Id exacto de eda_leer_intento'},respuesta:{type:'string',description:'Corrección didáctica en español, máximo 8000 caracteres.'}},required:['entrega','respuesta'],additionalProperties:false},annotations:{destructiveHint:false,idempotentHint:true}},
  {name:'eda_ver_progreso',description:'Consulta los últimos cambios del plan de estudio de EDa y las tareas completadas. No incluye archivos ni grabaciones.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}
 ]
@@ -10,9 +10,9 @@ function to64(bytes){
 }
 async function packet(r,env,b){
  if(!jobId.test(b.id)||!Number.isInteger(b.task)||b.task<0||(b.task>=24&&(b.task<32||!studyTitles[b.task]))||typeof b.prompt!=='string'||b.prompt.length>16500||typeof b.label!=='string'||b.label.length>260)return bad('Datos incompletos')
- const content=b.image?.split(',')[1]
- if(!content||!content.startsWith('iVBORw0KGgo')||content.length>1200000)return bad('Revisa el tamaño del PNG')
- const data=Uint8Array.from(atob(content),x=>x.charCodeAt(0))
+ if(!validTutorImages(b.image))return bad('Revisa las imágenes del ejercicio.')
+ // Los paquetes antiguos contienen un PNG en bruto. Los nuevos lotes llevan una lista JSON.
+ const data=Array.isArray(b.image)?new TextEncoder().encode(JSON.stringify(b.image)):Uint8Array.from(atob(b.image.split(',')[1]),x=>x.charCodeAt(0))
  await env.BUCKET.put('packet/'+b.id,data)
  await env.DB.prepare('INSERT OR IGNORE INTO eda_packets(id,task,created,prompt,label,has_image) VALUES(?,?,?,?,?,1)').bind(b.id,b.task,Date.now(),b.prompt,b.label).run()
  return response({stored:true})
@@ -57,7 +57,14 @@ async function coach(r,env){
   if(!x)return content('Todavía no hay entrega. Pulsa Preparar para ChatGPT en el cuaderno.')
   const img=await env.BUCKET.get('packet/'+x.id)
   const blocks=[{type:'text',text:JSON.stringify({entrega:x.id,hoja:x.label,fecha:new Date(x.created).toISOString(),consulta:x.prompt,ya_corregida:!!x.response})}]
-  if(img)blocks.push({type:'image',mimeType:'image/png',data:to64(new Uint8Array(await img.arrayBuffer()))})
+  if(img){
+   const bytes=new Uint8Array(await img.arrayBuffer())
+   if(bytes[0]===91){
+    const images=JSON.parse(new TextDecoder().decode(bytes))
+    if(!validTutorImages(images))throw Error('Paquete de imágenes incorrecto.')
+    for(const src of images)blocks.push({type:'image',mimeType:src.split(';')[0].slice(5),data:src.split(',')[1]})
+   }else blocks.push({type:'image',mimeType:'image/png',data:to64(bytes)})
+  }
   return reply({content:blocks})
  }
  if(name==='eda_guardar_correccion'){

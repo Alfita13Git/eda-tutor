@@ -93,32 +93,44 @@ async function cloudLibrary(query=''){
  }
  group.onchange=search.oninput=filterFiles;filterFiles()
 }
-async function chatBridge(i,action,question='',givenImage=''){
+async function chatBridge(i,action,question='',givenImage='',prepared=null,request=''){
  if(!currentPaper||i!==active||!sheets[i]?.length||i===14&&!done(i))return
- const target=currentPaper,ref=target.caption.split('para corregir: ')[1].split(' (')[0]
- const prompt=(query(i,action)+(question?'\nPregunta adicional: '+question:'')).slice(-16000)
+ const target=currentPaper,ref=target.label.slice(0,260)
+ const prompt=request||query(i,action,question,!!givenImage)
  panel('Estudiar con ChatGPT','<p>'+h(ref)+'</p><p id="outcome" role="status">Preparando el ejercicio y tus anotaciones…</p><div id="handoff"></div>')
  const area=$('handoff'),out=$('outcome')
  try{
-  const image=givenImage||fitPNG(await decodedSheet(await target.snapshot(false)))
+  const image=prepared||await target.tutorImages(givenImage,true)
+  if(!area.isConnected||target!==currentPaper)return
+  const images=[].concat(image)
   const id=crypto.randomUUID()
   await api('packet',{id,task:i,label:ref,image,prompt})
   if(!area.isConnected)return
   out.textContent='Tu intento queda guardado en tu cuenta.'
-  area.innerHTML='<p><strong>1.</strong> Copia la consulta y guarda la hoja con tus anotaciones.</p><div class="pngActions"><button class="primary" id="copyMsg">Copiar consulta</button><a class="file" download="EDa-consulta.png" id="pngChat">Guardar hoja</a></div><p><strong>2.</strong> <a href="https://chatgpt.com/" target="_blank" rel="noopener">Abre ChatGPT</a>, adjunta el PNG y pega tu consulta. Guarda aquí su respuesta para continuar.</p><textarea id="pasteCoach" rows="4" maxlength="8000" aria-label="Respuesta de ChatGPT" placeholder="Pega la corrección…"></textarea><button class="secondary" id="saveCoach">Guardar respuesta</button><div id="manualMsg"></div>'
-  $('pngChat').href=image
+  area.innerHTML='<p><strong>1.</strong> Copia la consulta y guarda las imágenes con tus anotaciones.</p><div class="pngActions"><button class="primary" id="copyMsg">Copiar consulta</button><a class="file" download="EDa-consulta.png" id="pngChat">Guardar hoja</a></div><p><strong>2.</strong> <a href="https://chatgpt.com/" target="_blank" rel="noopener">Abre ChatGPT</a>, adjunta todas las imágenes en orden y pega tu consulta. Guarda aquí su respuesta para continuar.</p><textarea id="pasteCoach" rows="4" maxlength="8000" aria-label="Respuesta de ChatGPT" placeholder="Pega la corrección…"></textarea><button class="secondary" id="saveCoach">Guardar respuesta</button><div id="manualMsg"></div>'
+  const first=$('pngChat')
+  const files=images.map((src,n)=>{
+   const link=n?document.createElement('a'):first
+   const jpeg=src.startsWith('data:image/jpeg;')
+   link.className='file';link.href=src
+   link.download='EDa-'+(images.length===1?'consulta':'cara-'+(n+1))+(jpeg?'.jpg':'.png')
+   link.textContent=images.length===1?'Guardar hoja':n===sheets[i].length?'Guardar intento':'Guardar cara '+(n+1)
+   if(n)first.parentNode.append(link)
+   return link.download
+  })
   if(hosted&&navigator.share&&navigator.canShare&&typeof File==='function'){
-   const payload={files:[pngAsFile(image,'EDa-consulta.png')],text:prompt}
+   const payload={files:images.map((src,n)=>src.startsWith('data:image/jpeg;')?
+    new File([Uint8Array.from(atob(src.split(',')[1]),ch=>ch.charCodeAt(0))],files[n],{type:'image/jpeg'}):pngAsFile(src,files[n])),text:prompt}
    let supported=false
    try{supported=navigator.canShare(payload)}catch{}
    if(supported){
     const share=document.createElement('button')
-    share.className='primary';share.textContent='Compartir hoja y consulta';share.id='shareTutor'
+    share.className='primary';share.textContent=images.length>1?'Compartir imágenes y consulta':'Compartir hoja y consulta';share.id='shareTutor'
     share.onclick=async()=>{
      try{
       await navigator.share(payload)
-      out.textContent='Si la app solo recibió la imagen, usa «Copiar consulta». Pega aquí la respuesta para guardarla.'
-     }catch(e){if(e.name!=='AbortError')out.textContent='Usa «Copiar consulta» y «Guardar hoja» por separado.'}
+      out.textContent='Si la app solo recibió las imágenes, usa «Copiar consulta». Pega aquí la respuesta para guardarla.'
+     }catch(e){if(e.name!=='AbortError')out.textContent='Usa «Copiar consulta» y guarda las imágenes por separado.'}
     }
     area.prepend(share)
     $('copyMsg').className='secondary'

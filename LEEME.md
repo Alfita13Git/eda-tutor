@@ -10,11 +10,13 @@ Para reinstalar el acceso al escritorio desde este proyecto, ejecuta `python pan
 
 En Windows abre **Iniciar tutor EDa.pyw** y deja el PC conectado y sin suspender. No hace falta abrir el cuaderno local ni dejar Chrome abierto en el PC. En el iPad o el PC usa [EDa en Cloudflare](https://eda-cuaderno.eda-independiente.workers.dev/) con la cuenta de Google vinculada al cuaderno autorizado. En **Ajustes → Cuenta del tutor · ChatGPT** comprueba que aparezca «Conectado». Abre la hoja y pulsa **Corregir intento**, **Una pista** o **Explícame**. Puedes seguir preguntando, pedir la solución o cancelar. Con el PC apagado puedes usar el envío manual a ChatGPT.
 
+En ejercicios de varias caras, el tutor recibe las imágenes en orden con los trazos de cada una, aunque solo hayas abierto una. La consulta indica qué cara estás viendo. Si falta alguna, abre la indicada y pulsa **Actualizar** o **Buscar enunciado** antes de volver a preguntar. Con **Preparar para ChatGPT** comparte todas las imágenes juntas o guárdalas numeradas y adjúntalas en orden.
+
 **Pausar tutor** cancela la cola y bloquea consultas desde todos los dispositivos del cuaderno. **Reanudar tutor** requiere que el proceso siga abierto. **Detener tutor EDa.pyw** termina el proceso en Windows. Con el inicio automático desmarcado, usa el panel para iniciarlo después de reiniciar Windows. El tutor usa una sesión de Codex separada de la de desarrollo. Requiere una suscripción válida y cuota disponible. Cancelar no devuelve cuota ya utilizada.
 
 Si la conexión TCP a EDa agota el tiempo de espera, el tutor de Windows intenta otra entrada de la red de Cloudflare durante cinco minutos. El nombre HTTPS, la comprobación del certificado y el destino del cuaderno siguen siendo los originales. El cambio se limita al proceso del tutor y respeta los proxies configurados. No modifica el DNS de Windows ni la ruta del navegador. Si el panel indica **Conectado** y la página no abre desde la misma red, prueba otra conexión en el dispositivo donde estudias. `python pruebas/red_tutor.py` comprueba la conmutación, el retorno a la ruta normal y el rechazo de certificados no válidos.
 
-Solo el cuaderno verificado que coincide con la configuración privada del Worker puede usar este PC. La web entrega por HTTPS la petición, el contexto reciente y la hoja visible, o el audio solicitado. El proceso de Windows no abre puertos de entrada. La cola borra el contenido de entrada al recogerlo y los resultados temporales caducan a los cinco minutos. El historial de estudio se guarda aparte. La credencial del enlace está protegida con DPAPI para el usuario de Windows. La sesión de Codex permanece en el PC y se valida sin transferirla a Cloudflare. No se debe compartir la carpeta local del tutor.
+Solo el cuaderno verificado que coincide con la configuración privada del Worker puede usar este PC. La web entrega por HTTPS la petición, el contexto reciente y las caras del ejercicio con tus trazos, o el audio solicitado. El proceso de Windows no abre puertos de entrada. La cola borra el contenido de entrada al recogerlo y los resultados temporales caducan a los cinco minutos. El historial de estudio se guarda aparte. La credencial del enlace está protegida con DPAPI para el usuario de Windows. La sesión de Codex permanece en el PC y se valida sin transferirla a Cloudflare. No se debe compartir la carpeta local del tutor.
 
 ### Cuenta del tutor y pizarra
 
@@ -48,7 +50,7 @@ Pulsa el micrófono de la pizarra o elige **Tutor → Conversar**. Pulsa **Empez
 
 **Interrumpir** corta la lectura o cancela el turno en curso y vuelve a escuchar. Con auriculares puedes marcar **Interrumpir con la voz** antes de empezar. Di «oye» mientras habla y espera a **Escuchando** para formular la nueva pregunta. El detector usa volumen local, no identifica palabras. Con altavoces puede reaccionar al propio tutor. **Pausa** libera el micrófono hasta que pulses **Reanudar**. **Salir**, cambiar de hoja o dejar la página en segundo plano cierran el modo. **Dictar** mantiene el flujo de revisar el texto antes de enviarlo.
 
-Se necesita el PC encendido y el tutor de EDa activo en la cuenta vinculada. La cola del cuaderno lleva la grabación al PC para transcribir con Whisper. Cada pregunta usa la cuota de Codex de la sesión de ChatGPT y adjunta el contexto y una captura nueva de la hoja. La respuesta se guarda en el chat y la lee el dispositivo o la síntesis del PC. No se configura una clave API ni se usa Realtime. Si no hay conexión, espera o reanuda el modo. La lectura automática solo se aplica a los turnos iniciados en esta sesión de voz.
+Se necesita el PC encendido y el tutor de EDa activo en la cuenta vinculada. La cola del cuaderno lleva la grabación al PC para transcribir con Whisper. Cada pregunta usa la cuota de Codex de la sesión de ChatGPT y adjunta el contexto y una captura nueva de cada cara del ejercicio. La respuesta se guarda en el chat y la lee el dispositivo o la síntesis del PC. No se configura una clave API ni se usa Realtime. Si no hay conexión, espera o reanuda el modo. La lectura automática solo se aplica a los turnos iniciados en esta sesión de voz.
 
 Pellizca con dos dedos en cualquiera de las zonas para variar su tamaño entre el 70 % y el 400 %. Con la mano activada, un dedo desplaza y el Pencil escribe. Si prefieres dibujar también con el dedo, mueve la hoja con dos dedos. La lupa vuelve a centrar la respuesta después de ampliarla o desplazarla.
 
@@ -95,7 +97,7 @@ Con Drive vinculado y un navegador compatible, usa **Biblioteca → Actualizar c
 
 ## Datos locales
 
-- El cuaderno se guarda en `%LOCALAPPDATA%\EDaIndependiente\cuaderno.sqlite` y los PNG de las entregas se guardan en la misma carpeta. El navegador también mantiene una copia de trabajo. Espera a ver «Guardado en este PC» antes de cerrar.
+- El cuaderno se guarda en `%LOCALAPPDATA%\EDaIndependiente\cuaderno.sqlite` y las imágenes de las entregas se guardan en la misma carpeta. El navegador también mantiene una copia de trabajo. Espera a ver «Guardado en este PC» antes de cerrar.
 - **Mi perfil → Descargar copia** exporta datos, trazos, conversaciones y registro. Al importar, se añaden los campos que falten y se conservan los existentes. El registro histórico se puede consultar en el JSON exportado. No se recrean eventos antiguos en el registro local. Los archivos adjuntos independientes y las sesiones de Codex quedan fuera de la copia.
 - El primer arranque en esta carpeta recupera la tarea marcada en el último estado observado, si existe el archivo de continuidad y la base está vacía. El progreso personal se guarda fuera del repositorio.
 - El [plan original de PC y iPad](https://eda-plan-22dic-k7q6.grainybasket17.chatgpt.site/) conserva su propia base sincronizada. Esta edición local es para el PC. No tiene acceso automático a la base del sitio original.
@@ -104,7 +106,7 @@ Con Drive vinculado y un navegador compatible, usa **Biblioteca → Actualizar c
 
 En la web usa **Preparar para ChatGPT** para preparar la consulta y el PNG y pegar la respuesta. En el cuaderno local pulsa **Cuenta del tutor** o **Vincular ChatGPT**. «Usar sesión de Codex» usa el inicio de sesión de Codex CLI en este PC. «Vincular otra cuenta» inicia el acceso oficial en el navegador con un directorio de Codex aparte. Completa tú el acceso y vuelve a la página. El cuaderno no pide la contraseña de ChatGPT. «Usar sin IA» desactiva el envío automático de consultas al tutor y conserva las sesiones. Para utilizar ChatGPT a mano puedes copiar la consulta, descargar el PNG y pegar la respuesta.
 
-Al pedir una corrección o pista se usan el contexto de la pregunta, los recortes del ejercicio y la hoja visible. El tutor local requiere conexión, Codex CLI con acceso de ChatGPT y cuota disponible en la cuenta escogida. No hay rotación automática de cuentas. No distribuyas la carpeta de datos ni el directorio de acceso del tutor. [Acceso oficial de Codex](https://learn.chatgpt.com/docs/auth).
+Al pedir una corrección o pista se usan el contexto de la pregunta, todas las caras del ejercicio y sus anotaciones. El tutor local requiere conexión, Codex CLI con acceso de ChatGPT y cuota disponible en la cuenta escogida. No hay rotación automática de cuentas. No distribuyas la carpeta de datos ni el directorio de acceso del tutor. [Acceso oficial de Codex](https://learn.chatgpt.com/docs/auth).
 
 ## Desarrollo en Windows
 
@@ -114,6 +116,7 @@ Para que el tutor reciba PNG, Python necesita Pillow. La lectura en voz alta usa
 
 - `npm test` comprueba en un directorio temporal separado el servidor, registro, persistencia, conflictos, fuentes y selección del tutor. Usa el puerto 18429.
 - `npm ci` y `npm run test:ui` prueban la interfaz con dos clientes simulados y un lienzo. La autenticación y los gestos del lápiz se simulan.
+- `python -X utf8 pruebas/caras_visual.py` verifica las consultas con varias caras en Chromium y WebKit. Usa los materiales locales y un servidor simulado.
 - `python pruebas/espacio_visual.py` verifica las seis vistas, el cambio de tamaño, el tutor al dibujar, el giro y la música en Chromium y WebKit. Requiere Playwright para Python y ambos navegadores. Se complementa con `pruebas/chat_visual.py`, `pruebas/dibujo_visual.py` y `pruebas/gestos_visual.py`.
 - `python pruebas/conversacion_visual.py` simula la captura, la voz, el tutor del PC y la red en Chromium y WebKit sin gastar cuota. `python voz.py` prueba la síntesis y la transcripción del PC con audio de ensayo.
 - `npm run test:ia` envía la hoja de ensayo de `pruebas/hoja.png` a la sesión de Codex del PC. Consume uso de la cuenta y comprueba la síntesis de voz. `python voz.py` verifica la transcripción local con audio sintético.

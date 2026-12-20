@@ -137,7 +137,8 @@ function mountPaper(i){
   const area={left:-2*o.w,right:3*o.w,width:o.w,height:o.h+4*block}
   const personal=accountScope!=='principal'
   let source=personal&&state.attachments?.[k],refreshSource,attachImage,failed=false
-  const key='ink.'+([15,16].includes(i)?14:i)+'-'+k
+  const inkKey=face=>'ink.'+([15,16].includes(i)?14:i)+'-'+face
+  const key=inkKey(k)
   box.innerHTML=(list.length>1?'<div class="folios">'+list.map((p,n)=>'<button aria-pressed="'+(j===n)+'" data-sheet="'+n+'">'+(n+1)+' · '+h(originals[p].part)+'</button>').join('')+'</div>':'')+
   '<div class="ref"><strong>'+h(ref)+'</strong><a target="_blank" rel="noopener" href="material/'+o.file+'#page='+o.page+'">Ver PDF original ↗</a></div>'+
   '<div class="instruments" role="group" aria-label="Herramientas de dibujo">'+
@@ -357,13 +358,13 @@ function mountPaper(i){
    ctx=windowInk.clear()
    for(const stroke of items)if(windowInk.visible(stroke))paintStroke(ctx,stroke)
   }
-  function extents(){
-   let left=0,right=o.w,bottom=0
-   for(const s of strokes())if(s.c){
+  function extents(items=strokes(),width=o.w){
+   let left=0,right=width,bottom=0
+   for(const s of items)if(s.c){
     const r=windowInk.bounds(s)
     left=Math.min(left,r.left-32);right=Math.max(right,r.right+32);bottom=Math.max(bottom,r.bottom)
    }
-   return {left:Math.max(area.left,left),right:Math.min(area.right,right),bottom}
+   return {left:Math.max(-2*width,left),right:Math.min(3*width,right),bottom}
   }
   function extend(to){
    const blocks=Math.min(12,Math.ceil((to-o.h)/block))
@@ -469,36 +470,68 @@ function mountPaper(i){
   }
   $('redo').onclick=()=>{if(ptr===null&&future.length){past.push(strokes());replaceInk(future.pop())}}
   $('clearInk').onclick=()=>{if(ptr===null&&confirm('¿Borrar todos los trazos de esta hoja en tus dispositivos?'))apply([])}
-  async function snapshot(send){
-   if(failed)throw Error('Actualiza el enunciado antes de guardar la hoja.')
-   if(send&&!source&&!strokes().length)return ''
-   try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
-   const t=document.createElement('canvas')
-   const {left,right,bottom}=extents(),usedWidth=right-left
-   const usedHeight=Math.min(area.height,Math.max(o.h+block,Math.ceil(bottom+100)))
-   // Exporta todos los trazos desde sus coordenadas, incluidos los que no se ven.
-   // El tutor del PC acepta hasta 2400 × 4800. La descarga mantiene su resolución.
+  function renderSheet(face,picture,contained,items,limit,maxHeight,full=false){
+   const {left,right,bottom}=extents(items,face.w),usedWidth=right-left
+   const usedHeight=Math.min(maxHeight,Math.max(face.h+(full?block:0),Math.ceil(bottom+100)))
    const fit=Math.min(1,Math.sqrt(12000000/(usedWidth*usedHeight)),8000/usedHeight,
-    send?2400/usedWidth:1,send?4800/usedHeight:1)
-   for(const factor of (send?[1,.83,.68,.5,.38]:[1])){
+    limit?2400/usedWidth:1,limit?4800/usedHeight:1)
+   const t=document.createElement('canvas')
+   for(const factor of (limit?[1,.86,.72,.58,.46,.36,.28]:[1])){
     const size=fit*factor
-    t.width=Math.ceil(usedWidth*size);t.height=Math.ceil(usedHeight*size)
+    t.width=Math.floor(usedWidth*size);t.height=Math.floor(usedHeight*size)
     const c=t.getContext('2d')
     c.scale(t.width/usedWidth,t.height/usedHeight)
     c.translate(-left,0)
-    for(const stroke of strokes())paintStroke(c,stroke)
-    // La goma parcial solo afecta a la tinta. El original se coloca detrás.
+    for(const stroke of items)paintStroke(c,stroke)
+    // La goma solo borra tinta. El original y el papel van detrás.
     c.globalCompositeOperation='destination-over'
-    if(source){
-     const scale=Math.min(o.w/img.naturalWidth,o.h/img.naturalHeight)
-     const w=img.naturalWidth*scale,height=img.naturalHeight*scale
-     c.drawImage(img,(o.w-w)/2,(o.h-height)/2,w,height)
-    }else c.drawImage(img,0,0,o.w,o.h)
+    if(contained){
+     const scale=Math.min(face.w/picture.naturalWidth,face.h/picture.naturalHeight)
+     const w=picture.naturalWidth*scale,height=picture.naturalHeight*scale
+     c.drawImage(picture,(face.w-w)/2,(face.h-height)/2,w,height)
+    }else c.drawImage(picture,0,0,face.w,face.h)
     c.fillStyle='#fff';c.fillRect(left,0,usedWidth,usedHeight)
-    const png=t.toDataURL();t.width=t.height=1
-    if(png.startsWith('data:image/png')&&(!send||png.length<1200000))return png
+    const data=full?t.toDataURL():t.toDataURL('image/jpeg',factor===1 ? .91 : .83)
+    t.width=t.height=1
+    if(data.startsWith('data:image/')&&(!limit||data.length<=limit))return data
    }
    throw Error('La hoja es demasiado grande. Guarda tu PNG y envía la parte clave por escrito.')
+  }
+  async function snapshot(send){
+   if(failed)throw Error('Actualiza el enunciado antes de guardar la hoja.')
+   if(send&&personal&&!source&&!strokes().length)return ''
+   try{await img.decode()}catch{throw Error('No se pudo cargar el original. Vuelve a abrir la hoja.')}
+   return renderSheet(o,img,source,strokes(),send?1199999:0,area.height,true)
+  }
+  async function readFace(face,name,attachment){
+   if(name===k&&!failed&&img.complete&&img.naturalWidth&&(!personal||attachment&&source?.hash===attachment.hash))return img
+   if(!personal)return decodedSheet('material/'+face.img)
+   // Si la imagen elegida por el alumno falla, no sustituirla por otro enunciado.
+   if(attachment)return decodedSheet(filePath(attachment))
+   if(!hosted)throw Error()
+   const saved=await api('original?name='+encodeURIComponent(face.img))
+   const hash=saved.custom||saved.original
+   if(!hash)throw Error()
+   return decodedSheet(filePath({hash,path:saved.custom?name+'.jpg':face.img}))
+  }
+  async function tutorImages(extra='',manual=false,cancelled=()=>false){
+   if(list.length===1)return extra||(manual?fitPNG(await decodedSheet(await snapshot(false))):snapshot(true))
+   // Congela el conjunto de caras al preguntar sin cambiar de pestaña ni montar otros lienzos.
+   const faces=list.map(name=>({name,face:originals[name],items:inkBank[inkKey(name)]||[],attachment:state.attachments?.[name]}))
+   const images=[]
+   let remaining=1180000
+   for(const [n,{name,face,items,attachment}] of faces.entries()){
+    if(cancelled())return
+    let picture
+    try{picture=await readFace(face,name,attachment)}
+    catch{throw Error('Falta la cara '+(n+1)+' de '+list.length+' ('+face.part+'). Ábrela y pulsa Actualizar o Buscar enunciado. No se envió la consulta.')}
+    if(cancelled())return
+    const limit=Math.floor(remaining/(faces.length-n+(extra?1:0)))
+    const data=renderSheet(face,picture,personal,items,limit,face.h+12*block)
+    images.push(data);remaining-=data.length
+   }
+   if(extra)images.push(extra.length<=remaining?extra:fitPNG(await decodedSheet(extra),remaining))
+   return images
   }
   const filename='EDa-'+k+'-'+(i+1)+'.png'
   function download(data){
@@ -511,7 +544,7 @@ function mountPaper(i){
     const data=imported?await readLocal(imported):await snapshot(false)
     if(!data.startsWith('data:image/png;base64,')||!data.split(',')[1].startsWith('iVBORw0KGgo'))throw Error('Selecciona un PNG válido.')
     const allowed=i!==14||done(14)
-    panel(imported?'Tu PNG':'Vista previa de la hoja','<p>'+h(ref)+'</p><div class="pngActions"><button class="secondary" id="exportIt">Guardar PNG</button>'+(navigator.canShare?'<button class="secondary" id="shareIt">Compartir o guardar</button>':'')+(allowed?'<button class="primary" id="analyzeIt">Analizar PNG con IA</button>':'')+'</div><small id="imageHint" role="status">'+(allowed?'El tutor recibirá esta imagen y la referencia de la pregunta.':'Entrega el simulacro antes de pedir la corrección.')+'</small><img id="proofPNG" alt="Vista previa del PNG que puedes guardar o enviar al tutor">')
+    panel(imported?'Tu PNG':'Vista previa de la hoja','<p>'+h(ref)+'</p><div class="pngActions"><button class="secondary" id="exportIt">Guardar PNG</button>'+(navigator.canShare?'<button class="secondary" id="shareIt">Compartir o guardar</button>':'')+(allowed?'<button class="primary" id="analyzeIt">Analizar PNG con IA</button>':'')+'</div><small id="imageHint" role="status">'+(allowed?'El tutor recibirá todas las caras con tus anotaciones.':'Entrega el simulacro antes de pedir la corrección.')+'</small><img id="proofPNG" alt="Vista previa del PNG que puedes guardar o enviar al tutor">')
     const pic=$('proofPNG');pic.src=data
     if(imported&&attachImage){
      const use=document.createElement('button')
@@ -532,13 +565,13 @@ function mountPaper(i){
     if(handle){
      handle.disabled=false
      const cloud=document.createElement('button');cloud.className='secondary';cloud.textContent='Preparar para ChatGPT'
-     handle.after(cloud);cloud.onclick=()=>chatBridge(i,'Corrige el PNG y pídeme rehacer el primer fallo.','',fitPNG(pic))
+     handle.after(cloud);cloud.onclick=()=>chatBridge(i,'Corrige el PNG y pídeme rehacer el primer fallo.','',imported||list.length===1?fitPNG(pic):null)
      handle.onclick=async()=>{
       try{
        if(state.pending[i]||working>=0)throw Error('Ya hay una consulta en curso.')
-       const png=fitPNG(pic);toolsBox.close()
+       const png=imported||list.length===1?fitPNG(pic):null;toolsBox.close()
        $('response')?.scrollIntoView({block:'center'})
-       await ask(i,'Corrige la última imagen PNG. Transcribe brevemente lo que se lee de mi respuesta. Compara con el original, localiza el primer fallo y propón una comprobación visual. Si no hay intento legible, pídeme que lo escriba.',png)
+       await ask(i,(imported?'Corrige la última imagen PNG.':'Corrige mi trabajo de todo el ejercicio.')+' Transcribe brevemente lo que se lee de mi respuesta. Compara con el original, localiza el primer fallo y propón una comprobación visual. Si no hay intento legible, pídeme que lo escriba.',png)
       }catch(e){$('imageHint').textContent=e.message}
      }
     }
@@ -549,7 +582,7 @@ function mountPaper(i){
   $('pngView').onclick=()=>preview()
   $('attachPng').onclick=()=>$('pngFile').click()
   $('pngFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>10000000){$('pngNote').textContent='Elige un PNG de menos de 10 MB.';return}preview(f)}
-  currentPaper={key,view,area,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
+  currentPaper={key,tutorImages,hasInk:()=>list.some(name=>inkBank[inkKey(name)]?.length),view,area,sheet:j,applyPen(v){if(v){wide=v.wide;color=v.color;toolsState()}},snapshot,redraw(){if(ptr===null){past=[];future=[];editor.clear();redraw()}},get drawing(){return ptr!==null}}
   currentPaper.refreshSource=refreshSource
   currentPaper.reference=reference
   currentPaper.gestures=gestures
@@ -560,7 +593,14 @@ function mountPaper(i){
    updateJumpInk()
   }
   if(keepPin)reference.show(true,true)
-  Object.defineProperty(currentPaper,'caption',{get:()=> 'Hoja activa para corregir: '+(source?ref+' · '+source.path:ref)+' ('+(j+1)+' de '+list.length+'). Revisa esta hoja. Las demás son contexto.'})
+  const order=list.map((name,n)=>(n+1)+'. '+originals[name].part+' (pág. '+originals[name].page+')').join(' · ')
+  Object.defineProperties(currentPaper,{
+   label:{get:()=>source?ref+' · '+source.path:ref},
+   caption:{get(){
+    return list.length===1?'Hoja del ejercicio: '+this.label:
+     'Lee las '+list.length+' caras del ejercicio en orden, relaciona sus apartados y revisa todas mis anotaciones. La cara visible es la '+(j+1)+' ('+this.label+'). Orden de las imágenes: '+order
+   }}
+  })
   box.refreshDesk?.()
   toolsState();redraw();rememberPage(i,j);paintStatus();window.paintClocks?.()
  }
@@ -572,13 +612,13 @@ function pngAsFile(data,name){
  if(bytes.length<30||bytes[0]!==137||bytes[1]!==80)throw Error('No se pudo crear el PNG.')
  return new File([bytes],name,{type:'image/png'})
 }
-function fitPNG(pic){
+function fitPNG(pic,limit=1190000){
  const c=document.createElement('canvas'),s=Math.min(1,1800/pic.naturalWidth,3700/pic.naturalHeight)
  for(const scale of [s,s*.8,s*.62,s*.45,s*.32,s*.23]){
   c.width=Math.max(1,Math.floor(pic.naturalWidth*scale));c.height=Math.max(1,Math.floor(pic.naturalHeight*scale))
   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height)
   let result=c.toDataURL();c.width=c.height=1
-  if(result.startsWith('data:image/png;base64,')&&result.length<1190000)return result
+  if(result.startsWith('data:image/png;base64,')&&result.length<=limit)return result
  }
  throw Error('Recorta la imagen a una sola pregunta.')
 }
